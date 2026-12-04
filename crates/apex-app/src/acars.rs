@@ -1,19 +1,19 @@
-//! ACARS's lists (chapter 27b): the messages heard since power-on, joined and kept by [`ferrite_core::acars::Log`] and
+//! ACARS's lists (chapter 27b): the messages heard since power-on, joined and kept by [`apex_core::acars::Log`] and
 //! kept in RAM only ([`AcarsLive`], held beside the APRS task's lists in the store's `extra`, [`crate::data::Data`]),
 //! the frequencies the screen offers, and the sample traffic the simulator and the bench builds' `acars feed` give
 //! (ACARS-8).
 //!
 //! ACARS-11: while the screen is open the Radio task's ACARS mode has the VHF chip on [`App::acars_pick`] (one of
-//! [`FREQS`], or the active slot's frequency, ACARS-3.1) in AM ([`crate::screens::activity::Mode::Acars`]); the DSP task's decoder (`ferrite_core::acarsrx`) runs once the
+//! [`FREQS`], or the active slot's frequency, ACARS-3.1) in AM ([`crate::screens::activity::Mode::Acars`]); the DSP task's decoder (`apex_core::acarsrx`) runs once the
 //! radio says it listens there ([`App::acars_decoding`]), and the UI task hands each frame to [`App::acars_heard`]
 //! and calls [`App::acars_tick`] each turn.
 
 use core::cell::RefCell;
-use ferrite_core::acars::{self, Frame, Log, Msg};
-use ferrite_core::freq::Freq10;
+use apex_core::acars::{self, Frame, Log, Msg};
+use apex_core::freq::Freq10;
 
 /// Messages kept (newest first) and the bytes of text they share: about 3.1 KB of RAM with the two messages being
-/// joined ([`ferrite_core::acars::JOIN_MAX`] each).
+/// joined ([`apex_core::acars::JOIN_MAX`] each).
 pub const KEEP: usize = 16;
 pub const POOL: usize = 1536;
 pub type AcarsLog = Log<KEEP, POOL>;
@@ -48,8 +48,8 @@ pub fn own_parse(text: &[u8]) -> Result<Freq10, &'static str> {
 }
 
 /// ACARS-3.2: one of your own as the radio shows it ("131.125"; empty for none), for Ferrite Console.
-pub fn own_text(f: Freq10) -> ferrite_ui::text::Buf<16> {
-    let mut b = ferrite_ui::text::Buf::new();
+pub fn own_text(f: Freq10) -> apex_ui::text::Buf<16> {
+    let mut b = apex_ui::text::Buf::new();
     if f != 0 {
         crate::screens::lists::mhz_text(f, &mut b);
     }
@@ -178,10 +178,10 @@ impl AcarsLive {
 
 impl crate::App {
     /// ACARS-11: the decoder wanted: the ACARS mode running and the radio listening on the frequency picked.
-    pub fn acars_decoding(&self, live: &ferrite_core::msg::LiveAll) -> bool {
+    pub fn acars_decoding(&self, live: &apex_core::msg::LiveAll) -> bool {
         let want = self.acars_freq();
         let on = self.radio.mode == crate::screens::activity::Mode::Acars;
-        want != 0 && on && matches!(live.mode, ferrite_core::msg::ModeLive::Acars { freq, .. } if freq == want)
+        want != 0 && on && matches!(live.mode, apex_core::msg::ModeLive::Acars { freq, .. } if freq == want)
     }
 
     /// ACARS-11: the frequency the radio is to listen on: ACARS-11.1's bench override, the scan's (ACARS-12), or
@@ -238,7 +238,7 @@ impl crate::App {
     /// ACARS-12: one turn of a scan: it waits on a frequency [`SCAN_DWELL_MS`] once the radio listens there, while
     /// the squelch is open (up to [`SCAN_OPEN_MAX_MS`] without a frame), and [`SCAN_HOLD_MS`] after each frame
     /// heard; then on to the next, round the set. It ends with the ACARS mode.
-    pub fn acars_scan_tick(&mut self, live: &ferrite_core::msg::LiveAll, st: &impl crate::chan::ChannelStore) {
+    pub fn acars_scan_tick(&mut self, live: &apex_core::msg::LiveAll, st: &impl crate::chan::ChannelStore) {
         let on = self.radio.mode == crate::screens::activity::Mode::Acars;
         if on && self.set.acars_freq >= OWN_BASE && self.radio.acars_own_f == 0 {
             self.acars_own_load(&st.data().acars_own()); // ACARS-3.2: read as the screen opens
@@ -263,7 +263,7 @@ impl crate::App {
             if frames != s.frames {
                 (s.frames, s.base, s.mark, s.held) = (frames, now | 1, now, true);
             }
-            if matches!(live.mode, ferrite_core::msg::ModeLive::Acars { open: true, .. }) && now.wrapping_sub(s.base) < SCAN_OPEN_MAX_MS {
+            if matches!(live.mode, apex_core::msg::ModeLive::Acars { open: true, .. }) && now.wrapping_sub(s.base) < SCAN_OPEN_MAX_MS {
                 s.mark = now;
             }
             now.wrapping_sub(s.mark) >= if s.held { SCAN_HOLD_MS } else { SCAN_DWELL_MS }
@@ -300,7 +300,7 @@ impl crate::App {
 /// firmware only by the bench builds' `acars feed`.
 pub mod sample {
     use super::AcarsLive;
-    use ferrite_core::acars::{encode, Fields, DEL, NAK};
+    use apex_core::acars::{encode, Fields, DEL, NAK};
 
     const fn down(reg: &'static [u8], label: &[u8; 2], block: u8, msgno: &'static [u8], flight: &'static [u8], text: &'static [u8]) -> Fields<'static> {
         Fields { mode: b'2', reg, ack: NAK, label: *label, block, msgno, flight, text, more: false }
@@ -330,7 +330,7 @@ pub mod sample {
     ];
 
     /// The first `n` sample frames, heard as if `now_s` was when the last came; the frames put in.
-    pub fn feed(live: &AcarsLive, n: usize, freq: ferrite_core::freq::Freq10, now_s: u32) -> usize {
+    pub fn feed(live: &AcarsLive, n: usize, freq: apex_core::freq::Freq10, now_s: u32) -> usize {
         let mut order: [usize; FRAMES.len()] = core::array::from_fn(|i| i);
         // oldest first, so the newest is at the top
         order.sort_unstable_by_key(|&i| core::cmp::Reverse(FRAMES[i].0));
@@ -371,7 +371,7 @@ mod tests {
         // the newest heard again at once: a copy (ACARS-2.3)
         let mut b = [0u8; 64];
         let k = sample::FRAMES.len() - 1;
-        let n = ferrite_core::acars::encode(&sample::FRAMES[k].1, &mut b);
+        let n = apex_core::acars::encode(&sample::FRAMES[k].1, &mut b);
         live.frame(&b[..n], FREQS[0], 1001).unwrap();
         assert_eq!((live.len(), live.counts()), (10, (12, 1, 1)));
     }

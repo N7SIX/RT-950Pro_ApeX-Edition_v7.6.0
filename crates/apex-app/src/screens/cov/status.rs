@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::screens::status::Status;
-use ferrite_core::gpspower::GpsPhase;
-use ferrite_core::msg::{CalState, SlotLive};
+use apex_core::gpspower::GpsPhase;
+use apex_core::msg::{CalState, SlotLive};
 
 fn status(t: &mut T, row: u8) -> String {
     t.app.screen = Screen::Status(Status { row, from_menu: false });
@@ -32,13 +32,13 @@ fn upper_rows() {
     t.dev.selftest.mcu_ok = true;
     t.dev.selftest.cal = CalState::Ok;
     t.app.inbox = 3;
-    t.live.slots[1] = SlotLive { freq: ferrite_core::freq::mhz(446), scanning: true, ..Default::default() };
+    t.live.slots[1] = SlotLive { freq: apex_core::freq::mhz(446), scanning: true, ..Default::default() };
     t.wait(100);
     let s = status(&mut t, 0);
     has(&s, "Ready");
     has(&s, "3 unread");
     has(&s, "B: 446.000 \u{b7} UHF");
-    t.live.slots[0] = SlotLive { freq: ferrite_core::freq::mhz(146), scanning: true, ..Default::default() };
+    t.live.slots[0] = SlotLive { freq: apex_core::freq::mhz(146), scanning: true, ..Default::default() };
     t.wait(100);
     let s = status(&mut t, 0);
     has(&s, "A: 146.000, B: 446.000");
@@ -54,14 +54,14 @@ fn upper_rows() {
 #[test]
 fn lower_rows() {
     let mut t = open();
-    t.dev.gps = ferrite_core::msg::GpsState::Off;
+    t.dev.gps = apex_core::msg::GpsState::Off;
     has(&status(&mut t, 9), "GPS Off");
-    t.dev.gps = ferrite_core::msg::GpsState::Searching;
+    t.dev.gps = apex_core::msg::GpsState::Searching;
     t.dev.gps_phase = GpsPhase::Standby(42);
     has(&status(&mut t, 9), "Sleep 42 s");
     t.dev.gps_phase = GpsPhase::Waking;
     has(&status(&mut t, 9), "Waking");
-    t.app.set_vfo(0, ferrite_core::freq::mhz(100) + 50_000);
+    t.app.set_vfo(0, apex_core::freq::mhz(100) + 50_000);
     t.wait(100);
     has(&status(&mut t, 10), "WFM 100.5 on A");
     t.dev.clock_min = None;
@@ -72,16 +72,16 @@ fn lower_rows() {
     has(&s, "Not measured yet");
     has(&s, "Key lock");
     has(&s, "Mailbox");
-    assert!(t.px(20, 300, ferrite_ui::gfx::AMBER) > 0, "a low battery in amber");
+    assert!(t.px(20, 300, apex_ui::gfx::AMBER) > 0, "a low battery in amber");
     t.dev.battery_cutoff = true;
     status(&mut t, 19);
-    assert!(t.px(20, 300, ferrite_ui::gfx::RED) > 0, "at the cut-off in red");
+    assert!(t.px(20, 300, apex_ui::gfx::RED) > 0, "at the cut-off in red");
     // Weather alerts: US with SAME on; then off; then outside the US and Canada.
     t.app.set.same = true;
     has(&status(&mut t, 18), "Weather alerts On");
     t.app.set.same = false;
     has(&status(&mut t, 18), "Weather alerts Off");
-    t.app.set_region(Some(ferrite_core::txplan::Region::Europe), false);
+    t.app.set_region(Some(apex_core::txplan::Region::Europe), false);
     has(&status(&mut t, 18), "Not in region");
 }
 

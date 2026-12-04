@@ -18,7 +18,7 @@ mod crash;
 
 use common::Radio;
 use crash::{all_acts, apply, attempt, check, fresh, wake, Act, State};
-use ferrite_sim::simcore::jump_names;
+use apex_sim::simcore::jump_names;
 
 /// Inputs on a screen: the radio set up for the state (again, if an input before undid it, or for a place if it
 /// left it), then the inputs, then the checks.
@@ -32,7 +32,7 @@ fn case(r: &mut Radio, s: &State, screen: Option<usize>, acts: &[Act], place_scr
             apply(r, s.setup);
             if screen.is_none() && crash::place_of(r) != place_screen {
                 // the inputs before changed what the setup leads to (a list's filter, a pass chosen): a new radio
-                let _ = ferrite_ui::clipcheck::take();
+                let _ = apex_ui::clipcheck::take();
                 *r = fresh(s).unwrap_or_else(|e| panic!("{e}"));
             }
         }
@@ -88,7 +88,7 @@ impl Sweep {
             let names: Vec<String> = acts.iter().map(|a| a.name()).collect();
             self.failures.push(format!("state \"{}\", {at}, {}: {e}\n    replay: {}\n    {how}", self.s.name, names.join(", "), replay(&self.s, screen, acts)));
         }
-        let _ = ferrite_ui::clipcheck::take();
+        let _ = apex_ui::clipcheck::take();
         self.r = fresh(&self.s).unwrap_or_else(|e| panic!("{e}"));
         false
     }
@@ -133,7 +133,7 @@ fn sweep(name: &str) {
             }
         }
     }
-    let _ = ferrite_ui::clipcheck::take();
+    let _ = apex_ui::clipcheck::take();
     assert!(w.failures.is_empty(), "{} kinds of failure in {} cases in state \"{}\" (the first of each):\n{}", w.failures.len(), w.cases, s.name, w.failures.join("\n"));
 }
 

@@ -9,9 +9,9 @@
 //! beside, while the active slot is another, normal one (MODE-5, decision 115; [`crate::screens::activity::RadioUi::fm_on`]).
 
 use crate::App;
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::msg::{BroadcastCmd, LiveAll, ModeLive, RadioCmd, SLOTS};
-use ferrite_core::txplan::Region;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::msg::{BroadcastCmd, LiveAll, ModeLive, RadioCmd, SLOTS};
+use apex_core::txplan::Region;
 
 /// The broadcast FM band (BCR-21): 87.5-108.0 MHz, 76-95 MHz with region Japan.
 pub fn band(r: Option<Region>) -> (Freq10, Freq10) {
@@ -25,7 +25,7 @@ pub fn band(r: Option<Region>) -> (Freq10, Freq10) {
 const SEEK_MS: u32 = 10_000;
 
 /// BCR-33 (decision 353): a WFM slot plays broadcast anywhere the SI4732's FM covers, 64-108 MHz (10 Hz).
-pub const WFM_BAND: (ferrite_core::freq::Freq10, ferrite_core::freq::Freq10) = (6_400_000, 10_800_000);
+pub const WFM_BAND: (apex_core::freq::Freq10, apex_core::freq::Freq10) = (6_400_000, 10_800_000);
 
 impl App {
     /// Slot `s` is tuned into the broadcast FM band (BCR-21); the APRS slot never is (it is held to its
@@ -165,7 +165,7 @@ impl App {
 
     /// Slot `s` isn't listened to while broadcast plays: the band relay is released (BCR-15), and it needs it.
     pub(crate) fn relay_off(&self, s: u8) -> bool {
-        self.radio.fm_on && Some(s) != self.radio.bcast && ferrite_core::path::Sel::rx(self.tuned_freq(s)).relay()
+        self.radio.fm_on && Some(s) != self.radio.bcast && apex_core::path::Sel::rx(self.tuned_freq(s)).relay()
     }
 
     /// HOME-14, MODE-5: home's strip can't sweep beside the broadcast: the active slot is in the broadcast band (it
@@ -183,7 +183,7 @@ impl App {
         if self.aprs_slot(self.active) || (self.active == crate::aprs::APRS_SLOT && self.pager_on()) {
             return true;
         }
-        self.radio.bcast.is_some() && (self.in_bcast_band(self.active) || ferrite_core::path::Sel::rx(self.tuned_freq(self.active)).relay())
+        self.radio.bcast.is_some() && (self.in_bcast_band(self.active) || apex_core::path::Sel::rx(self.tuned_freq(self.active)).relay())
     }
 }
 

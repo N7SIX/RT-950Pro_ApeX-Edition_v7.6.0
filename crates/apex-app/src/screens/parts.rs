@@ -1,19 +1,19 @@
-//! Drawing pieces the radio-activity screens share and `ferrite_ui::widgets` doesn't have yet: a progress bar,
+//! Drawing pieces the radio-activity screens share and `apex_ui::widgets` doesn't have yet: a progress bar,
 //! a short segmented meter, wrapped text, a dialog box, a framed card, a tick and an
 //! arrow (marks are drawn shapes: the fonts are cut to text). Candidates for the display library; each paints
 //! its whole box, so it can be redrawn alone.
 
-use ferrite_ui::assets::*;
-use ferrite_ui::font4::Font4;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::widgets as w;
+use apex_ui::assets::*;
+use apex_ui::font4::Font4;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::widgets as w;
 
 /// A rounded bar filled `num / den` in `fg` over LINE.
 pub fn bar(lcd: &mut impl Panel, x: i32, y: i32, wd: i32, h: i32, num: u32, den: u32, fg: u16, bg: u16) {
     let f = (wd as u32 * num.min(den)).checked_div(den).unwrap_or(0) as i32;
     // in bands, so a moving bar never shows its blank track (DISP-25)
-    ferrite_ui::canvas::banded(lcd, x, y, wd, h, bg, |lcd| {
+    apex_ui::canvas::banded(lcd, x, y, wd, h, bg, |lcd| {
         lcd.fill_r(x, y, wd, h, h / 2, LINE);
         if f > 0 {
             lcd.fill_r(x, y, f.max(h), h, h / 2, fg);
@@ -78,7 +78,7 @@ pub fn lines(s: &[u8], f: &Font4, wd: i32, max: i32) -> i32 {
 
 /// A card: SURFACE, rounded, a 1 px border.
 pub fn card(lcd: &mut impl Panel, x: i32, y: i32, wd: i32, h: i32, border: u16) {
-    ferrite_ui::canvas::banded(lcd, x, y, wd, h, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, x, y, wd, h, BG, |lcd| {
         lcd.fill_r(x, y, wd, h, 3, SURFACE);
         lcd.frame_r(x, y, wd, h, 3, border);
     });
@@ -86,7 +86,7 @@ pub fn card(lcd: &mut impl Panel, x: i32, y: i32, wd: i32, h: i32, border: u16) 
 
 /// A dialog: a card with a coloured title band ("Can't transmit"). The body is the caller's, on SURFACE.
 pub fn dialog(lcd: &mut impl Panel, y: i32, h: i32, title: &[u8], c: u16) {
-    ferrite_ui::canvas::banded(lcd, 10, y, 220, h, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 10, y, 220, h, BG, |lcd| {
         card(lcd, 10, y, 220, h, c);
         lcd.fill_r(11, y + 1, 218, 24, 2, c);
         lcd.fill(11, y + 14, 218, 11, c);
@@ -98,7 +98,7 @@ pub fn dialog(lcd: &mut impl Panel, y: i32, h: i32, title: &[u8], c: u16) {
 pub fn path_chip(lcd: &mut impl Panel, x: i32, y: i32, s: &[u8], bg: u16) -> i32 {
     // 17 px tall like the chips, so the 9 px capitals centre (DISP-19)
     let wd = text4_width(s, &UI_12B) + 12;
-    ferrite_ui::canvas::banded(lcd, x, y, wd, 18, bg, |lcd| {
+    apex_ui::canvas::banded(lcd, x, y, wd, 18, bg, |lcd| {
         w::field(lcd, x, wd, y, y + 17, y + 13, s, &w::st(&UI_12B, BLUE, bg, Align::Center));
         lcd.frame_r(x, y, wd, 17, 1, BLUE);
     });
@@ -132,7 +132,7 @@ pub fn arrow2(lcd: &mut impl Panel, x: i32, y: i32, len: i32, c: u16) {
 
 /// A filled dot (status lights).
 pub fn dot(lcd: &mut impl Panel, x: i32, y: i32, d: i32, c: u16, bg: u16) {
-    ferrite_ui::canvas::banded(lcd, x, y, d, d, bg, |lcd| lcd.fill_r(x, y, d, d, d / 2, c));
+    apex_ui::canvas::banded(lcd, x, y, d, d, bg, |lcd| lcd.fill_r(x, y, d, d, d / 2, c));
 }
 
 /// Level 0-255 (dBm + 160) as a bar height out of `h`, from -130 dBm (empty) to -40 dBm (full).

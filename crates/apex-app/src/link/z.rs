@@ -6,8 +6,8 @@
 //! the frame is dropped, and the PC starts over with a `HELLO`, which resets both ends (as does every `HELLO` answer).
 
 use crate::term::Sink;
-use ferrite_core::link::{self as wire, MAX_PAYLOAD, MAX_WIRE};
-use ferrite_core::linkz::{LzDec, LzEnc, DOWN, UP};
+use apex_core::link::{self as wire, MAX_PAYLOAD, MAX_WIRE};
+use apex_core::linkz::{LzDec, LzEnc, DOWN, UP};
 
 /// A `Z` frame's type (| 0x80 for an answer).
 pub const Z: u8 = 0x7D;

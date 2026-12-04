@@ -5,8 +5,8 @@
 use super::*;
 use crate::screens::nav::Dest;
 use crate::screens::transmit::{data_unkey, sstv_key, TxRefused};
-use ferrite_core::sstv::TEST_CARD;
-use ferrite_core::txplan::{Refusal, Region};
+use apex_core::sstv::TEST_CARD;
+use apex_core::txplan::{Refusal, Region};
 
 /// A radio that transmits, a callsign, the SSTV screen open and the test card going out on A as the UI task sends
 /// it (keyed for data, the picture handed over).
@@ -46,7 +46,7 @@ fn ptt_while_sending_leaves_the_picture_going() {
     assert!(!transmits(&c), "PTT neither keys nor unkeys during a picture: {c:?}");
     assert!(t.app.toast.is_some_and(|x| x.head.as_bytes() == b"Sending SSTV"), "the toast says why");
     let (h, b) = (b"Sending SSTV", b"BACK stops it");
-    assert!(ferrite_ui::widgets::toast_fits(h, b, false), "HOME-9: one line");
+    assert!(apex_ui::widgets::toast_fits(h, b, false), "HOME-9: one line");
     // BACK stops it (the UI task's stop), and the picture's end frees the screen
     t.tap(Key::Exit);
     assert!(t.app.sstv.stop, "BACK still stops the picture");

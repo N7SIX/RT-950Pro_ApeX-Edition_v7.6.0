@@ -13,9 +13,9 @@ use crate::aprs_traffic::{Kind, Traffic};
 use crate::aprs::{REPLY_HOLD_S, beacon_due, retry_wait_of, AprsCfg, LastBeacon, HEARD_MAX, INFO_MAX};
 use crate::data::{Beacon, Fix, MsgState, Pos, Station, Sym, AGO_UNKNOWN};
 use core::cell::Cell;
-use ferrite_core::freq::Freq10;
-use ferrite_core::liveview::{fnv, FNV0};
-use ferrite_ui::text::Buf;
+use apex_core::freq::Freq10;
+use apex_core::liveview::{fnv, FNV0};
+use apex_ui::text::Buf;
 use ufmt::uwrite;
 /// The APRS library, for the firmware's KISS TNC (chapter 26).
 pub use uaprs;
@@ -108,13 +108,13 @@ impl<const N: usize> KissQueue<N> {
         Some((len, txdelay))
     }
 
-    /// KISS-14: as many frames from the front as fit in `buf` ([`ferrite_core::audio::burst_push`]'s layout), for
+    /// KISS-14: as many frames from the front as fit in `buf` ([`apex_core::audio::burst_push`]'s layout), for
     /// one key-up: the bytes used, the frames, and the first frame's TX delay (the burst's).
     pub fn pop_burst(&mut self, buf: &mut [u8]) -> Option<(usize, usize, u8)> {
         let txdelay = self.buf.get(2).copied().filter(|_| self.frames > 0)?;
         let (mut used, mut n) = (0, 0);
         while let Some(len) = self.front_len() {
-            let Some(end) = ferrite_core::audio::burst_push(buf, used, &self.buf[Self::HEAD..Self::HEAD + len]) else { break };
+            let Some(end) = apex_core::audio::burst_push(buf, used, &self.buf[Self::HEAD..Self::HEAD + len]) else { break };
             used = end;
             n += 1;
             self.drop_front();
@@ -1288,7 +1288,7 @@ impl AprsLive {
             Answer::Text(b)
         } else if is(b"?VER") || is(b"?VER?") {
             b.push(b"Ferrite ");
-            b.push(ferrite_core::VERSION.as_bytes());
+            b.push(apex_core::VERSION.as_bytes());
             Answer::Text(b)
         } else if starts(b"?APRS") || is(b"?WX?") || is(b"?IGATE?") {
             return Some(None);
@@ -1597,8 +1597,8 @@ type Readings = (u16, Option<i8>, Freq10);
 /// APRS-54.4: the beacon power that really keys on the APRS frequency `f` (TX-9: 1.25 m keys Low whatever is
 /// chosen, `band_power`), in tenths of a watt.
 pub fn beacon_watts10(f: Freq10, power: u8) -> u8 {
-    let level = ferrite_core::txcal::band_power(f, power).min(2) as usize;
-    if f < ferrite_core::freq::mhz(200) { WATTS10_VHF[level] } else { WATTS10_NOMINAL[level] }
+    let level = apex_core::txcal::band_power(f, power).min(2) as usize;
+    if f < apex_core::freq::mhz(200) { WATTS10_VHF[level] } else { WATTS10_NOMINAL[level] }
 }
 
 /// APRS-54.2: the values our position reports carry with 0 5 6 4 on, in order, space-separated (`7.8V 31C 9W`):
@@ -1692,7 +1692,7 @@ fn position_with(f: &Fix, cfg: &AprsCfg, comment: &[u8], info: &mut [u8], dest: 
 
 /// APRS-33: our status report, `>Ferrite v0.8.0` (no status text is set on the radio).
 fn status_info(info: &mut [u8]) -> Option<usize> {
-    let v = ferrite_core::VERSION.as_bytes();
+    let v = apex_core::VERSION.as_bytes();
     let n = 9 + v.len();
     let o = info.get_mut(..n)?;
     o[..9].copy_from_slice(b">Ferrite ");
@@ -1828,7 +1828,7 @@ fn crc16(mut crc: u16, b: u8) -> u16 {
 /// the name (`?` for each character a bit error spoiled), and "Not decoded: 84 B, peak 35%, >APRS,WIDE1-1" (its
 /// length with the FCS, the audio's peak then as a share of full scale, its destination and path). Only a miss
 /// with an address field is logged ([`miss_logged`]).
-pub fn miss_text(m: &ferrite_core::audio::uafsk::Miss, peak: u16, name: &mut Buf<20>, text: &mut Buf<64>) {
+pub fn miss_text(m: &apex_core::audio::uafsk::Miss, peak: u16, name: &mut Buf<20>, text: &mut Buf<64>) {
     let mut hdr = Buf::<80>::new();
     if m.addresses {
         m.header(|c| hdr.push(&[c]));
@@ -1848,7 +1848,7 @@ pub fn miss_text(m: &ferrite_core::audio::uafsk::Miss, peak: u16, name: &mut Buf
 
 /// APRS-56.2 (decision 366): a miss goes to the event log only with an AX.25 address field; one without (chance
 /// flags in noise, far more often than a packet's lost start) is counted as noise alone.
-pub fn miss_logged(m: &ferrite_core::audio::uafsk::Miss) -> bool {
+pub fn miss_logged(m: &apex_core::audio::uafsk::Miss) -> bool {
     m.addresses
 }
 
@@ -3205,7 +3205,7 @@ mod tests {
         let pos = b"=4525.51N/07541.41W[";
         assert_eq!(ask(&a, b"?APRSP", &[], 100), reply(pos));
         assert_eq!(ask(&a, b"?APRS?", &[], 200), reply(pos));
-        let ver = std::format!("Ferrite {}", ferrite_core::VERSION);
+        let ver = std::format!("Ferrite {}", apex_core::VERSION);
         assert_eq!(ask(&a, b"?APRSS", &[], 300), reply(std::format!(">{ver}").as_bytes()));
         assert_eq!(ask(&a, b"?APRSD", &[], 400), reply(b":VE3KPW-9 :Directs= VE3KPW-9 VE3OCB-7"));
         assert_eq!(ask(&a, b"?APRSH VE3OCB-7", &[], 500), reply(b":VE3KPW-9 :VE3OCB-7 heard 1x, last 8 min ago"));
@@ -3445,7 +3445,7 @@ mod tests {
     /// APRS-56.2: a missed packet's event-log words.
     #[test]
     fn miss_text_names_the_sender() {
-        use ferrite_core::audio::uafsk::{Miss, MISS_HEAD};
+        use apex_core::audio::uafsk::{Miss, MISS_HEAD};
         let mut head = [0u8; MISS_HEAD];
         let addr = |s: &[u8; 6], ssid: u8, last: bool| -> [u8; 7] {
             let mut a = [0u8; 7];

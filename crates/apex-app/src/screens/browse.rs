@@ -16,11 +16,11 @@ use crate::data::Op;
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{chan_label, shift_text, tone_text, MODES};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::keys::Key;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::keys::Key;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// The views after the zones: All, five bands, Recent, Nearby.

@@ -1,7 +1,7 @@
 # Fuzz targets for the packet decoders (tools/fuzz.sh; FUZZING.md). Its own workspace: never part of `cargo test`,
 # clippy or the firmware build.
 [package]
-name = "ferrite-fuzz"
+name = "apex-fuzz"
 version = "0.0.0"
 edition = "2021"
 publish = false
@@ -18,11 +18,11 @@ libfuzzer-sys = "0.4"
 uaprs = { path = "../digimodes/uaprs" }
 ufx25 = { path = "../digimodes/ufx25" }
 uafsk = { path = "../digimodes/uafsk" }
-ferrite-core = { path = "../crates/ferrite-core" }
-ferrite-app = { path = "../crates/ferrite-app" }
-ferrite-ui = { path = "../crates/ferrite-ui", features = ["std"] }
-ferrite-radio = { path = "../crates/ferrite-radio", features = ["sim"] }
-ferrite-store = { path = "../crates/ferrite-store" }
+apex-core = { path = "../crates/apex-core" }
+apex-app = { path = "../crates/apex-app" }
+apex-ui = { path = "../crates/apex-ui", features = ["std"] }
+apex-radio = { path = "../crates/apex-radio", features = ["sim"] }
+apex-store = { path = "../crates/apex-store" }
 
 [profile.release]
 debug = 1

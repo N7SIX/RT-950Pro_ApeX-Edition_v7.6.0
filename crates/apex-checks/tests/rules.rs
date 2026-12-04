@@ -3,7 +3,7 @@
 //! behaviour: what may touch what, what is compiled in, what ships. Behaviour is tested in the crates and the
 //! simulator; the radio and the bench confirm the hardware.
 
-use ferrite_checks::{code, files_using, hex_literals, root, rs_files, walk};
+use apex_checks::{code, files_using, hex_literals, root, rs_files, walk};
 use std::collections::BTreeSet;
 
 fn set(v: Vec<String>) -> BTreeSet<String> {
@@ -229,7 +229,7 @@ fn dictionary_is_small() {
 
 /// TONE-12, SND-11: tones that go on air come from the BK4829's generator; only local beeps use DAC1, as stock's
 /// key beeps do (decision 100). The DAC tone (`hal::tone`) is used by the board's reset, the bring-up build and
-/// the Radio task's `beep`, `dac_notes` (the chime, TONE-8.1's end tone) and `boot_sound` only; the tone code (`ferrite_core::tonegen`) never touches the DAC,
+/// the Radio task's `beep`, `dac_notes` (the chime, TONE-8.1's end tone) and `boot_sound` only; the tone code (`apex_core::tonegen`) never touches the DAC,
 /// and the Radio task never uses the audio DAC's DMA path (`audio::`). BOOT-18.2 (decision 321): the boot sound is a
 /// local sound like the key beeps, played once at power-on before anything can key, so it joins them; it is the Radio
 /// task's (not the UI's boot path's) because that task owns the speaker amp, which its tick switches every pass.
@@ -277,12 +277,12 @@ fn gps_pins_belong_to_the_gps_task() {
     );
 }
 
-/// KEY-2: one table maps the matrix codes, direct keys, PTTs and side keys to logical keys (`ferrite_core::keys`);
+/// KEY-2: one table maps the matrix codes, direct keys, PTTs and side keys to logical keys (`apex_core::keys`);
 /// the firmware's input task scans with it and defines no key map of its own.
 #[test]
 fn one_key_table() {
     let input = code(&root().join("firmware/src/tasks/input.rs"));
-    assert!(input.contains("ferrite_core::keys::"), "the input task uses ferrite_core::keys");
+    assert!(input.contains("apex_core::keys::"), "the input task uses apex_core::keys");
     for def in ["const ROWS: [[u8; 4]; 4]", "const GROUND_ROW: [u8; 4]", "const DIRECT: [u8; 2]"] {
         assert!(files_using("firmware/src", def).is_empty(), "the firmware defines its own `{def}`");
         assert_eq!(files_using("crates", def), ["crates/ferrite-core/src/keys.rs"], "{def}");

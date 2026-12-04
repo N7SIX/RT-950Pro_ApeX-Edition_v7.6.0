@@ -24,8 +24,8 @@
 use crate::io::Flash;
 use crate::{crc16, scratch, u16_at, u32_at, Nor, Result, SECTOR};
 use core::cell::Cell;
-use ferrite_app::data::{Contact, Event, Message, MsgState, Pos, Src, Station, Sym, Waypoint, WpSrc, AGO_UNKNOWN};
-use ferrite_ui::text::Buf;
+use apex_app::data::{Contact, Event, Message, MsgState, Pos, Src, Station, Sym, Waypoint, WpSrc, AGO_UNKNOWN};
+use apex_ui::text::Buf;
 
 pub const REC: u32 = 128;
 /// Records in a sector: the last 128 bytes stay free for the scratch copy's footer.
@@ -754,7 +754,7 @@ impl Waypoints {
 
 /// APRS-37: 8 sectors of 127 (decision 333).
 pub const CONTACT_MAX: u16 = 1016;
-const _: () = assert!(CONTACT_MAX == ferrite_app::screens::contacts::CONTACT_MAX && WP_MAX == ferrite_app::link::lists::WAYPOINTS_MAX);
+const _: () = assert!(CONTACT_MAX == apex_app::screens::contacts::CONTACT_MAX && WP_MAX == apex_app::link::lists::WAYPOINTS_MAX);
 
 /// Callsign (10) · name (12) · 0xFF (8) · CRC-16 of the 30 bytes before (2).
 pub fn contact_encode(c: &Contact) -> [u8; WP_LEN as usize] {
@@ -820,7 +820,7 @@ mod tests {
     use super::*;
     use crate::block;
     use crate::sim::SimFlash;
-    use ferrite_core::layout::{CONTACTS, EVENT_LOG, WAYPOINTS};
+    use apex_core::layout::{CONTACTS, EVENT_LOG, WAYPOINTS};
 
     fn rec(body: u8) -> [u8; REC as usize] {
         let mut r = [0xFFu8; REC as usize];

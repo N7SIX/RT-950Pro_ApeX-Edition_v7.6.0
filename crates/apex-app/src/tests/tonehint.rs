@@ -8,13 +8,13 @@ use crate::screens::quick::Quick;
 use crate::screens::shared::heard_text;
 use crate::slot::{CTCSS, DCS, DCS_FLAG, DCS_INV};
 use crate::Screen;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{Param, RadioCmd};
-use ferrite_ui::assets::UI_12;
-use ferrite_ui::fb::FrameBuffer;
-use ferrite_ui::gfx::{text4_width, AMBER};
-use ferrite_ui::text::Buf;
-use ferrite_ui::theme::map;
+use apex_core::keys::Key;
+use apex_core::msg::{Param, RadioCmd};
+use apex_ui::assets::UI_12;
+use apex_ui::fb::FrameBuffer;
+use apex_ui::gfx::{text4_width, AMBER};
+use apex_ui::text::Buf;
+use apex_ui::theme::map;
 
 /// TSRCH-13: "Heard 88.5" and "Heard D023I"; every standard tone and code, both polarities, fits the card's
 /// state field on one line with the head text still readable (the widest, "Heard D023I/D047N", leaves "VFO · VHF").

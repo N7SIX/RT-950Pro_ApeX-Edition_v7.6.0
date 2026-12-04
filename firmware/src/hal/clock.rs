@@ -3,7 +3,7 @@
 //! timers on either APB run at twice it, 120 MHz.
 //!
 //! PWR-24.9 (decision 250): the speed is a runtime state with two values, [`NORMAL`] (the build's) and [`LOW`]
-//! (24 MHz, Low Power Mode). The numbers come from [`ferrite_core::clocktree`] (host-tested at both speeds); every
+//! (24 MHz, Low Power Mode). The numbers come from [`apex_core::clocktree`] (host-tested at both speeds); every
 //! driver reads the current tree when it programs a divider ([`tree`]), and [`set_low`] switches speed and
 //! re-times whatever is running.
 //!
@@ -14,7 +14,7 @@
 use super::regs::*;
 use super::{modify, rd, wr};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
-use ferrite_core::clocktree::{switch_steps, Elapsed, Step, Tree};
+use apex_core::clocktree::{switch_steps, Elapsed, Step, Tree};
 
 #[cfg(not(any(feature = "clock-24", feature = "clock-48", feature = "clock-96", feature = "clock-144", feature = "clock-192", feature = "clock-240")))]
 const MULT: u32 = 15;
@@ -34,7 +34,7 @@ const MULT: u32 = 30;
 /// The build's speed: 120 MHz, or a `clock-*` bench speed.
 pub const NORMAL: Tree = Tree::new(MULT);
 /// Low Power Mode's speed, 24 MHz (never above the build's).
-pub const LOW: Tree = if ferrite_core::clocktree::LOW.mult < MULT { ferrite_core::clocktree::LOW } else { NORMAL };
+pub const LOW: Tree = if apex_core::clocktree::LOW.mult < MULT { apex_core::clocktree::LOW } else { NORMAL };
 /// PWR-26.8, SAT-6: the top clock for a burst of work (satellite passes predicted): 240 MHz, the APBs at /4 so every
 /// peripheral and timer runs as at 120 MHz. A `clock-*` bench build stays at its own speed.
 pub const TOP: Tree = if MULT == 15 { Tree::new(30) } else { NORMAL };
@@ -220,7 +220,7 @@ fn switch(seen: u16, from: Tree, to: Tree) -> bool {
         match s {
             Step::SysclkHext => c1 = super::time::cycles(),
             // Decision 362: the ports at their rates from the crystal until the PLL is back.
-            Step::ApbUndivided => super::uart::retime(ferrite_core::clocktree::CRYSTAL),
+            Step::ApbUndivided => super::uart::retime(apex_core::clocktree::CRYSTAL),
             Step::SysclkPll => c2 = super::time::cycles(),
             _ => {}
         }
@@ -233,7 +233,7 @@ fn switch(seen: u16, from: Tree, to: Tree) -> bool {
     CARRY_PS.store(e.carry_ps as u32, Relaxed);
     super::time_driver::thaw(cnt, ticks, to);
     let us = c1.wrapping_sub(c0) / from.mhz()
-        + c2.wrapping_sub(c1) / (ferrite_core::clocktree::HEXT_HZ / 1_000_000)
+        + c2.wrapping_sub(c1) / (apex_core::clocktree::HEXT_HZ / 1_000_000)
         + super::time::cycles().wrapping_sub(c2) / to.mhz();
     LAST_SWITCH_US.store(us, Relaxed);
     MAX_SWITCH_US.fetch_max(us, Relaxed);
@@ -257,7 +257,7 @@ pub async fn for_audio() {
     AUDIO_WAITING.fetch_sub(1, Relaxed);
 }
 
-/// Decision 360: between a redraw's bands (`ferrite_ui::canvas`'s hook, the UI task in thread mode with nothing
+/// Decision 360: between a redraw's bands (`apex_ui::canvas`'s hook, the UI task in thread mode with nothing
 /// mid-transfer, as [`set_low`] needs): an audio task waiting in [`for_audio`] gets the build's speed now, not after
 /// the redraw (at 24 MHz 100 ms and more, a packet's flags gone). The governor keeps it (its audio reason).
 pub fn raise_for_audio() {

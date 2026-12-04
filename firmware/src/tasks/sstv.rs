@@ -11,9 +11,9 @@ use super::dsp::{SSTV_DONE, SSTV_EV, SSTV_FRAME, SSTV_ROWS, SSTV_STOP, SSTV_TX};
 use crate::chan::DSP;
 use crate::store::Store;
 use core::sync::atomic::Ordering::Relaxed;
-use ferrite_app::screens::{transmit, Screen};
-use ferrite_app::App;
-use ferrite_core::msg::{DspCmd, LiveAll};
+use apex_app::screens::{transmit, Screen};
+use apex_app::App;
+use apex_core::msg::{DspCmd, LiveAll};
 
 /// How long a key-up may take before it counts as refused.
 const KEY_WAIT_MS: u32 = 3_000;
@@ -25,7 +25,7 @@ const STORE_WAIT_MS: u32 = 5_000;
 
 enum Tx {
     Idle,
-    Keying { at_ms: u32, send: ferrite_core::sstv::Send, slot: u8 },
+    Keying { at_ms: u32, send: apex_core::sstv::Send, slot: u8 },
     Playing { at_ms: u32, slot: u8 },
 }
 
@@ -65,8 +65,8 @@ impl Sstv {
         }
         while let Ok(ev) = SSTV_EV.try_receive() {
             let row = match ev {
-                ferrite_core::sstv::Event::Line(_, i) => SSTV_ROWS.lock(|r| r.borrow()[i as usize % 4]),
-                _ => [0; ferrite_core::sstv::WIDTH],
+                apex_core::sstv::Event::Line(_, i) => SSTV_ROWS.lock(|r| r.borrow()[i as usize % 4]),
+                _ => [0; apex_core::sstv::WIDTH],
             };
             app.sstv_event(ev, &row, store);
         }

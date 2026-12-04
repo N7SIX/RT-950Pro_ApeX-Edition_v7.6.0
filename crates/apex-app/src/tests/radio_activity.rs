@@ -3,8 +3,8 @@
 use super::*;
 use crate::screens::activity::Mode;
 use crate::screens::nav::Dest;
-use ferrite_core::msg::{BroadcastCmd, ModeLive, XbCfg, XbLive};
-use ferrite_core::txplan::{Refusal, Region};
+use apex_core::msg::{BroadcastCmd, ModeLive, XbCfg, XbLive};
+use apex_core::txplan::{Refusal, Region};
 use std::string::String;
 
 fn ready() -> T {
@@ -121,7 +121,7 @@ fn rx_only_build_and_battery_refuse() {
 fn radio_refusal_shows() {
     let mut t = ready();
     ptt(&mut t, true);
-    t.live.tx = ferrite_core::msg::TxLive { keyed: false, slot: 0, mic: 0, refused: Some(Refusal::Locked), refusals: 1, dtmf_sent: 0, voice: false, ptt_stuck: 0, mic_src: 0 };
+    t.live.tx = apex_core::msg::TxLive { keyed: false, slot: 0, mic: 0, refused: Some(Refusal::Locked), refusals: 1, dtmf_sent: 0, voice: false, ptt_stuck: 0, mic_src: 0 };
     t.wait(100);
     assert_eq!(refused(&t), Some(Refusal::Locked));
 }
@@ -134,7 +134,7 @@ fn an_old_refusal_doesnt_end_the_next_key_up() {
     let mut t = ready();
     // an earlier refusal, answered and gone
     ptt(&mut t, true);
-    t.live.tx = ferrite_core::msg::TxLive { keyed: false, slot: 0, refused: Some(Refusal::Battery), refusals: 1, ..Default::default() };
+    t.live.tx = apex_core::msg::TxLive { keyed: false, slot: 0, refused: Some(Refusal::Battery), refusals: 1, ..Default::default() };
     t.wait(100);
     assert_eq!(refused(&t), Some(Refusal::Battery));
     ptt(&mut t, false);
@@ -166,7 +166,7 @@ fn a_refusal_counted_past_255_is_taken() {
     t.wait(50);
     ptt(&mut t, true);
     assert_eq!(t.app.radio.refusals_at_key, 255);
-    t.live.tx = ferrite_core::msg::TxLive { keyed: false, slot: 0, refused: Some(Refusal::Battery), refusals: 0, ..Default::default() };
+    t.live.tx = apex_core::msg::TxLive { keyed: false, slot: 0, refused: Some(Refusal::Battery), refusals: 0, ..Default::default() };
     t.wait(100);
     assert_eq!(refused(&t), Some(Refusal::Battery));
 }
@@ -176,7 +176,7 @@ fn a_refusal_counted_past_255_is_taken() {
 fn another_slots_refusal_is_not_this_ones() {
     let mut t = ready();
     ptt(&mut t, true);
-    t.live.tx = ferrite_core::msg::TxLive { keyed: false, slot: 2, refused: Some(Refusal::Battery), refusals: 1, ..Default::default() };
+    t.live.tx = apex_core::msg::TxLive { keyed: false, slot: 2, refused: Some(Refusal::Battery), refusals: 1, ..Default::default() };
     t.wait(100);
     assert_eq!(refused(&t), None);
     assert!(t.app.radio.keyed.is_some());
@@ -187,7 +187,7 @@ fn another_slots_refusal_is_not_this_ones() {
 fn ptt_again_from_the_refused_screen_starts_over() {
     let mut t = ready();
     ptt(&mut t, true);
-    t.live.tx = ferrite_core::msg::TxLive { keyed: false, slot: 0, refused: Some(Refusal::Hot), refusals: 1, ..Default::default() };
+    t.live.tx = apex_core::msg::TxLive { keyed: false, slot: 0, refused: Some(Refusal::Hot), refusals: 1, ..Default::default() };
     t.wait(100);
     assert_eq!(refused(&t), Some(Refusal::Hot));
     ptt(&mut t, false);
@@ -305,8 +305,8 @@ fn aprs_frequency_voice_needs_ptt_twice() {
     assert!(!t.cmds().iter().any(|c| matches!(c, RadioCmd::Transmit { on: true, .. })));
     assert!(t.app.toast.is_some_and(|x| x.body.as_bytes() == b"APRS frequency"));
     // The prompt's words fit: the title on the dialog's bar (210 px), the text in its two lines (204 px each).
-    use ferrite_ui::gfx::text4_width;
-    use ferrite_ui::assets::{UI_12, UI_12B};
+    use apex_ui::gfx::text4_width;
+    use apex_ui::assets::{UI_12, UI_12B};
     assert!(text4_width(b"APRS frequency: data only", &UI_12B) <= 210);
     assert!(text4_width(b"144.390 MHz carries APRS packets; voice blocks them.", &UI_12) <= 2 * 204 - 40);
 }
@@ -373,7 +373,7 @@ fn rx_only_power_chip() {
     assert_eq!(power_name(&t.app, 0), "LOW", "back in the plan");
     t.app.radio.tx_built = false;
     assert_eq!(power_name(&t.app, 0), "No TX", "a receive-only build");
-    assert!(ferrite_ui::gfx::text4_width(b"No TX", &ferrite_ui::assets::UI_12) <= ferrite_ui::widgets::SLOT_POWER.1 - 6, "fits the chip: {}", ferrite_ui::gfx::text4_width(b"No TX", &ferrite_ui::assets::UI_12));
+    assert!(apex_ui::gfx::text4_width(b"No TX", &apex_ui::assets::UI_12) <= apex_ui::widgets::SLOT_POWER.1 - 6, "fits the chip: {}", apex_ui::gfx::text4_width(b"No TX", &apex_ui::assets::UI_12));
 }
 
 /// SCAN-1, SCAN-11: SIDE2 starts and shows the scan; * skips a hit; SIDE2 stops.
@@ -826,7 +826,7 @@ fn radio_screens_draw() {
 /// The text fonts hold every character group B's screens draw.
 #[test]
 fn fonts_cover_group_b() {
-    use ferrite_ui::assets::{UI_12, UI_12B};
+    use apex_ui::assets::{UI_12, UI_12B};
     let sources = [
         include_str!("../screens/activity.rs"),
         include_str!("../screens/parts.rs"),
@@ -954,7 +954,7 @@ fn rx_only_channel_refuses() {
     // TX audit F11: the Radio task is told too (its own refusal, CHAN-4).
     assert!(t.app.rx_only(0));
     t.app.send_slot(0);
-    assert!(t.cmds().contains(&RadioCmd::SlotParam { slot: 0, param: ferrite_core::msg::Param::RxOnly, value: 1 }));
+    assert!(t.cmds().contains(&RadioCmd::SlotParam { slot: 0, param: apex_core::msg::Param::RxOnly, value: 1 }));
     t.tap(Key::Menu); // the fix: the channel editor
     assert!(matches!(t.app.screen(), Screen::ChEdit(_)));
     t.app.screen = Screen::ChEdit(ChEdit { cell: 3 + 9 });
@@ -1146,7 +1146,7 @@ fn squelch_global_on_a_channel() {
     t.app.active = 1;
     assert!(t.app.slots[1].on_channel());
     assert_eq!(t.app.sq_level(1), 6, "Global uses the slot's level");
-    let mut b = ferrite_ui::text::Buf::<16>::new();
+    let mut b = apex_ui::text::Buf::<16>::new();
     t.app.item_text(Item::Squelch, true, &mut b);
     assert_eq!(b.as_bytes(), b"Global (6)");
     t.app.step_squelch(1);
@@ -1229,7 +1229,7 @@ fn split_on_a_channel() {
     t.app.slots[1].ch = Some(crate::chan::channel(20, 0, 44_600_000, "Cross", cfg));
     t.app.slots[1].vfo_mode = false;
     assert_eq!(super::super::screens::transmit::tx_freq(&t.app, 1), 14_652_000);
-    let mut b = ferrite_ui::text::Buf::<16>::new();
+    let mut b = apex_ui::text::Buf::<16>::new();
     crate::slot::shift_text(t.app.slot(1).cfg(), false, &mut b);
     assert_eq!(b.as_bytes(), b"TX 146.520");
     crate::slot::shift_text(t.app.slot(1).cfg(), true, &mut b);
@@ -1294,7 +1294,7 @@ fn split_across_the_relay() {
 #[test]
 fn heads_for_the_satellite_and_hf_slots() {
     let t = ready();
-    let mut h = ferrite_ui::text::Buf::<32>::new();
+    let mut h = apex_ui::text::Buf::<32>::new();
     t.app.head_text(crate::sat::SAT_SLOT, &t.live, &store(), &mut h);
     assert_eq!(h.as_bytes(), b"Satellite");
     t.app.head_text(3, &t.live, &store(), &mut h);
@@ -1310,7 +1310,7 @@ fn channel_mode_leads_with_the_name() {
     let mut t = ready();
     let cfg = crate::slot::DEFAULT_CFG;
     t.app.set_channel_rec(1, crate::chan::channel(11, 0, 44_347_500, "Club repeater", cfg));
-    let mut h = ferrite_ui::text::Buf::<32>::new();
+    let mut h = apex_ui::text::Buf::<32>::new();
     t.app.head_text(1, &t.live, &store(), &mut h);
     assert_eq!(h.as_bytes(), "012 \u{b7} Local".as_bytes(), "a channel names its zone (decision 178)");
     assert_eq!(t.app.chan_name(1, &t.live).as_bytes(), b"Club repeater");
@@ -1359,12 +1359,12 @@ fn split_in_the_value_editor() {
 
 /// A scope report: `peak` dB over a -120 dBm floor on bar `at`, sweep number `sweeps`.
 fn scope_live(t: &mut T, centre: Freq10, at: usize, peak: u8, sweeps: u8, open: bool, listen: Freq10) {
-    let mut bars = [0u8; ferrite_core::msg::SCOPE_BARS];
+    let mut bars = [0u8; apex_core::msg::SCOPE_BARS];
     for b in bars[..60].iter_mut() {
         *b = 40;
     }
     bars[at] = 40 + peak;
-    t.live.mode = ferrite_core::msg::ModeLive::Scope { centre, bars, n: 60, sweeps, listen, open };
+    t.live.mode = apex_core::msg::ModeLive::Scope { centre, bars, n: 60, sweeps, listen, open };
     t.wait(100);
 }
 
@@ -1604,7 +1604,7 @@ fn clock_set_by_hand() {
         t.tap(Key::Digit(c - b'0'));
     }
     t.tap(Key::Menu);
-    let local = ferrite_core::gps::unix_time(81_026, 143_000).unwrap();
+    let local = apex_core::gps::unix_time(81_026, 143_000).unwrap();
     assert_eq!(t.app.take_clock_set(), Some(local + 5 * 3600), "14:30 at UTC-5 is 19:30 UTC");
     assert_eq!(t.app.take_clock_set(), None, "taken once");
     // A date that doesn't exist stays to be fixed.
@@ -1635,7 +1635,7 @@ fn popups_setting() {
 /// flickered on the radio, Oct 12, 2026) and end up exactly as a fresh full redraw, through changing sweeps.
 #[test]
 fn scope_bars_redraw_in_place() {
-    use ferrite_ui::fb::FrameBuffer;
+    use apex_ui::fb::FrameBuffer;
     let same = |t: &mut T, fb: &mut FrameBuffer, what: &str| {
         t.render(fb);
         let mut fresh = FrameBuffer::new();
@@ -1702,7 +1702,7 @@ fn start(t: &mut T, m: Mode) {
         Mode::Tone => t.open(Dest::ToneSearch),
         Mode::Counter => t.open(Dest::Counter),
         Mode::Fm => {
-            crate::screens::entry::tune_vfo(&mut t.app, 0, ferrite_core::freq::mhz(100) + 50_000); // BCR-21: a slot in the band
+            crate::screens::entry::tune_vfo(&mut t.app, 0, apex_core::freq::mhz(100) + 50_000); // BCR-21: a slot in the band
             t.wait(100);
         }
         Mode::Hf => t.open(Dest::HfMode),
@@ -1871,7 +1871,7 @@ fn input_first_on_the_scope() {
     for (m, rows) in [(Mode::Scope, 50..162), (Mode::Strip, 200..234)] {
         let mut t = ready();
         start(&mut t, m);
-        let mut bars = [0u8; ferrite_core::msg::SCOPE_BARS];
+        let mut bars = [0u8; apex_core::msg::SCOPE_BARS];
         for (i, b) in bars.iter_mut().enumerate() {
             *b = 40 + (i * 7 % 60) as u8;
         }
@@ -1897,7 +1897,7 @@ fn input_first_on_the_scope() {
 /// again what its screen still wants, with no stop command of its own.
 #[test]
 fn modes_hold_a_lease() {
-    use ferrite_core::lease::{RENEW_MS, WINDOW_MS};
+    use apex_core::lease::{RENEW_MS, WINDOW_MS};
     const { assert!(RENEW_MS * 3 <= WINDOW_MS, "two renewals may go missing before the Radio task gives up") };
     for m in MODES {
         let mut t = ready();
@@ -2158,7 +2158,7 @@ fn random_use_keeps_modes_in_step() {
 /// inputs' names as a popup in the middle, kept up while held, over another toast, and 2 s after the release.
 #[test]
 fn ptt_stuck_notice() {
-    use ferrite_core::stuck::{latch, PTT_A, PTT_B, PTT_EXT};
+    use apex_core::stuck::{latch, PTT_A, PTT_B, PTT_EXT};
     let mut t = T::new();
     let shown = |t: &T| t.app.toast.filter(|x| x.center).map(|x| (std::string::String::from_utf8_lossy(x.head.as_bytes()).into_owned(), std::string::String::from_utf8_lossy(x.body.as_bytes()).into_owned()));
     t.live.tx.ptt_stuck = latch(0, PTT_A | PTT_EXT);
@@ -2179,7 +2179,7 @@ fn ptt_stuck_notice() {
     assert!(shown(&t).is_none(), "and gone 2 s after");
     t.wait(10_000);
     assert!(shown(&t).is_none(), "once let go, not again");
-    assert!(ferrite_ui::widgets::popup_fits(b"PTT stuck", b"PTT A + PTT B + side PTT"));
+    assert!(apex_ui::widgets::popup_fits(b"PTT stuck", b"PTT A + PTT B + side PTT"));
     // Released before the UI first looked: named once, for 2 s.
     let mut t = T::new();
     t.live.tx.ptt_stuck = latch(latch(0, PTT_B), 0);
@@ -2193,20 +2193,20 @@ fn ptt_stuck_notice() {
 /// middle of the screen (the hint bar's toast wasn't seen on the radio, Oct 13, 2026).
 #[test]
 fn ptt_stuck_on_screen_at_boot() {
-    use ferrite_ui::gfx::TOAST;
-    use ferrite_ui::widgets::POPUP_BOX;
+    use apex_ui::gfx::TOAST;
+    use apex_ui::widgets::POPUP_BOX;
     let mut t = T::new();
-    t.live.tx.ptt_stuck = ferrite_core::stuck::latch(0, ferrite_core::stuck::PTT_A);
+    t.live.tx.ptt_stuck = apex_core::stuck::latch(0, apex_core::stuck::PTT_A);
     t.app.tick(t.t, &t.live, &store());
     assert_eq!(t.app.screen(), Screen::Home);
-    let mut fb = ferrite_ui::fb::FrameBuffer::new();
+    let mut fb = apex_ui::fb::FrameBuffer::new();
     t.render(&mut fb);
     let (x, y, w, h) = POPUP_BOX;
     let toast = (x + 8..x + w - 8).step_by(4).flat_map(|px| (y + 4..y + h - 4).step_by(4).map(move |py| (px, py))).filter(|&(px, py)| fb.at(px, py) == TOAST).count();
     assert!(toast > 200, "the popup's box on the panel: {toast} samples");
     // Without it, the same spot is home.
     let mut t = T::new();
-    let mut fb = ferrite_ui::fb::FrameBuffer::new();
+    let mut fb = apex_ui::fb::FrameBuffer::new();
     t.app.tick(t.t, &t.live, &store());
     t.render(&mut fb);
     let bare = (x + 8..x + w - 8).step_by(4).flat_map(|px| (y + 4..y + h - 4).step_by(4).map(move |py| (px, py))).filter(|&(px, py)| fb.at(px, py) == TOAST).count();
@@ -2329,7 +2329,7 @@ fn bar_callsign_without_a_clock() {
     // drawn centred where the clock goes
     let mut fb = FrameBuffer::new();
     t.app.status_bar(&t.live, &none).draw(&mut fb, None);
-    let lit = (98..142).filter(|&x| (2..18).any(|y| fb.at(x, y) == ferrite_ui::theme::map(ferrite_ui::gfx::TEXT))).count();
+    let lit = (98..142).filter(|&x| (2..18).any(|y| fb.at(x, y) == apex_ui::theme::map(apex_ui::gfx::TEXT))).count();
     assert!(lit > 20, "the callsign drawn in the clock's slot ({lit} columns)");
 }
 
@@ -2559,16 +2559,16 @@ fn aprs_address_takes_the_ssid_setting() {
 /// (only red) connected is the rune cut out of a filled badge.
 #[test]
 fn bluetooth_icon_on_and_connected() {
-    use ferrite_ui::gfx::{BG, BLUE, SUB};
+    use apex_ui::gfx::{BG, BLUE, SUB};
     let t = ready();
     // pixels of colour `c` in the icon's place (None: any but the ground)
     let icon = |t: &T, dev: &Device, c: Option<u16>| {
         let mut fb = FrameBuffer::new();
         t.app.status_bar(&t.live, dev).draw(&mut fb, None);
-        let bg = ferrite_ui::theme::map(BG);
+        let bg = apex_ui::theme::map(BG);
         (194..210)
             .flat_map(|x| (2..18).map(move |y| (x, y)))
-            .filter(|&(x, y)| c.map_or(fb.at(x, y) != bg, |c| fb.at(x, y) == ferrite_ui::theme::map(c)))
+            .filter(|&(x, y)| c.map_or(fb.at(x, y) != bg, |c| fb.at(x, y) == apex_ui::theme::map(c)))
             .count()
     };
     let off = Device::default();
@@ -2579,9 +2579,9 @@ fn bluetooth_icon_on_and_connected() {
     let on = Device { bt: true, ..Default::default() };
     assert!(icon(&t, &on, Some(BLUE)) > 0 && icon(&t, &on, Some(SUB)) == 0, "connected: blue");
     assert!(line_of(&t, "bar ").contains(" bt_on=1 bt=0 "), "{}", line_of(&t, "bar "));
-    ferrite_ui::theme::set(ferrite_ui::theme::NIGHT_RED);
+    apex_ui::theme::set(apex_ui::theme::NIGHT_RED);
     let (badge, rune) = (icon(&t, &on, None), icon(&t, &off, None));
-    ferrite_ui::theme::set(0);
+    apex_ui::theme::set(0);
     assert!(badge > rune + 40, "night red: connected is a filled badge ({badge} lit vs {rune})");
 }
 
@@ -2617,7 +2617,7 @@ fn system_and_about_rows() {
 /// (SAME only on a weather channel), a scan, an exclusive mode, transmit and the Transmit screen; none at rest.
 #[test]
 fn clock_reasons() {
-    use ferrite_core::clocktree::why;
+    use apex_core::clocktree::why;
     let mut t = ready();
     t.wait(5_000);
     let r = |t: &T| t.app.clock_reasons(&t.live, t.t);
@@ -2662,9 +2662,9 @@ fn system_clock_row() {
         String::from_utf8(b.as_bytes().to_vec()).unwrap()
     };
     assert_eq!(show(&Device::default()), "Not measured", "the simulators");
-    let mut d = Device { mcu: ferrite_core::msg::McuClock { mhz: 24, switches: 1_234, held_us: 180, why: 0 }, ..Default::default() };
+    let mut d = Device { mcu: apex_core::msg::McuClock { mhz: 24, switches: 1_234, held_us: 180, why: 0 }, ..Default::default() };
     assert_eq!(show(&d), "24 MHz \u{b7} 1,234 switches");
-    d.mcu = ferrite_core::msg::McuClock { mhz: 120, switches: 1, held_us: 180, why: 1 };
+    d.mcu = apex_core::msg::McuClock { mhz: 120, switches: 1, held_us: 180, why: 1 };
     assert_eq!(show(&d), "120 MHz \u{b7} 1 switch");
     d.mcu.switches = 1_002_003;
     assert_eq!(show(&d), "120 MHz \u{b7} 1,002,003 switches");
@@ -2675,7 +2675,7 @@ fn system_clock_row() {
 fn timeout_beeps_after_the_unkey() {
     let mut t = T::new();
     t.app.radio.tx_built = true;
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), false);
     t.app.set.tx_timeout = 1; // 30 s
     let s = store();
     t.app.key_down(Key::PTT, t.t, &s);
@@ -2726,7 +2726,7 @@ fn card_shows_dtmf_heard() {
     assert!(t.app.settings().dtmf_rx && t.app.dtmf_wanted());
     t.live.slots[0].squelch_open = true;
     t.live.slots[0].heard_tone = 885;
-    let mut d = ferrite_core::dtmfrx::Heard::NONE;
+    let mut d = apex_core::dtmfrx::Heard::NONE;
     for c in [1, 0, 1, 15] {
         d.push(c);
     }
@@ -2734,8 +2734,8 @@ fn card_shows_dtmf_heard() {
     t.wait(100);
     let l = line_of(&t, "card A");
     assert!(l.contains("state=\"DTMF\" hint=\"DTMF 101#\""), "{l}");
-    assert_eq!(t.app.state(0, &t.live).1, ferrite_ui::gfx::GREEN);
-    t.live.slots[0].dtmf = ferrite_core::dtmfrx::Heard::NONE;
+    assert_eq!(t.app.state(0, &t.live).1, apex_ui::gfx::GREEN);
+    t.live.slots[0].dtmf = apex_core::dtmfrx::Heard::NONE;
     t.wait(100);
     assert!(line_of(&t, "card A").contains("hint=\"Heard 88.5\""));
 }

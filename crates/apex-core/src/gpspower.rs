@@ -51,7 +51,7 @@ pub const CYCLE_OFF_MS: u32 = 500;
 /// The wake byte (CR LF: harmless to any NMEA reader).
 pub const POKE: &[u8] = b"\r\n";
 
-/// Who needs a position now (worked out by the UI task, `ferrite_app::gpsdata::demand`).
+/// Who needs a position now (worked out by the UI task, `apex_app::gpsdata::demand`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GpsDemand {
     /// GPS on (0 6 1); off: PA8 off, as stock.

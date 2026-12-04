@@ -8,9 +8,9 @@
 
 use crate::chan::{rx_ok, Channel, FLAG_APRS, FLAG_HIDDEN, FLAG_PRIORITY, FLAG_RX_ONLY, FLAG_SKIP, NO_ZONE, ZoneId};
 use crate::slot::{band_near, band_step, Item, STEPS};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::txplan::Region;
-use ferrite_ui::text::Buf;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::txplan::Region;
+use apex_ui::text::Buf;
 
 /// One field of a channel, as the editors and `ch` change it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -128,7 +128,7 @@ pub fn check_edit(c: &Channel) -> Result<(), Refusal> {
     if !crate::slot::slot_mode_ok(g.mode) {
         return Err(Refusal::NotHf);
     }
-    if !ferrite_core::txplan::relay_ok(g.rx_of(c.rx), g.tx_of(c.rx)) {
+    if !apex_core::txplan::relay_ok(g.rx_of(c.rx), g.tx_of(c.rx)) {
         return Err(Refusal::Relay);
     }
     if (g.split || g.offset != 0) && !(mhz(64)..mhz(1000)).contains(&g.tx_of(c.rx)) {

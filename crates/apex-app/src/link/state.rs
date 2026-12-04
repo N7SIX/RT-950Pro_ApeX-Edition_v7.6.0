@@ -1,12 +1,12 @@
 //! The radio state message (LINK-67, decision 373): the radio and its three slots as one fixed record, for Console
 //! and the phone app. They read it whole by `STATE`, or have it pushed by `SUBSCRIBE` with only the parts that
 //! changed, instead of parsing Live View's readback lines (LINK-47), which follow the screens and change when a
-//! screen does. The layout is [`ferrite_core::link::state`]'s.
+//! screen does. The layout is [`apex_core::link::state`]'s.
 
 use crate::chan::ChannelStore;
 use crate::App;
-use ferrite_core::link::state as m;
-use ferrite_core::msg::{Device, GpsState, LiveAll, ModeLive, SLOTS};
+use apex_core::link::state as m;
+use apex_core::msg::{Device, GpsState, LiveAll, ModeLive, SLOTS};
 
 /// The whole record.
 pub type Record = [u8; m::LEN];

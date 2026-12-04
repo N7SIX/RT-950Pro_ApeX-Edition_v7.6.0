@@ -4,8 +4,8 @@
 //!
 //! One simulator per instance; every call before [`init`] does nothing (getters return 0).
 
-use ferrite_core::keys::Key;
-use ferrite_sim::simcore::{jump_names, Event, SimCore, Stored, KEYMAP};
+use apex_core::keys::Key;
+use apex_sim::simcore::{jump_names, Event, SimCore, Stored, KEYMAP};
 use std::cell::RefCell;
 
 struct Web {
@@ -118,7 +118,7 @@ pub extern "C" fn flash_image() -> usize {
     })
 }
 
-/// The length of [`flash_image`]'s image (always the same: ferrite_store::sim::IMAGE_LEN, 851,968 bytes).
+/// The length of [`flash_image`]'s image (always the same: apex_store::sim::IMAGE_LEN, 851,968 bytes).
 #[no_mangle]
 pub extern "C" fn flash_len() -> u32 {
     with(|w| w.image.len() as u32)

@@ -2,7 +2,7 @@
 //! good checksums, then mutated (fields cut, repeated, overlong, odd bytes) and re-checksummed half the time so the
 //! parser behind the checksum is reached. No panic; the satellites stay inside their table.
 
-use ferrite_fuzzkit::{mutate, Fuzz};
+use apex_fuzzkit::{mutate, Fuzz};
 use nmea::Nmea;
 
 const LINES: [&str; 9] = [

@@ -7,9 +7,9 @@ use super::{Cx, Hints, View};
 use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::keys::Key;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
+use apex_core::keys::Key;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

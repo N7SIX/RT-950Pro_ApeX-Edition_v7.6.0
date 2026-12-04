@@ -1,10 +1,10 @@
 //! uaprs against Ham::APRS::FAP, field by field, on every vector set in the test data's `aprs/` (found by
-//! `ferrite_fuzzkit::testdata_dir`'s rule; `wa8lmf` comes from the testdata repo's `fetch/all.sh`; a set that is
+//! `apex_fuzzkit::testdata_dir`'s rule; `wa8lmf` comes from the testdata repo's `fetch/all.sh`; a set that is
 //! missing is skipped).
 //!
 //! `cargo test --release -p uaprs --test report -- --ignored --nocapture` (`UAPRS_SHOW=1` lists disagreements).
 
-use ferrite_fuzzkit::testdata_file;
+use apex_fuzzkit::testdata_file;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use uaprs::ax25::Tnc2;

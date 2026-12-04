@@ -22,9 +22,9 @@ impl Radio {
         let chip = Sel::rx(centre).chip();
         let (n, tenths, strip) = self.scope_cfg;
         let home = strip.then_some(self.active);
-        let n = n.clamp(1, ferrite_core::msg::SCOPE_BARS as u8);
+        let n = n.clamp(1, apex_core::msg::SCOPE_BARS as u8);
         let keep = self.scope.as_ref().filter(|sc| sc.centre == centre && sc.step == step as Freq10 && sc.n == n);
-        let last = keep.map_or([0; ferrite_core::msg::SCOPE_BARS], |sc| sc.last);
+        let last = keep.map_or([0; apex_core::msg::SCOPE_BARS], |sc| sc.last);
         self.scope = Some(ScopeRun {
             chip,
             centre,
@@ -107,7 +107,7 @@ impl Radio {
         // SQL-13.2: level 0 likewise (always open: the strip stays on the slot, as on home without it).
         let silenced = |s: u8| (self.user_mute | self.user_off) & 1 << s != 0;
         let monitored = sc.home.is_some_and(|s| self.monitor & 1 << s != 0 && !silenced(s));
-        let held = sc.home.is_some_and(|s| ferrite_core::softsq::strip_held(self.monitor & 1 << s != 0, self.slots[s as usize % SLOTS].sq, silenced(s)));
+        let held = sc.home.is_some_and(|s| apex_core::softsq::strip_held(self.monitor & 1 << s != 0, self.slots[s as usize % SLOTS].sq, silenced(s)));
         if sc.listen != 0 {
             let mut bk = self.chip(chip);
             let (st, rssi) = (bk.status(), bk.rssi_dbm());

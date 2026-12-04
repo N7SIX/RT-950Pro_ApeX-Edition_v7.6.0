@@ -1,14 +1,14 @@
 //! CHAN-36.1: the store at its limits stays quick. 500 zones made and 4,000 channels written into them (8 each),
 //! counting the flash reads: a pass over the channel slots (4,000 reads) per new zone and per zone count made a
 //! full bulk write take minutes on the radio (black, Nov 19, 2026: the link silent meanwhile, as the store worked).
-use ferrite_app::chan::{channel, ChanWrite};
-use ferrite_app::data::{NoData, ZoneCfg};
-use ferrite_app::slot::DEFAULT_CFG;
-use ferrite_app::settings::Settings;
-use ferrite_app::screens::alert::AlertInfo;
-use ferrite_app::App;
-use ferrite_store::sim::SimFlash;
-use ferrite_store::FlashStore;
+use apex_app::chan::{channel, ChanWrite};
+use apex_app::data::{NoData, ZoneCfg};
+use apex_app::slot::DEFAULT_CFG;
+use apex_app::settings::Settings;
+use apex_app::screens::alert::AlertInfo;
+use apex_app::App;
+use apex_store::sim::SimFlash;
+use apex_store::FlashStore;
 
 type Store = FlashStore<SimFlash, NoData>;
 
@@ -19,7 +19,7 @@ fn rd(s: &Store) -> (u64, u64) {
 
 fn drain(s: &Store) {
     while let Some(j) = s.next_job() {
-        ferrite_store::block(s.run(j));
+        apex_store::block(s.run(j));
     }
 }
 

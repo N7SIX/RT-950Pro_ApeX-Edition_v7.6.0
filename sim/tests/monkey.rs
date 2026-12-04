@@ -13,9 +13,9 @@ mod crash;
 
 use common::Radio;
 use crash::{attempt, check, refuse_now, Rng, KEYS, REFUSALS};
-use ferrite_core::keys::{Key, PTT_A, PTT_B};
-use ferrite_core::txplan::Refusal;
-use ferrite_sim::simcore::{jump_names, Event};
+use apex_core::keys::{Key, PTT_A, PTT_B};
+use apex_core::txplan::Refusal;
+use apex_sim::simcore::{jump_names, Event};
 
 /// Steps in a session (times `FERRITE_FUZZ_SCALE` sessions).
 const STEPS: usize = 400;
@@ -204,11 +204,11 @@ fn session(steps: &[Step], show: bool, repaint_all: bool) -> Option<(usize, Stri
         let res = attempt(&mut r, |r| s.run(r)).and_then(|_| check(&mut r));
         r.sim.check_repaint(false);
         if let Err(e) = res {
-            let _ = ferrite_ui::clipcheck::take();
+            let _ = apex_ui::clipcheck::take();
             return Some((i, e));
         }
     }
-    let _ = ferrite_ui::clipcheck::take();
+    let _ = apex_ui::clipcheck::take();
     None
 }
 
@@ -305,7 +305,7 @@ use Step::*;
 
 #[test]
 fn found_home_stale_after_battery_low() {
-    found(&[Tap(Key::Hash), Knob(3), Tap(Key::Left), Event(ferrite_sim::simcore::Event::Battery), Wait(100), Wait(4000)]);
+    found(&[Tap(Key::Hash), Knob(3), Tap(Key::Left), Event(apex_sim::simcore::Event::Battery), Wait(100), Wait(4000)]);
 }
 
 /// Seed 1001 once the ACARS screen joined the jump list: Quick open, then an FM station moves the slot into the
@@ -313,25 +313,25 @@ fn found_home_stale_after_battery_low() {
 #[test]
 fn found_quick_rows_after_fm_retune() {
     let quick = jump_names().position(|n| n.starts_with("D1 ")).expect("D1 Quick");
-    found(&[Jump(quick), Wait(300), Event(ferrite_sim::simcore::Event::FmStation)]);
+    found(&[Jump(quick), Wait(300), Event(apex_sim::simcore::Event::FmStation)]);
 }
 
 #[test]
 fn found_transmit_header_after_fm_retune() {
-    use ferrite_sim::simcore::Event as E;
+    use apex_sim::simcore::Event as E;
     let d = |n| Tap(Key::Digit(n));
     found(&[Event(E::PowerSwitch), Wait(4000), Event(E::PowerSwitch), Wait(300), d(6), d(4), d(3), Carriers(0b100), Tap(Key::Hash), Tap(Key::Exit), Knob(-1), Tap(Key::VfoMem), Down(1), Event(E::FmStation)]);
 }
 
 #[test]
 fn found_tx_refused_dialog_after_fm_retune() {
-    use ferrite_sim::simcore::Event as E;
+    use apex_sim::simcore::Event as E;
     found(&[Event(E::PowerSwitch), Hold(Key::Digit(1)), Knob(3), Event(E::PowerSwitch), Event(E::FmStation), Down(0), Event(E::FmStation)]);
 }
 
 #[test]
 fn found_home_card_mark_after_crossband() {
-    use ferrite_sim::simcore::Event as E;
+    use apex_sim::simcore::Event as E;
     let k = Key::Digit;
     found(&[
         Down(1), Event(E::Alert), Jump(45), Tap(k(1)), Tap(Key::Side(2)), Hold(k(3)), Wait(4000), Carriers(0b001),

@@ -59,17 +59,17 @@ use crate::chan::ZoneId;
 use chan::{ChanWrite, Channel, ChannelStore};
 use screens::alert::AlertInfo;
 use settings::Settings;
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{LiveAll, Param, RadioCmd, SLOTS};
-use ferrite_core::rxsleep::Level;
-use ferrite_ui::text::Buf;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::keys::Key;
+use apex_core::msg::{LiveAll, Param, RadioCmd, SLOTS};
+use apex_core::rxsleep::Level;
+use apex_ui::text::Buf;
 use keys::{KeyEvent, KeyTracker, Press};
 use screens::nav::Dest;
 use screens::shared::REGIONS;
 use slot::{band_near, Item, SlotCfg, BANDS, DEFAULT_CFG, SQ_GLOBAL};
 
-pub use ferrite_ui::panel::Panel;
+pub use apex_ui::panel::Panel;
 pub use screens::Screen;
 /// Maidenhead grid squares to and from a position (GPS-21), for Ferrite Console's channel positions (LINK-53).
 pub use screens::lists::{grid, grid_pos};
@@ -222,12 +222,12 @@ struct ChUndo {
     rx: Freq10,
 }
 
-/// Commands waiting for the Radio task: single commands in [`ferrite_core::cmdq`]'s queue (order kept, a newer
+/// Commands waiting for the Radio task: single commands in [`apex_core::cmdq`]'s queue (order kept, a newer
 /// setting replacing a waiting one, MODE-6), and whole slots to send, which are made from the slot when popped. A
 /// slot's frequency and nine settings are ten commands; sending a slot again before it has gone out costs nothing,
 /// so start-up (three slots) and fast channel stepping never overflow the queue.
 struct Outbox {
-    q: ferrite_core::cmdq::CmdRing<32>,
+    q: apex_core::cmdq::CmdRing<32>,
     /// Slots whose full state is still to send, a bit each.
     sync: u8,
     /// The slot being sent and its next item (0 the frequency, then [`slot::params`], then the end tone and tail).
@@ -259,7 +259,7 @@ impl Outbox {
 pub(crate) struct Drawn {
     /// Which screen the content area shows (its variant; a screen whose state changes keeps its page).
     pub screen: Option<core::mem::Discriminant<Screen>>,
-    pub sbar: Option<ferrite_ui::widgets::StatusBar>,
+    pub sbar: Option<apex_ui::widgets::StatusBar>,
     /// One hash per region; 0 = not drawn.
     pub hash: [u32; REGIONS],
     /// Each card's meter: lit segments, whether squelch was open, and the held peak marked (0: none).
@@ -268,7 +268,7 @@ pub(crate) struct Drawn {
     /// redraws only the border, not the whole card (DISP-25).
     pub card: [u32; SLOTS],
     /// The scroll cue as last drawn; on the screen while region R_SCROLL says so ([`App::cue`]).
-    pub cue: ferrite_ui::widgets::Cue,
+    pub cue: apex_ui::widgets::Cue,
     /// A popup just went: clear its box and redraw the screen's regions under it.
     pub popup_gone: bool,
     /// The quick menu's box just went (HOME-17): its rectangle is drawn again from the screen under it.
@@ -505,7 +505,7 @@ pub struct App {
     /// The user's answer to a link write approval, for the Link task.
     link_answer: Option<screens::link::LinkAnswer>,
     /// Satellite mode (chapter 28a): the platform's satellites and passes, and the App's own few bytes.
-    satd: Option<&'static mut dyn ferrite_core::sat::data::SatData>,
+    satd: Option<&'static mut dyn apex_core::sat::data::SatData>,
     pub(crate) sat: sat::SatUi,
     /// SSTV (chapter 27a): the screen's state and a picture coming in or going out.
     pub sstv: sstv::SstvState,
@@ -611,7 +611,7 @@ impl App {
             mute: ((set.aprs_mode && set.aprs_mute) as u8) << aprs::APRS_SLOT, // APRS-15.2: muted at power on in APRS mode
             off: 0,
             star_at: 0,
-            out: Outbox { q: ferrite_core::cmdq::CmdRing::new(), sync: 0, cur: NO_SLOT, step: 0 },
+            out: Outbox { q: apex_core::cmdq::CmdRing::new(), sync: 0, cur: NO_SLOT, step: 0 },
             write: None,
             text: Buf::new(),
             contact_call: Buf::new(),
@@ -622,7 +622,7 @@ impl App {
             view_count: (0, 0),
             band_counts: (0, [0; 5]),
             local: local::Local::OFF,
-            drawn: Drawn { screen: None, sbar: None, hash: [0; REGIONS], meter: [None; SLOTS], card: [0; SLOTS], cue: ferrite_ui::widgets::Cue { y: 0, h: 0, ty: 0, th: 0 }, popup_gone: false, qmenu_gone: false, table_end: 0, popup: 0 },
+            drawn: Drawn { screen: None, sbar: None, hash: [0; REGIONS], meter: [None; SLOTS], card: [0; SLOTS], cue: apex_ui::widgets::Cue { y: 0, h: 0, ty: 0, th: 0 }, popup_gone: false, qmenu_gone: false, table_end: 0, popup: 0 },
             radio: screens::activity::RadioUi::new(),
             set,
             alert_info: alert,
@@ -911,7 +911,7 @@ impl App {
     /// VFO), so the transmission goes out on the hit; otherwise on the frequency the scan started from.
     /// The slot a PTT keys (KEY-7): PTT B keys slot B; PTT A and the side connector's key the active slot.
     pub(crate) fn ptt_target(&self, k: u8) -> u8 {
-        if k == ferrite_core::keys::PTT_B { 1 } else { self.active }
+        if k == apex_core::keys::PTT_B { 1 } else { self.active }
     }
 
     fn scan_ptt(&mut self, slot: u8, store: &impl ChannelStore) {
@@ -1064,7 +1064,7 @@ impl App {
     /// APRS-6.4: a message to everyone (`to`: CQ, QST or ALL) from `from`: logged like any decode (a toast and the
     /// log's count), without the message sound or the envelope's count: it waits above the inbox for a while.
     pub fn notify_notice(&mut self, from: &[u8], to: &[u8], text: &[u8]) {
-        let mut head = ferrite_ui::text::Buf::<24>::new();
+        let mut head = apex_ui::text::Buf::<24>::new();
         head.push(to);
         head.push(b" from ");
         head.push(from);
@@ -1078,8 +1078,8 @@ impl App {
         self.alert |= alert as u8 * ALERT_UNREAD;
         // a message's or an alert's own text, cut to the toast's line on purpose: the inbox, the log and the alert
         // screen have it whole
-        use ferrite_ui::widgets as w;
-        self.show_toast(head, w::fit(body, &ferrite_ui::assets::UI_12, w::toast_room(head, true)), true);
+        use apex_ui::widgets as w;
+        self.show_toast(head, w::fit(body, &apex_ui::assets::UI_12, w::toast_room(head, true)), true);
         if alert {
             let mut a = screens::alert::AlertInfo::NONE;
             a.event.set(body);
@@ -1095,8 +1095,8 @@ impl App {
         if screens::xb::running(self) {
             self.alert |= ALERT_WAIT;
             let event = self.alert_info.event;
-            let room = ferrite_ui::widgets::toast_room(b"ALERT", true); // the event cut on purpose, as in notify
-            self.show_toast(b"ALERT", ferrite_ui::widgets::fit(event.as_bytes(), &ferrite_ui::assets::UI_12, room), true);
+            let room = apex_ui::widgets::toast_room(b"ALERT", true); // the event cut on purpose, as in notify
+            self.show_toast(b"ALERT", apex_ui::widgets::fit(event.as_bytes(), &apex_ui::assets::UI_12, room), true);
         } else {
             self.alert &= !ALERT_WAIT;
             self.open(Dest::Alert);
@@ -1123,8 +1123,8 @@ impl App {
     /// issue and expiry (local time), originator, slot and frequency. Tests (RWT, RMT) only toast and count in
     /// the inbox. Nothing happens with SAME alerts off or outside the US and Canada (WX-3). Returns whether the
     /// full-screen alert went up. The decoder (DSP task) hands headers to the UI task, which calls this.
-    pub fn same_alert(&mut self, h: &ferrite_core::same::SameHeader, slot: u8, freq: Freq10) -> bool {
-        use ferrite_core::same;
+    pub fn same_alert(&mut self, h: &apex_core::same::SameHeader, slot: u8, freq: Freq10) -> bool {
+        use apex_core::same;
         if !self.set.same_on() {
             return false;
         }
@@ -1150,7 +1150,7 @@ impl App {
         let mut a = AlertInfo::NONE;
         a.event.set(name.as_bytes());
         let mut areas = Buf::<20>::new();
-        let _ = ufmt::uwrite!(areas, "{}", ferrite_ui::text::Zero(h.areas[0], 6));
+        let _ = ufmt::uwrite!(areas, "{}", apex_ui::text::Zero(h.areas[0], 6));
         if h.n_areas > 1 {
             let _ = ufmt::uwrite!(areas, " +{}", h.n_areas - 1);
         }
@@ -1273,7 +1273,7 @@ impl App {
     /// A matrix code went down or up, mapped to a key or not: the key test shows it (KEY-2). The firmware calls
     /// this for every code, before [`App::key_down`] / [`App::key_up`] for the mapped ones.
     pub fn raw_key(&mut self, code: u8, down: bool) {
-        self.screen.raw(self, ferrite_core::keys::key(code), Some(code), down);
+        self.screen.raw(self, apex_core::keys::key(code), Some(code), down);
     }
 
     /// The answer to the last write approval or write session (allowed, refused, cancelled), once.
@@ -1808,13 +1808,13 @@ impl App {
         self.toast = Some(Toast { head: Buf::from(head), body: Buf::from(body), icon, center: false, until: self.now.wrapping_add(TOAST_MS) });
     }
 
-    /// SAFE-14: "PTT stuck" and the inputs held since boot (`stuck`: [`ferrite_core::stuck`]'s bits, held now in the
+    /// SAFE-14: "PTT stuck" and the inputs held since boot (`stuck`: [`apex_core::stuck`]'s bits, held now in the
     /// low nibble, stuck since boot in the high), as a popup in the middle of the screen over whatever is up (the
     /// hint bar's toast was missed on the radio, Oct 13, 2026): kept up while held, over any other toast, and
     /// [`STUCK_AFTER_MS`] after the release; inputs let go before the UI first looked are named once for as long.
     fn ptt_stuck_notice(&mut self, stuck: u8) {
         use crate::screens::STUCK_HEAD;
-        use ferrite_core::stuck::{names, EVER_SHIFT, NOW};
+        use apex_core::stuck::{names, EVER_SHIFT, NOW};
         let held = stuck & NOW;
         let mask = if held != 0 {
             held
@@ -1937,8 +1937,8 @@ impl App {
     /// BCR-32, HF-35 (decision 292): the SI4732's receive settings to the Radio task: FM's AGC (0 2 6 2) and
     /// seek step, HF mode's AGC and AM bandwidth, and what the region decides (FM de-emphasis and band, MW spacing).
     pub(crate) fn send_si_opts(&mut self) {
-        use ferrite_core::msg::SiOpts;
-        use ferrite_core::txplan::Region;
+        use apex_core::msg::SiOpts;
+        use apex_core::txplan::Region;
         let r = self.set.region();
         let americas = matches!(r, Some(Region::Us | Region::Canada));
         let mut flags = (self.set.fm_step.min(2)) << 4;
@@ -2056,7 +2056,7 @@ impl App {
     pub(crate) fn set_split(&mut self, tx: Freq10) -> bool {
         let a = self.active;
         let s = &self.slots[a as usize];
-        if !ferrite_core::txplan::relay_ok(s.cfg().rx_of(s.freq()), tx) {
+        if !apex_core::txplan::relay_ok(s.cfg().rx_of(s.freq()), tx) {
             self.relay_toast();
             return false;
         }
@@ -2088,7 +2088,7 @@ impl App {
         let was_split = c.split;
         (c.offset, c.split) = (0, false); // the amount given, not the one kept (VFO-26)
         let Some((param, value)) = Item::Offset.set(&mut c, (shift.signum() + 3) % 3, shift.abs()) else { return false };
-        if !ferrite_core::txplan::relay_ok(c.rx_of(rx), c.tx_of(rx)) {
+        if !apex_core::txplan::relay_ok(c.rx_of(rx), c.tx_of(rx)) {
             self.relay_toast();
             return false;
         }
@@ -2219,7 +2219,7 @@ impl App {
                 let (was_split, old) = (c.split, *c);
                 if let Some((param, value)) = item.set(c, v, shift) {
                     let narrow = c.narrow;
-                    if item == Item::Offset && !ferrite_core::txplan::relay_ok(c.rx_of(rx), c.tx_of(rx)) {
+                    if item == Item::Offset && !apex_core::txplan::relay_ok(c.rx_of(rx), c.tx_of(rx)) {
                         *c = old; // TX-37: a shift that crosses the relay boundary isn't kept
                         self.relay_toast();
                         return;
@@ -2345,7 +2345,7 @@ impl App {
         let voice = live.tx.voice && self.set.vox && !self.aprs_slot(self.active) && (screen_ok || self.vox_on);
         // TX-35 (TX audit F11): VOX is automatic, so never on an emergency frequency: a toast, not the prompt.
         // APRS-21.3: nor on the APRS frequency while C is the APRS slot (data only).
-        let emergency = ferrite_core::txplan::emergency(screens::transmit::tx_freq(self, self.active));
+        let emergency = apex_core::txplan::emergency(screens::transmit::tx_freq(self, self.active));
         if voice && !self.vox_on && self.radio.keyed.is_none() && (emergency || self.aprs_voice_gate(self.active)) {
             if self.vox_bits & VOX_REFUSED == 0 {
                 self.vox_bits |= VOX_REFUSED;

@@ -14,15 +14,15 @@ use crate::tasks::{check, CHECK_CAL, CHECK_FLASH, CHECK_MCU, CHECK_STATE, FAILED
 use core::sync::atomic::Ordering::Relaxed;
 use embassy_futures::select::{select, select4, Either, Either4};
 use embassy_time::{Duration, Instant, Timer};
-use ferrite_app::ports::{Port, Ports};
-use ferrite_app::term::Sink;
-use ferrite_app::App;
-use ferrite_core::chipid;
-use ferrite_core::keys;
-use ferrite_core::msg::{Device, LiveAll, RadioCmd};
-use ferrite_core::VERSION;
-use ferrite_ui::boot::{self, BootInfo, Check, State};
-use ferrite_ui::gfx::BG;
+use apex_app::ports::{Port, Ports};
+use apex_app::term::Sink;
+use apex_app::App;
+use apex_core::chipid;
+use apex_core::keys;
+use apex_core::msg::{Device, LiveAll, RadioCmd};
+use apex_core::VERSION;
+use apex_ui::boot::{self, BootInfo, Check, State};
+use apex_ui::gfx::BG;
 
 /// How often the app is ticked: often while a key is held (long presses fire at 700 ms, repeats every 100 ms:
 /// KEY-3, KEY-4), rarely otherwise (toasts, undo, timeouts, the clock), so the MCU sleeps.
@@ -76,7 +76,7 @@ fn now_ms() -> u32 {
 /// MENU pressed or released: whether it is held, for the settings reset at power on (BOOT-14).
 fn menu_state(i: &Input, held: &mut bool) {
     if let Input::Key(keypad::Event::Press(c) | keypad::Event::Release(c)) = *i {
-        if keys::key(c) == Some(ferrite_core::keys::Key::Menu) {
+        if keys::key(c) == Some(apex_core::keys::Key::Menu) {
             *held = matches!(i, Input::Key(keypad::Event::Press(_)));
         }
     }
@@ -134,15 +134,15 @@ async fn send_shutdown(app: &mut App, held: &mut Option<RadioCmd>) {
 /// cable log says why transmit is locked, if it is), and the gauge for the percentage (PWR-22). Its own frame
 /// (never inlined), so the sector's copy isn't held in the UI task's frame for the whole power-on (SBAR-23).
 /// CAL-20 (issue #40): the transmit calibration's verdict for About and the refusal, as [`cal_code`] encodes a
-/// [`ferrite_core::msg::CalState`]. About said "Valid" whenever the sector wasn't blank, while the gate below had
+/// [`apex_core::msg::CalState`]. About said "Valid" whenever the sector wasn't blank, while the gate below had
 /// locked transmit (a sector changed since install): the owner saw "Ready" and couldn't transmit.
 static CAL_VERDICT: core::sync::atomic::AtomicU8 = core::sync::atomic::AtomicU8::new(0);
-/// CAL-20.4: the check that failed ([`ferrite_core::msg::CalFault`] as a byte) and where, bytes 1-3.
+/// CAL-20.4: the check that failed ([`apex_core::msg::CalFault`] as a byte) and where, bytes 1-3.
 static CAL_FAULT: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
 /// CAL-20.4: the failed check and where, from [`CAL_FAULT`].
-fn cal_fault() -> (ferrite_core::msg::CalFault, [u8; 3]) {
-    use ferrite_core::msg::CalFault::*;
+fn cal_fault() -> (apex_core::msg::CalFault, [u8; 3]) {
+    use apex_core::msg::CalFault::*;
     let v = CAL_FAULT.load(Relaxed).to_le_bytes();
     let f = match v[0] {
         1 => PaCurve,
@@ -157,8 +157,8 @@ fn cal_fault() -> (ferrite_core::msg::CalFault, [u8; 3]) {
 }
 
 #[cfg(feature = "tx")]
-fn cal_code(c: ferrite_core::msg::CalState) -> u8 {
-    use ferrite_core::msg::CalState::*;
+fn cal_code(c: apex_core::msg::CalState) -> u8 {
+    use apex_core::msg::CalState::*;
     match c {
         Unknown => 0,
         Ok => 1,
@@ -169,8 +169,8 @@ fn cal_code(c: ferrite_core::msg::CalState) -> u8 {
 }
 
 /// The calibration's state for About: the gate's verdict in a transmit build, the boot check's otherwise.
-fn cal_state() -> ferrite_core::msg::CalState {
-    use ferrite_core::msg::CalState::*;
+fn cal_state() -> apex_core::msg::CalState {
+    use apex_core::msg::CalState::*;
     if cfg!(feature = "tx") {
         return match CAL_VERDICT.load(Relaxed) {
             1 => Ok,
@@ -184,17 +184,17 @@ fn cal_state() -> ferrite_core::msg::CalState {
 }
 
 #[inline(never)]
-fn read_calibration(store: &store::Store, flash: bool, cal_ok: bool, mcu_ok: bool, cal_crc: ferrite_core::txcal::CalCrc) -> ferrite_core::txcal::Gauge {
-    use ferrite_core::sqcal::{self, SqCal};
-    use ferrite_core::txcal::{Gauge, READ_LEN};
+fn read_calibration(store: &store::Store, flash: bool, cal_ok: bool, mcu_ok: bool, cal_crc: apex_core::txcal::CalCrc) -> apex_core::txcal::Gauge {
+    use apex_core::sqcal::{self, SqCal};
+    use apex_core::txcal::{Gauge, READ_LEN};
     const { assert!(sqcal::READ_LEN <= READ_LEN) };
     let mut b = [0xFFu8; READ_LEN];
-    let read = flash && ferrite_store::Nor::read(&mut *store.nor(), ferrite_core::layout::CALIBRATION.start, &mut b).is_ok();
+    let read = flash && apex_store::Nor::read(&mut *store.nor(), apex_core::layout::CALIBRATION.start, &mut b).is_ok();
     let sq: &[u8; sqcal::READ_LEN] = b[..sqcal::READ_LEN].try_into().unwrap_or(&[0xFF; sqcal::READ_LEN]);
     crate::chan::SQ_CAL.signal(if read { SqCal::parse(sq) } else { SqCal::DEFAULT });
     #[cfg(feature = "tx")]
     {
-        use ferrite_core::txcal::{gate, Fault, TxCal};
+        use apex_core::txcal::{gate, Fault, TxCal};
         // TX-13 to TX-15 (TX audit F8): the MCU check, the CRC since install, then the sector itself.
         let tx = gate(if read && cal_ok { TxCal::read(&b) } else { Err(Fault::Blank) }, mcu_ok, cal_crc);
         if let Err(f) = tx {
@@ -211,8 +211,8 @@ fn read_calibration(store: &store::Store, flash: bool, cal_ok: bool, mcu_ok: boo
         }
         // CAL-20.4: what About shows, the sector's own checks first (a sector failing one and changed too reads
         // Invalid, with which check and where); the MCU shows on its own row.
-        use ferrite_core::msg::CalState;
-        use ferrite_core::txcal::CalCrc;
+        use apex_core::msg::CalState;
+        use apex_core::txcal::CalCrc;
         let sector = if read && cal_ok { TxCal::read(&b) } else { Err(Fault::Blank) };
         let (state, mut fault) = match (&sector, cal_crc) {
             (Err(Fault::Blank), _) => (CalState::Blank, 0),
@@ -297,8 +297,8 @@ static UI_CYCLES: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32:
 
 #[embassy_executor::task]
 pub async fn task() {
-    ferrite_ui::prof::set_clock(crate::hal::time::cycles); // bench builds: the drawing profile
-    ferrite_ui::canvas::set_band_hook(crate::hal::clock::raise_for_audio); // decision 360
+    apex_ui::prof::set_clock(crate::hal::time::cycles); // bench builds: the drawing profile
+    apex_ui::canvas::set_band_hook(crate::hal::clock::raise_for_audio); // decision 360
     let mut lcd = Screen::new();
     // Start-up as awaited steps (up to 150 ms each), then black, then the panel on.
     for &s in st7789::STARTUP {
@@ -340,7 +340,7 @@ pub async fn task() {
         own_frame(store.mount_async()).await;
         // APRS-4: the heard list from its stored rows (their times unknown until GPS time: the GPS task gives
         // them again then).
-        store.heard_rows(ferrite_app::aprs::HEARD_MAX as usize, &mut |s, seq| store.extra.aprs.restore(&s, seq, now_ms() / 1000));
+        store.heard_rows(apex_app::aprs::HEARD_MAX as usize, &mut |s, seq| store.extra.aprs.restore(&s, seq, now_ms() / 1000));
         // APRS-13.8: our message numbers go on from the last one stored, not from 1 again.
         if let Some(n) = store.last_sent_id() {
             store.extra.aprs.after_id(n);
@@ -349,32 +349,32 @@ pub async fn task() {
     // The SPI parts (decision 335: the text pack, the logo, the terminal's templates): each checked once here (its
     // build ID and CRC, about 30 KB read), before the boot screen draws the logo.
     if flash.is_some() {
-        ferrite_core::part::set_reader(store::part_read);
-        let ok = ferrite_core::part::mount();
+        apex_core::part::set_reader(store::part_read);
+        let ok = apex_core::part::mount();
         bringup::linef(|l| {
-            let _ = ufmt::uwrite!(l, "spi parts: {} of {} for this build", ok.count_ones(), ferrite_core::part::KINDS.len());
+            let _ = ufmt::uwrite!(l, "spi parts: {} of {} for this build", ok.count_ones(), apex_core::part::KINDS.len());
         });
     }
     check(CHECK_FLASH, flash.is_some());
     // Calibration present: the factory sector isn't blank (read only, CAL-1). Its CRC check comes with 1b.
     let mut cal = [0u8; 32];
     let cal_ok = flash.is_some()
-        && ferrite_store::Nor::read(&mut *store.nor(), ferrite_core::layout::CALIBRATION.start, &mut cal).is_ok()
+        && apex_store::Nor::read(&mut *store.nor(), apex_core::layout::CALIBRATION.start, &mut cal).is_ok()
         && cal.iter().any(|&b| b != 0xFF)
         && cal.iter().any(|&b| b != 0);
     check(CHECK_CAL, cal_ok);
     // CAL-7: the sector's CRC against the one the layout header recorded (recorded on the first boot that checks).
-    let cal_crc = if cal_ok && !cfg!(feature = "bringup") { own_frame(store.check_cal()).await } else { ferrite_core::txcal::CalCrc::Unknown };
+    let cal_crc = if cal_ok && !cfg!(feature = "bringup") { own_frame(store.check_cal()).await } else { apex_core::txcal::CalCrc::Unknown };
     bringup::line(match cal_crc {
-        ferrite_core::txcal::CalCrc::Same => b"calibration crc: same as recorded",
-        ferrite_core::txcal::CalCrc::Recorded => b"calibration crc: recorded now",
-        ferrite_core::txcal::CalCrc::Changed => b"calibration crc: CHANGED since recorded",
-        ferrite_core::txcal::CalCrc::Unknown => b"calibration crc: not checked",
+        apex_core::txcal::CalCrc::Same => b"calibration crc: same as recorded",
+        apex_core::txcal::CalCrc::Recorded => b"calibration crc: recorded now",
+        apex_core::txcal::CalCrc::Changed => b"calibration crc: CHANGED since recorded",
+        apex_core::txcal::CalCrc::Unknown => b"calibration crc: not checked",
     });
     let gauge = read_calibration(store, flash.is_some(), cal_ok, mcu_ok, cal_crc);
     let set = store::settings();
     store.load_settings(set);
-    let level = ferrite_app::lights::BRIGHTNESS[set.brightness() as usize - 1]; // 0 7 4 2 from here on
+    let level = apex_app::lights::BRIGHTNESS[set.brightness() as usize - 1]; // 0 7 4 2 from here on
     backlight::set(level);
     backlight::keypad(level);
     // D13: the owner card instead of the logo when 0 7 3 3 picks it and the card has something on it (BOOT-9).
@@ -386,8 +386,8 @@ pub async fn task() {
     let (mut menu_held, mut skip) = (false, false);
     // Bring-up: a key pressed during the boot screen opens the key test (the key map isn't trusted yet).
     let mut key_seen = false;
-    ferrite_ui::theme::set(set.theme); // the boot screen in the saved theme (0 7 1)
-    ferrite_ui::theme::set_color(set.theme_color);
+    apex_ui::theme::set(set.theme); // the boot screen in the saved theme (0 7 1)
+    apex_ui::theme::set_color(set.theme_color);
     let start = Instant::now();
     // BOOT-18 (decision 321): the logo screen animates for its first ANIM_MS, about 30 frames a second, redrawing
     // only the logo and the wordmark, the self-test running underneath; the Radio task plays the boot sound timed
@@ -410,7 +410,7 @@ pub async fn task() {
             };
         }
         // BOOT-9 (decision 215): the screen names a check only once start-up has taken half a second.
-        let mut note = ferrite_ui::text::Buf::<31>::new();
+        let mut note = apex_ui::text::Buf::<31>::new();
         if start.elapsed() >= Duration::from_millis(500) {
             if let Some(c) = checks.iter().find(|c| c.state == State::Pending) {
                 let _ = ufmt::uwrite!(note, "Checking {}\u{2026}", c.label);
@@ -487,7 +487,7 @@ pub async fn task() {
     // the boot screen ends as soon as its checks are done (ferrite#62: the tap opened the reset prompt). A hold from
     // power on is the reset's: it is still down after a long press's time, so wait that long for a release.
     if menu_held {
-        let until = Instant::now() + Duration::from_millis(ferrite_app::keys::LONG_MS as u64);
+        let until = Instant::now() + Duration::from_millis(apex_app::keys::LONG_MS as u64);
         while menu_held {
             match select(INPUT.receive(), Timer::at(until)).await {
                 Either::First(i) => {
@@ -508,7 +508,7 @@ pub async fn task() {
         (Some((p, patch)), false) => {
             // BOOT-9 (decision 215): an install that takes a while is named on the boot screen, still up; one that
             // finds the patch already there is over in a moment and shows nothing.
-            let mut install = core::pin::pin!(own_frame(store.ssb_install(p, patch, ferrite_core::ssb::SOURCE_FLASHER)));
+            let mut install = core::pin::pin!(own_frame(store.ssb_install(p, patch, apex_core::ssb::SOURCE_FLASHER)));
             let r = match select(&mut install, Timer::after_millis(300)).await {
                 Either::First(r) => r,
                 Either::Second(()) => {
@@ -533,11 +533,11 @@ pub async fn task() {
     // The store's state (the first normal boot formats Ferrite's areas: only layout::WRITABLE, never calibration).
     bringup::line(match (cfg!(feature = "bringup"), store.mounted()) {
         (true, _) => b"store: not mounted (bring-up build)",
-        (false, ferrite_store::store::Mounted::Ok) => b"store: mounted",
-        (false, ferrite_store::store::Mounted::FirstBoot) => b"store: first boot (Ferrite's areas formatted)",
-        (false, ferrite_store::store::Mounted::Failed) => b"store: FAILED (nothing is saved this power-on)",
+        (false, apex_store::store::Mounted::Ok) => b"store: mounted",
+        (false, apex_store::store::Mounted::FirstBoot) => b"store: first boot (Ferrite's areas formatted)",
+        (false, apex_store::store::Mounted::Failed) => b"store: FAILED (nothing is saved this power-on)",
         // UPD-16: another layout's data, left alone for Console (the App shows D25 from its first tick)
-        (false, ferrite_store::store::Mounted::Update(_)) => b"store: another layout's data: finish the update in Ferrite Console",
+        (false, apex_store::store::Mounted::Update(_)) => b"store: another layout's data: finish the update in Ferrite Console",
     });
     // TERM-28: after the boot report the normal build logs only with Cable log on (0 9 9 5); the bring-up build
     // always. Either way the first byte from the PC ends it.
@@ -558,7 +558,7 @@ pub async fn task() {
     if cfg!(feature = "bringup") {
         // No setup, reset or PIN: nothing is stored. A key at boot: straight to the key test (hold BACK leaves).
         if key_seen {
-            app.open(ferrite_app::screens::nav::Dest::KeyTest);
+            app.open(apex_app::screens::nav::Dest::KeyTest);
         }
         app.notice(b"Bring-up build", b"nothing is saved");
     } else if store.first_boot() {
@@ -597,7 +597,7 @@ pub async fn task() {
     let mut idle_low_mark = crate::IDLE_LOW_US.load(Relaxed);
     let (mut low_us, mut speed_at) = (0u64, Instant::now());
     let mut bat_logged = 0u32;
-    let mut battery = ferrite_core::battery::Battery::default();
+    let mut battery = apex_core::battery::Battery::default();
     // About and Self-test (SELF-5 to SELF-7): what the boot checks found. The BK4829s from the Radio task's
     // snapshot below; the SI4732 isn't tested at boot; the SSB patch's state is the store's (kept up below:
     // the link's SSB_WRITE changes it).
@@ -615,10 +615,10 @@ pub async fn task() {
         // LINK-19.6: the store's mount, for Console's debug info
         t.store = match store.mounted() {
             _ if cfg!(feature = "bringup") => 0,
-            ferrite_store::store::Mounted::Ok => 1,
-            ferrite_store::store::Mounted::FirstBoot => 2,
-            ferrite_store::store::Mounted::Failed => 3,
-            ferrite_store::store::Mounted::Update(_) => 4,
+            apex_store::store::Mounted::Ok => 1,
+            apex_store::store::Mounted::FirstBoot => 2,
+            apex_store::store::Mounted::Failed => 3,
+            apex_store::store::Mounted::Update(_) => 4,
         };
         t.cal = cal_state(); // CAL-20: the gate's verdict, not only "not blank"
         (t.cal_fault, t.cal_at) = cal_fault(); // CAL-20.4
@@ -640,13 +640,13 @@ pub async fn task() {
     let mut modes_at = panel_at;
     // TERM-40: the display's bench state (the power bench); default is normal.
     #[cfg(feature = "bench")]
-    let mut lcdb = ferrite_core::msg::LcdBench::default();
+    let mut lcdb = apex_core::msg::LcdBench::default();
     // The terminal over the cable (chapter 37): it reads and edits the same App, so it runs here.
     // ... and over Bluetooth (roadmap 3d): one terminal, held by one port at a time, and a link session on each
     // port (LINK-28). The link protocol on the cable (chapter 29) is trusted as the cable is (LINK-7); TERM-2
     // routes the bytes.
     let mut ports = Ports::new();
-    let fastest = ferrite_core::link::RATES.iter().copied().filter(|&r| crate::hal::uart::rate_ok(crate::report::UART_CPS, r)).max();
+    let fastest = apex_core::link::RATES.iter().copied().filter(|&r| crate::hal::uart::rate_ok(crate::report::UART_CPS, r)).max();
     ports.set_cable_max_baud(fastest.unwrap_or(115_200));
     // Bring-up: the receiver on the cable log once a second while it changes.
     let mut logged = (LiveAll::default(), Instant::now());
@@ -693,7 +693,7 @@ pub async fn task() {
                 bringup::line(b"calibration accepted by the owner");
             }
             // it fails a CAL-6 check: invalid, not only changed, and transmit stays locked
-            Some(false) => dev.selftest.cal = ferrite_core::msg::CalState::Invalid,
+            Some(false) => dev.selftest.cal = apex_core::msg::CalState::Invalid,
             None => {}
         }
         // Bring-up: the first byte from the PC ends the log; the terminal has the cable from then on.
@@ -731,7 +731,7 @@ pub async fn task() {
                 let Some(b) = ring.get() else { break };
                 fed = true;
                 match ports.route(&app, port, b, now_ms()) {
-                    ferrite_app::ports::To::Kiss => aprs.kiss_in(b), // KISS has this port (chapter 26)
+                    apex_app::ports::To::Kiss => aprs.kiss_in(b), // KISS has this port (chapter 26)
                     to => ports.feed(&mut app, store, &dev, &live, to, b, now_ms()),
                 }
                 while let Some(w) = app.pop_write() {
@@ -745,7 +745,7 @@ pub async fn task() {
         // (sampled every 2 s: PWR-26.15's once a second is enough; keyed always, for the hold).
         let shown = if house || live.tx.keyed { battery.update(&gauge, raw, now_ms(), live.tx.keyed) } else { None };
         if let Some(s) = shown {
-            let mv = ferrite_core::txcal::battery_mv(raw) as i32 + dev.selftest.battery_trim as i32 * 10;
+            let mv = apex_core::txcal::battery_mv(raw) as i32 + dev.selftest.battery_trim as i32 * 10;
             dev.battery_mv = mv.max(0) as u16;
             (dev.battery_pct, dev.battery_low, dev.battery_cutoff) = (s.pct, s.low, s.cutoff);
             app.battery(s.pct); // PWR-24.3: Low Power Mode's Auto
@@ -805,8 +805,8 @@ pub async fn task() {
                     });
                 }
                 bringup::linef(|b| {
-                    let avg = ferrite_core::txcal::battery_mv(s.raw);
-                    let _ = ufmt::uwrite!(b, "battery {} mV, avg {} mV, {}%, PA1 {} avg {}", ferrite_core::txcal::battery_mv(raw), avg, s.pct, raw, s.raw);
+                    let avg = apex_core::txcal::battery_mv(s.raw);
+                    let _ = ufmt::uwrite!(b, "battery {} mV, avg {} mV, {}%, PA1 {} avg {}", apex_core::txcal::battery_mv(raw), avg, s.pct, raw, s.raw);
                 });
                 // SBAR-20: the MCU temperature's raw counts and what they give.
                 let t = crate::chan::MCU_TEMP.load(Relaxed);
@@ -822,12 +822,12 @@ pub async fn task() {
         sec!(0); // ports in, battery
         dev.selftest.chips = live.chips;
         // HF-20, LINK-73: the patch held now: one written over the link shows USB, LSB and CW without a restart
-        dev.selftest.ssb_patch = ferrite_app::data::Data::ssb(store).is_some();
+        dev.selftest.ssb_patch = apex_app::data::Data::ssb(store).is_some();
         // SBAR-20: the Radio task's MCU temperature reading, in whole degrees.
         let t = crate::chan::MCU_TEMP.load(Relaxed);
-        dev.mcu_temp = (t != i16::MIN).then(|| ferrite_core::mcutemp::whole(t));
+        dev.mcu_temp = (t != i16::MIN).then(|| apex_core::mcutemp::whole(t));
         // SND-12: the speaker mic, as the input task debounced it.
-        dev.spkmic = crate::chan::ACCESSORY.load(Relaxed) & ferrite_core::acc::ON != 0;
+        dev.spkmic = crate::chan::ACCESSORY.load(Relaxed) & apex_core::acc::ON != 0;
         {
             // Debug commands (TERM-21): memory here, registers by the Radio task (it signals TERM_WAKE).
             #[cfg(feature = "bench")]
@@ -839,7 +839,7 @@ pub async fn task() {
             // The cable's output waits while its log has it (TERM-28); Bluetooth's sessions run regardless.
             let cable_free = !bringup::ON.load(Relaxed);
             // LINK-19.5: Bluetooth at its unlocked rate carries a faster Live View
-            ports.set_bt_fast(crate::hal::uart::rate(crate::report::UART_BT) >= ferrite_core::link::BT_FAST);
+            ports.set_bt_fast(crate::hal::uart::rate(crate::report::UART_BT) >= apex_core::link::BT_FAST);
             // Decisions 290, 331: the DSP task, which preempts this one, puts its audio frames into TERM_OUT only while
             // no frame of the session's is half written: `Out` holds the flag for each frame's copy, not the poll.
             // PWR-26.15: an idle link (no bytes, no session, nothing waiting) once a second
@@ -851,7 +851,7 @@ pub async fn task() {
             }
             // LINK-13.4, LINK-13.5: receive audio only while the cable's session listens; its blocks to the cable.
             let listen = ports.audio_wanted(now_ms());
-            if listen != listening && crate::chan::DSP.try_send(ferrite_core::msg::DspCmd::Audio(listen)).is_ok() {
+            if listen != listening && crate::chan::DSP.try_send(apex_core::msg::DspCmd::Audio(listen)).is_ok() {
                 listening = listen;
             }
             dev.restart = [crate::restart::RESTARTED.load(Relaxed), crate::restart::IN_A_ROW.load(Relaxed)]; // SAFE-8.2
@@ -908,7 +908,7 @@ pub async fn task() {
             LINK_ON.store(ports.binary(&app, Port::Cable, now_ms()), Relaxed);
             BT_LINK_ON.store(ports.binary(&app, Port::Bt, now_ms()), Relaxed);
             dev.bt = ports.bt_connected(&app, now_ms());
-            dev.link = ferrite_core::msg::LinkLive {
+            dev.link = apex_core::msg::LinkLive {
                 cable: ports.link_on(Port::Cable, now_ms()),
                 baud_100: (CABLE_BAUD.load(Relaxed) / 100) as u16,
                 write_pct: ports.progress(),
@@ -932,7 +932,7 @@ pub async fn task() {
                         }
                     }
                     if q.at.elapsed() >= Duration::from_millis(500) {
-                        ports.debug_answer(ferrite_core::msg::DebugAns::Bt { data: q.buf, n: q.got });
+                        ports.debug_answer(apex_core::msg::DebugAns::Bt { data: q.buf, n: q.got });
                         bt_q = None;
                     }
                 }
@@ -944,19 +944,19 @@ pub async fn task() {
             if let Some(r) = ports.debug_req() {
                 match r {
                     #[cfg(feature = "bench")]
-                    ferrite_core::msg::DebugReq::Mem { .. } => ports.debug_answer(crate::debug::mem(r)),
-                    ferrite_core::msg::DebugReq::Gga => ports.debug_answer(crate::debug::gga()),
+                    apex_core::msg::DebugReq::Mem { .. } => ports.debug_answer(crate::debug::mem(r)),
+                    apex_core::msg::DebugReq::Gga => ports.debug_answer(crate::debug::gga()),
                     // TERM-36: the GPS task sends it and answers through GPS_ANS (checked again there).
                     #[cfg(feature = "bench")]
-                    ferrite_core::msg::DebugReq::Gps { id, arg, quiet } => crate::chan::GPS_SEND.signal((id, arg, quiet)),
+                    apex_core::msg::DebugReq::Gps { id, arg, quiet } => crate::chan::GPS_SEND.signal((id, arg, quiet)),
                     #[cfg(feature = "bench")]
-                    ferrite_core::msg::DebugReq::Linkz => ports.debug_answer(ferrite_core::msg::DebugAns::Linkz(linkz_bench())),
+                    apex_core::msg::DebugReq::Linkz => ports.debug_answer(apex_core::msg::DebugAns::Linkz(linkz_bench())),
                     #[cfg(feature = "bench")]
-                    ferrite_core::msg::DebugReq::BtStat { baud, pace } => {
+                    apex_core::msg::DebugReq::BtStat { baud, pace } => {
                         if baud != 0 {
                             crate::chan::BT_RATE.store(baud, Relaxed); // the Link task restarts USART1 at it
                         }
-                        let fast = crate::hal::uart::rate(crate::report::UART_BT) >= ferrite_core::link::BT_FAST;
+                        let fast = crate::hal::uart::rate(crate::report::UART_BT) >= apex_core::link::BT_FAST;
                         let slot = if fast { &crate::chan::BT_PACE_FAST } else { &crate::chan::BT_PACE }; // LINK-36.1
                         if let Some(p) = pace {
                             slot.store(p.pack(), Relaxed); // LINK-36: the Link task's next turn
@@ -965,7 +965,7 @@ pub async fn task() {
                         let (framing, overrun) = crate::hal::uart::errors(crate::report::UART_BT);
                         let rate = if baud != 0 { baud } else { crate::hal::uart::rate(crate::report::UART_BT) };
                         let on = crate::board::BT_PWR.out_level();
-                        ports.debug_answer(ferrite_core::msg::DebugAns::BtStat(ferrite_core::msg::BtStats {
+                        ports.debug_answer(apex_core::msg::DebugAns::BtStat(apex_core::msg::BtStats {
                             rx: st.rx_bytes,
                             tx: st.tx_bytes,
                             framing,
@@ -973,13 +973,13 @@ pub async fn task() {
                             dropped: st.dropped,
                             baud: rate,
                             on,
-                            pace: ferrite_core::link::BtPace::unpack(slot.load(Relaxed)),
+                            pace: apex_core::link::BtPace::unpack(slot.load(Relaxed)),
                         }));
                     }
                     #[cfg(feature = "bench")]
-                    ferrite_core::msg::DebugReq::Lcd(set) => {
+                    apex_core::msg::DebugReq::Lcd(set) => {
                         let mut new = lcdb.apply(set); // `sleep` goes through DISP-27's panel sleep below
-                        if set == ferrite_core::msg::LcdSet::Bus && !panel_asleep {
+                        if set == apex_core::msg::LcdSet::Bus && !panel_asleep {
                             // The panel bus speed: the boot's timed fill again, at the clock draws run at now.
                             let c0 = crate::hal::time::cycles();
                             lcd.0.fill(0, 0, 240, 320, BG);
@@ -991,25 +991,25 @@ pub async fn task() {
                             lcd.0.idle(new.idle);
                         }
                         if new.partial != lcdb.partial {
-                            lcd.0.partial(new.partial.then_some(ferrite_core::msg::LCD_PARTIAL));
+                            lcd.0.partial(new.partial.then_some(apex_core::msg::LCD_PARTIAL));
                         }
                         if (new.hz, new.dither) != (lcdb.hz, lcdb.dither) {
                             // DISP-23.1 on the fly: the screen light's PWM frequency and dither.
-                            use ferrite_core::screenpwm::{DITHER_TENTHS, SCREEN_HZ};
+                            use apex_core::screenpwm::{DITHER_TENTHS, SCREEN_HZ};
                             backlight::tune(new.hz.map_or(SCREEN_HZ, u32::from), new.dither.unwrap_or(DITHER_TENTHS));
                         }
                         (new.dithering, new.dither_hw) = backlight::dithering();
                         new.light = backlight::level();
                         lcdb = new;
-                        ports.debug_answer(ferrite_core::msg::DebugAns::Lcd(lcdb));
+                        ports.debug_answer(apex_core::msg::DebugAns::Lcd(lcdb));
                     }
                     #[cfg(feature = "bench")]
-                    ferrite_core::msg::DebugReq::Bt { text, n } => {
+                    apex_core::msg::DebugReq::Bt { text, n } => {
                         let forced = !app.settings().bt;
                         bt_q = Some(BtQuery { text, n, forced, sent: false, at: Instant::now(), buf: [0; 48], got: 0 });
                     }
                     #[cfg(feature = "bench")]
-                    _ if DEBUG_REQ.try_send(r).is_err() => ports.debug_answer(ferrite_core::msg::DebugAns::Refused("the Radio task is busy")),
+                    _ if DEBUG_REQ.try_send(r).is_err() => ports.debug_answer(apex_core::msg::DebugAns::Refused("the Radio task is busy")),
                     #[cfg(feature = "bench")]
                     _ => {}
                 }
@@ -1175,28 +1175,28 @@ pub async fn task() {
         let now = now_ms();
         lpm_since = if app.low_power() { Some(lpm_since.unwrap_or(now)) } else { None };
         let since_input = now.wrapping_sub(app.last_input());
-        let lpm_wait = lpm_since.map(|t| ferrite_core::clocktree::lpm_low_in(now.wrapping_sub(t), since_input, panel_asleep, LPM_CLOCK_MS, LPM_BOOST_MS));
+        let lpm_wait = lpm_since.map(|t| apex_core::clocktree::lpm_low_in(now.wrapping_sub(t), since_input, panel_asleep, LPM_CLOCK_MS, LPM_BOOST_MS));
         let fixed = app.settings().mcu_fixed;
         let audio = crate::hal::audio::busy();
         let mut why = app.clock_reasons(&live, now);
         if ports.live(&app, now) {
-            why |= ferrite_core::clocktree::why::LINK;
+            why |= apex_core::clocktree::why::LINK;
         }
         if audio || crate::hal::clock::AUDIO_WAITING.load(Relaxed) != 0 {
-            why |= ferrite_core::clocktree::why::AUDIO;
+            why |= apex_core::clocktree::why::AUDIO;
         }
         // PWR-26.1: the panel just woke (a key, or a signal with 0 7 4 4's wake on receive): its whole redraw at full
         // speed (at 24 MHz it took 880 ms on black, Nov 4, 2026)
         if !panel_asleep && now_ms().wrapping_sub(panel_at) < WAKE_FAST_MS {
-            why |= ferrite_core::clocktree::why::INPUT;
+            why |= apex_core::clocktree::why::INPUT;
         }
         if why != 0 {
             clock_high_at = now;
         }
         crate::hal::clock::AUDIO_RAISES.store(!fixed && lpm_wait.is_none(), Relaxed);
-        let target = ferrite_core::clocktree::clock_target(fixed, lpm_wait, why, clock_high_at, now, audio);
+        let target = apex_core::clocktree::clock_target(fixed, lpm_wait, why, clock_high_at, now, audio);
         // PWR-26.8: satellite passes predicted at the top clock
-        let top = ferrite_core::clocktree::top_wanted(fixed, lpm_wait, why, audio);
+        let top = apex_core::clocktree::top_wanted(fixed, lpm_wait, why, audio);
         if let Some(low) = target {
             use crate::hal::clock::{LOW, NORMAL, TOP};
             let switched = crate::hal::clock::set_tree(if low { LOW } else if top { TOP } else { NORMAL });
@@ -1211,7 +1211,7 @@ pub async fn task() {
                 let (mhz, us) = (crate::hal::clock::mhz(), crate::hal::clock::LAST_SWITCH_US.load(Relaxed));
                 bringup::linef(|b| {
                     let _ = ufmt::uwrite!(b, "clock: {} MHz (interrupts held {} us", mhz, us);
-                    for (i, n) in ferrite_core::clocktree::why::NAMES.iter().enumerate() {
+                    for (i, n) in apex_core::clocktree::why::NAMES.iter().enumerate() {
                         if why & 1 << i != 0 {
                             b.push(b", ");
                             b.push(n.as_bytes());
@@ -1222,7 +1222,7 @@ pub async fn task() {
             }
         }
         // PWR-26.6: for System and the readback.
-        dev.mcu = ferrite_core::msg::McuClock {
+        dev.mcu = apex_core::msg::McuClock {
             mhz: crate::hal::clock::mhz() as u16,
             switches: crate::hal::clock::SWITCHES.load(Relaxed),
             held_us: crate::hal::clock::MAX_SWITCH_US.load(Relaxed),
@@ -1244,7 +1244,7 @@ pub async fn task() {
         let asleep = panel_asleep;
         let draw = !asleep && (urgent && !keys_wait || since >= frame_min);
         let (c0, b0, i0) = (crate::hal::time::cycles(), crate::bus::LCD_BYTES.load(Relaxed), crate::IRQ_CYCLES.load(Relaxed));
-        ferrite_ui::prof::take(); // bench builds: this draw's profile alone
+        apex_ui::prof::take(); // bench builds: this draw's profile alone
         if draw {
             app.render(&mut lcd, &live, &dev, store);
             (last_draw, urgent) = (now_ms(), false);
@@ -1257,8 +1257,8 @@ pub async fn task() {
         }
         sec!(5); // clock, draw
         // SQL-18.3: who decides the squelch (0 9 5), for the Radio task's tick.
-        ferrite_core::softsq::set_chip_decides(!app.settings().sq_soft);
-        ferrite_core::watch::set_aprs_first(app.settings().aprs_share == 0); // WATCH-17.3
+        apex_core::softsq::set_chip_decides(!app.settings().sq_soft);
+        apex_core::watch::set_aprs_first(app.settings().aprs_share == 0); // WATCH-17.3
         // Cable log turned on or off in the menu (0 9 9 5; the bring-up build ignores it: always on).
         if !cfg!(feature = "bringup") && app.settings().cable_log != cable_log {
             cable_log = app.settings().cable_log;
@@ -1277,22 +1277,22 @@ pub async fn task() {
                 });
                 #[cfg(feature = "bench")]
                 {
-                    // the drawing profile (ferrite_ui::prof), in tenths of a ms; the bus is in text and masks
+                    // the drawing profile (apex_ui::prof), in tenths of a ms; the bus is in text and masks
                     // drawn straight to the panel, and alone in the bands
-                    let p = ferrite_ui::prof::take();
+                    let p = apex_ui::prof::take();
                     let t = |i: usize| p[i] / (mhz * 100);
                     bringup::linef(|b| {
                         let _ = ufmt::uwrite!(b, "  prof /10ms: rec {} big {} text {} mask {} cover {}; rows {}/{}",
-                            t(ferrite_ui::prof::REC), t(ferrite_ui::prof::BIG), t(ferrite_ui::prof::TEXT), t(ferrite_ui::prof::MASK),
-                            t(ferrite_ui::prof::COVER), p[ferrite_ui::prof::ROWS_DECODED], p[ferrite_ui::prof::ROWS_DRAWN]);
+                            t(apex_ui::prof::REC), t(apex_ui::prof::BIG), t(apex_ui::prof::TEXT), t(apex_ui::prof::MASK),
+                            t(apex_ui::prof::COVER), p[apex_ui::prof::ROWS_DECODED], p[apex_ui::prof::ROWS_DRAWN]);
                     });
                     bringup::linef(|b| {
-                        let _ = ufmt::uwrite!(b, "  prof2 /10ms: fill {} push {} bands {}", t(ferrite_ui::prof::FILL), t(ferrite_ui::prof::PUSH), t(ferrite_ui::prof::BANDS));
+                        let _ = ufmt::uwrite!(b, "  prof2 /10ms: fill {} push {} bands {}", t(apex_ui::prof::FILL), t(apex_ui::prof::PUSH), t(apex_ui::prof::BANDS));
                     });
                     bringup::linef(|b| {
-                        let c = ferrite_ui::prof::CARD;
-                        let _ = ufmt::uwrite!(b, "  prof3 /10ms: sbar {} screen {} (cards {} {} {}, aprs {}) hint {}", t(ferrite_ui::prof::SBAR),
-                            t(ferrite_ui::prof::SCREEN), t(c), t(c + 1), t(c + 2), t(ferrite_ui::prof::APRS), t(ferrite_ui::prof::HINT));
+                        let c = apex_ui::prof::CARD;
+                        let _ = ufmt::uwrite!(b, "  prof3 /10ms: sbar {} screen {} (cards {} {} {}, aprs {}) hint {}", t(apex_ui::prof::SBAR),
+                            t(apex_ui::prof::SCREEN), t(c), t(c + 1), t(c + 2), t(apex_ui::prof::APRS), t(apex_ui::prof::HINT));
                     });
                 }
             }
@@ -1442,7 +1442,7 @@ const SAT_SLICE_US: u32 = 8_000;
 
 /// SAT-6: the prediction's speed in the cable log: satellites, propagations, the time it took and the time it ran
 /// (the on-radio check of SAT-6's estimate).
-fn sat_log(app: &ferrite_app::App, ms: u32, busy_us: u64) {
+fn sat_log(app: &apex_app::App, ms: u32, busy_us: u64) {
     let (sats, props) = app.sat_stats();
     let each = if props == 0 { 0 } else { (busy_us * 10 / props as u64) as u32 };
     bringup::linef(|b| {
@@ -1459,8 +1459,8 @@ fn log_input(i: &Input) {
             let _ = ufmt::uwrite!(b, "key {} {}", c, if down { "down" } else { "up" });
             match keys::key(c) {
                 Some(k) => {
-                    let mut n = ferrite_ui::text::Buf::<16>::new();
-                    ferrite_app::screens::keytest::key_name(k, &mut n);
+                    let mut n = apex_ui::text::Buf::<16>::new();
+                    apex_app::screens::keytest::key_name(k, &mut n);
                     b.push(b" = ");
                     b.push(n.as_bytes());
                 }
@@ -1510,8 +1510,8 @@ fn boot_report(flash: Option<(u32, u32)>, checks: &[Check], key_seen: bool) {
         if cfg!(feature = "bringup") {
             let _ = ufmt::uwrite!(b, "Ferrite {} bring-up build: nothing is written to the SPI flash", VERSION);
         } else {
-            let _ = ufmt::uwrite!(b, "Ferrite {} {}", VERSION, ferrite_core::build());
-            if !ferrite_core::OFFICIAL {
+            let _ = ufmt::uwrite!(b, "Ferrite {} {}", VERSION, apex_core::build());
+            if !apex_core::OFFICIAL {
                 b.push(b" (unofficial build)"); // SELF-5.1
             }
         }
@@ -1556,7 +1556,7 @@ fn boot_report(flash: Option<(u32, u32)>, checks: &[Check], key_seen: bool) {
 /// HF-18: the SSB patch the flasher bundled after the image (`--ssb-from`, tools/ssbpatch.py): its header and the
 /// patch, at the first 1 KB boundary after the image's last bytes (the end of `.data`'s load image, or a boundary
 /// just below it when the image ends in erased bytes).
-fn ssb_bundle() -> Option<(ferrite_core::ssb::Patch, &'static [u8])> {
+fn ssb_bundle() -> Option<(apex_core::ssb::Patch, &'static [u8])> {
     extern "C" {
         static __sidata: u32;
         static __sdata: u32;
@@ -1566,9 +1566,9 @@ fn ssb_bundle() -> Option<(ferrite_core::ssb::Patch, &'static [u8])> {
     let end = core::ptr::addr_of!(__sidata) as u32 + (core::ptr::addr_of!(__edata) as u32 - core::ptr::addr_of!(__sdata) as u32);
     let top = end.div_ceil(1024) * 1024;
     for at in (0..4).map(|k| top - 1024 * k) {
-        let h = crate::hal::sys::mcu_flash(at, ferrite_core::ssb::HEADER as u32)?;
-        if let Some(p) = ferrite_core::ssb::bundle(h.try_into().ok()?) {
-            return Some((p, crate::hal::sys::mcu_flash(at + ferrite_core::ssb::HEADER as u32, p.len)?));
+        let h = crate::hal::sys::mcu_flash(at, apex_core::ssb::HEADER as u32)?;
+        if let Some(p) = apex_core::ssb::bundle(h.try_into().ok()?) {
+            return Some((p, crate::hal::sys::mcu_flash(at + apex_core::ssb::HEADER as u32, p.len)?));
         }
     }
     None
@@ -1579,8 +1579,8 @@ fn ssb_bundle() -> Option<(ferrite_core::ssb::Patch, &'static [u8])> {
 #[cfg(feature = "bench")]
 #[inline(never)]
 fn linkz_bench() -> [u32; 11] {
-    use ferrite_core::linkz::{LzDec, LzEnc, DOWN, UP};
-    use ferrite_core::linkz_data::SAMPLES;
+    use apex_core::linkz::{LzDec, LzEnc, DOWN, UP};
+    use apex_core::linkz_data::SAMPLES;
     let mut v = [0u32; 11];
     v[0] = crate::hal::clock::mhz();
     v[1] = SAMPLES.iter().map(|s| s.len() as u32).sum();

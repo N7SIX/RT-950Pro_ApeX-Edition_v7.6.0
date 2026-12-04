@@ -46,7 +46,7 @@ impl Search {
     }
 
     /// One receive tick: `carrier` the noise squelch, `word` what the scan detectors read (CHAN-3's form, from
-    /// `ferrite_radio::chip::heard_tone`). True when `found` changed.
+    /// `apex_radio::chip::heard_tone`). True when `found` changed.
     pub fn step(&mut self, carrier: bool, word: Option<u16>) -> bool {
         let w = if carrier { word.unwrap_or(0) } else { 0 };
         let agree = w != 0 && w == self.last;

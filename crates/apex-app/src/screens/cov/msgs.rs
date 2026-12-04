@@ -4,7 +4,7 @@
 use super::*;
 use crate::data::{Data, Draft, MsgState, Op};
 use crate::screens::msgs::{self, Compose, Msgs};
-use ferrite_ui::text::Buf;
+use apex_ui::text::Buf;
 
 fn sel(t: &T) -> u16 {
     match t.screen() {
@@ -308,7 +308,7 @@ fn gwall_is_a_service() {
     assert_eq!(crate::screens::contacts::SERVICES[k].1, "Graffiti wall");
     for (call, _, f) in crate::screens::contacts::SERVICES {
         let line = std::format!("Format: {f}");
-        let w = ferrite_ui::gfx::text4_width(line.as_bytes(), &ferrite_ui::assets::UI_12);
+        let w = apex_ui::gfx::text4_width(line.as_bytes(), &apex_ui::assets::UI_12);
         assert!(w <= 224, "{call}'s format line is {w} px");
     }
     let mut t = T::new();

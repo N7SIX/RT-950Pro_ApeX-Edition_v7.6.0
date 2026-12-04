@@ -4,9 +4,9 @@
 
 use super::*;
 use crate::screens::sat::SatScr;
-use ferrite_core::sat::data::{Live, SatData};
-use ferrite_core::sat::look::Observer;
-use ferrite_core::sat::pass::Pass;
+use apex_core::sat::data::{Live, SatData};
+use apex_core::sat::look::Observer;
+use apex_core::sat::pass::Pass;
 
 /// Ottawa, as the simulator's fix.
 const HERE: (i32, i32, i32) = (454_000_000, -757_000_000, 70);
@@ -49,7 +49,7 @@ fn working_so50_overhead() {
     let down = c.iter().rev().find_map(|c| if let RadioCmd::SatRx(f) = c { Some(*f) } else { None }).expect("the downlink tuned");
     assert!(down.abs_diff(43_679_500) < 1_200 && down != 43_679_500, "436.795 corrected by Doppler: {down}");
     let s = store();
-    t.app.key_down(Key::Ptt(ferrite_core::keys::PTT_A), t.t, &s);
+    t.app.key_down(Key::Ptt(apex_core::keys::PTT_A), t.t, &s);
     let c = sat_cmds(&mut t);
     assert!(c.contains(&RadioCmd::SatTone { tone: 744, hd: false, power: 0 }), "the arming tone first: {c:?}");
     let up = c.iter().find_map(|c| if let RadioCmd::TxPlan { tx, .. } = c { Some(*tx) } else { None }).expect("the uplink planned");
@@ -61,13 +61,13 @@ fn working_so50_overhead() {
     assert!(c.contains(&RadioCmd::SatTone { tone: 670, hd: false, power: 0 }), "then the access tone: {c:?} {:?} {:?} {:?}", t.app.radio.keyed, (t.app.sat.arm_until, t.app.now, t.app.sat.sent), t.app.screen());
     t.tap(Key::Star);
     assert!(sat_cmds(&mut t).contains(&RadioCmd::SatTone { tone: 670, hd: true, power: 0 }), "* while keyed: half duplex");
-    t.app.key_up(Key::Ptt(ferrite_core::keys::PTT_A), t.t, &s);
+    t.app.key_up(Key::Ptt(apex_core::keys::PTT_A), t.t, &s);
     t.wait(200);
     assert!(sat_cmds(&mut t).contains(&RadioCmd::Transmit { slot: crate::sat::SAT_SLOT, on: false }));
-    t.app.key_down(Key::Ptt(ferrite_core::keys::PTT_A), t.t, &s);
+    t.app.key_down(Key::Ptt(apex_core::keys::PTT_A), t.t, &s);
     let c = sat_cmds(&mut t);
     assert!(!c.contains(&RadioCmd::SatTone { tone: 744, hd: true, power: 0 }), "no arming tone the second time: {c:?}");
-    t.app.key_up(Key::Ptt(ferrite_core::keys::PTT_A), t.t, &s);
+    t.app.key_up(Key::Ptt(apex_core::keys::PTT_A), t.t, &s);
     t.wait(1100);
     let _ = t.cmds();
     t.tap(Key::Right);
@@ -87,7 +87,7 @@ fn alarm_toast_and_mark() {
     let mut t = sat_app(p.aos - 3600);
     t.app.sat_set_alarm(p, 2);
     t.wait(200);
-    let m = t.app.sat_mark() & ferrite_ui::widgets::SAT_UP;
+    let m = t.app.sat_mark() & apex_ui::widgets::SAT_UP;
     assert!((60..=61).contains(&m), "an hour to the rise: {m}");
     t.app.sat_clock(Some(p.aos - 299), true, Some(HERE));
     t.wait(200);
@@ -98,7 +98,7 @@ fn alarm_toast_and_mark() {
     assert!(matches!(t.app.screen(), Screen::Sat(s) if s.page == 1 && s.aos == p.aos), "OK on it: the pass page");
     t.app.sat_clock(Some(p.aos + 30), true, Some(HERE));
     t.wait(200);
-    assert_eq!(t.app.sat_mark() & ferrite_ui::widgets::SAT_UP, ferrite_ui::widgets::SAT_UP, "UP while overhead");
+    assert_eq!(t.app.sat_mark() & apex_ui::widgets::SAT_UP, apex_ui::widgets::SAT_UP, "UP while overhead");
     t.app.sat_clock(Some(p.los() + 5), true, Some(HERE));
     t.hold(Key::Exit);
     t.wait(200);
@@ -144,21 +144,21 @@ fn options_page() {
 /// The satellite source counting its record reads (each one an SPI flash read on the radio).
 struct Counting(crate::sat::SimSats, core::cell::Cell<u32>);
 
-impl ferrite_core::sat::SatSource for Counting {
+impl apex_core::sat::SatSource for Counting {
     fn count(&self) -> u8 {
         self.0.count()
     }
-    fn get(&self, i: u8) -> Option<ferrite_core::sat::Sat> {
+    fn get(&self, i: u8) -> Option<apex_core::sat::Sat> {
         self.1.set(self.1.get() + 1);
         self.0.get(i)
     }
     fn declination(&self) -> Option<i16> {
         self.0.declination()
     }
-    fn prefs(&self, i: u8) -> Option<ferrite_core::sat::data::Prefs> {
+    fn prefs(&self, i: u8) -> Option<apex_core::sat::data::Prefs> {
         self.0.prefs(i)
     }
-    fn set_prefs(&self, i: u8, p: ferrite_core::sat::data::Prefs) {
+    fn set_prefs(&self, i: u8, p: apex_core::sat::data::Prefs) {
         self.0.set_prefs(i, p)
     }
 }
@@ -170,20 +170,20 @@ impl ferrite_core::sat::SatSource for Counting {
 fn list_key_to_screen_model() {
     let src: &'static Counting = std::boxed::Box::leak(std::boxed::Box::new(Counting(crate::sat::SimSats::new(crate::sat::sample()), core::cell::Cell::new(0))));
     struct Ref(&'static Counting);
-    impl ferrite_core::sat::SatSource for Ref {
+    impl apex_core::sat::SatSource for Ref {
         fn count(&self) -> u8 {
             self.0.count()
         }
-        fn get(&self, i: u8) -> Option<ferrite_core::sat::Sat> {
+        fn get(&self, i: u8) -> Option<apex_core::sat::Sat> {
             self.0.get(i)
         }
         fn declination(&self) -> Option<i16> {
             self.0.declination()
         }
-        fn prefs(&self, i: u8) -> Option<ferrite_core::sat::data::Prefs> {
+        fn prefs(&self, i: u8) -> Option<apex_core::sat::data::Prefs> {
             self.0.prefs(i)
         }
-        fn set_prefs(&self, i: u8, p: ferrite_core::sat::data::Prefs) {
+        fn set_prefs(&self, i: u8, p: apex_core::sat::data::Prefs) {
             self.0.set_prefs(i, p)
         }
     }
@@ -269,13 +269,13 @@ fn hold_menu_on_every_satellite_page() {
     assert!(opts(&t), "the pass page overhead");
     t.tap(Key::Exit);
     let s = store();
-    t.app.key_down(Key::Ptt(ferrite_core::keys::PTT_A), t.t, &s);
+    t.app.key_down(Key::Ptt(apex_core::keys::PTT_A), t.t, &s);
     t.wait(200);
     assert!(matches!(t.app.screen(), Screen::Sat(s) if s.page & 0x80 != 0), "keyed");
     t.hold(Key::Menu);
     assert!(matches!(t.app.screen(), Screen::Sat(s) if s.opt == 0 && s.page & 0x80 != 0), "keyed: no options");
     assert!(t.app.toast.is_some_and(|x| x.body.as_bytes().starts_with(b"after you release")), "it says why");
-    t.app.key_up(Key::Ptt(ferrite_core::keys::PTT_A), t.t, &s);
+    t.app.key_up(Key::Ptt(apex_core::keys::PTT_A), t.t, &s);
 }
 
 /// SAT-6, SAT-22 (decision 341): the options' Lowest pass, 10° to start: no pass under it is listed; OK steps it
@@ -322,7 +322,7 @@ fn selection_stays_on_its_pass_while_rows_arrive() {
     t.wait(100);
     let Screen::Sat(first) = t.app.screen() else { panic!() };
     assert_ne!(first.aos, 0, "pinned to a pass");
-    while t.app.sat_data().state() == ferrite_core::sat::data::State::Busy {
+    while t.app.sat_data().state() == apex_core::sat::data::State::Busy {
         t.wait(100);
         let Screen::Sat(s) = t.app.screen() else { panic!() };
         assert_eq!((s.sat, s.aos), (first.sat, first.aos), "the same pass while rows arrive");
@@ -353,7 +353,7 @@ fn prediction_in_time_slices() {
     assert_eq!(n, 4, "three chunks, then out of time");
     assert!(!t.app.sat_work(&mut || true), "a long slice finishes it");
     assert!(t.app.sat_data().passes() > 10);
-    assert_eq!(t.app.clock_reasons(&t.live, t.t) & ferrite_core::clocktree::why::PREDICT, 0);
+    assert_eq!(t.app.clock_reasons(&t.live, t.t) & apex_core::clocktree::why::PREDICT, 0);
     t.hold(Key::Exit);
     assert!(!t.app.sat_busy(), "closed again");
 }
@@ -405,7 +405,7 @@ fn every_satellite_page_draws() {
     let mut fb = FrameBuffer::new();
     let mut drew = |t: &mut T, what: &str| {
         t.render(&mut fb);
-        let n = count_px(&fb, 20, 300, |c| c != ferrite_ui::gfx::BG);
+        let n = count_px(&fb, 20, 300, |c| c != apex_ui::gfx::BG);
         assert!(n > 500, "{what}: drew little ({n} px): {:?}", t.app.screen());
     };
     t.open(crate::screens::nav::Dest::Satellites);
@@ -443,14 +443,14 @@ fn every_satellite_page_draws() {
     t.tap(Key::Exit);
     let s = store();
     t.app.radio.tx_built = true; // the harness's device report clears it on the way
-    t.app.key_down(Key::Ptt(ferrite_core::keys::PTT_A), t.t, &s);
+    t.app.key_down(Key::Ptt(apex_core::keys::PTT_A), t.t, &s);
     t.wait(1100);
     assert!(matches!(t.app.screen(), Screen::Sat(x) if x.page & 0x80 != 0), "keyed: {:?} {:?}", t.app.screen(), t.app.radio.keyed);
     drew(&mut t, "keyed: the transmit page");
     t.tap(Key::Right);
     t.wait(300);
     drew(&mut t, "keyed, the trim moved");
-    t.app.key_up(Key::Ptt(ferrite_core::keys::PTT_A), t.t, &s);
+    t.app.key_up(Key::Ptt(apex_core::keys::PTT_A), t.t, &s);
     t.wait(300);
     t.app.sat_clock(Some(p.los() + 60), true, Some(HERE));
     t.wait(1100);
@@ -528,7 +528,7 @@ fn display_stays_lit_around_a_pass() {
     let mut t = sat_app(p.aos - 900);
     t.app.set.backlight = 1; // 5 s
     t.open(crate::screens::nav::Dest::Satellites);
-    while t.app.sat_data().state() == ferrite_core::sat::data::State::Busy || t.app.sat_data().passes() == 0 {
+    while t.app.sat_data().state() == apex_core::sat::data::State::Busy || t.app.sat_data().passes() == 0 {
         t.wait(100);
     }
     t.app.screen = Screen::Sat(SatScr::pass_of(&p));
@@ -536,7 +536,7 @@ fn display_stays_lit_around_a_pass() {
     let at = |t: &mut T, utc: u32| {
         t.app.sat_clock(Some(utc), true, Some(HERE));
         t.wait(100);
-        while t.app.sat_data().state() == ferrite_core::sat::data::State::Busy {
+        while t.app.sat_data().state() == apex_core::sat::data::State::Busy {
             t.wait(100);
         }
     };
@@ -672,8 +672,8 @@ fn downlink_starts_open_side1_squelches() {
 /// latched on the active slot (its route and the amp open on the noise); the pass page tunes its downlink again.
 #[test]
 fn pass_list_tunes_no_downlink() {
-    let idle = RadioCmd::SatRx(ferrite_core::msg::SAT_IDLE);
-    let down = |c: &[RadioCmd]| c.iter().any(|c| matches!(c, RadioCmd::SatRx(f) if *f > ferrite_core::msg::SAT_IDLE));
+    let idle = RadioCmd::SatRx(apex_core::msg::SAT_IDLE);
+    let down = |c: &[RadioCmd]| c.iter().any(|c| matches!(c, RadioCmd::SatRx(f) if *f > apex_core::msg::SAT_IDLE));
     let p = a_pass(1);
     // a satellite since deleted
     let mut t = sat_app(p.aos + 120);
@@ -707,7 +707,7 @@ fn pass_list_tunes_no_downlink() {
 #[test]
 fn receive_only_downlink_outside_the_satellite_bands() {
     let mut sats = crate::sat::sample();
-    sats[1].tps[0] = ferrite_core::sat::Transponder { up: 0, down: 126_050_000, tone: 0, arm: 0, kind: ferrite_core::sat::Kind::Beacon };
+    sats[1].tps[0] = apex_core::sat::Transponder { up: 0, down: 126_050_000, tone: 0, arm: 0, kind: apex_core::sat::Kind::Beacon };
     let p = a_pass(1);
     let mut t = T::new();
     t.app.set.backlight = 0;
@@ -715,7 +715,7 @@ fn receive_only_downlink_outside_the_satellite_bands() {
     t.app.radio.tx_built = true;
     t.app.sat_attach(std::boxed::Box::leak(std::boxed::Box::new(Live::new(crate::sat::SimSats::new(sats)))));
     t.app.sat_clock(Some(p.aos + (p.los() - p.aos) / 2), true, Some(HERE));
-    let _ = ferrite_ui::clipcheck::take();
+    let _ = apex_ui::clipcheck::take();
     let mut fb = FrameBuffer::new();
     t.app.sat.cur = Some(p);
     t.app.screen = Screen::Sat(SatScr::pass_of(&p));
@@ -729,13 +729,13 @@ fn receive_only_downlink_outside_the_satellite_bands() {
     t.tap(Key::Digit(0));
     t.wait(1100);
     t.render(&mut fb);
-    let clips = ferrite_ui::clipcheck::take();
-    assert!(clips.is_empty(), "cut off: {}", ferrite_ui::clipcheck::report(&clips));
+    let clips = apex_ui::clipcheck::take();
+    assert!(clips.is_empty(), "cut off: {}", apex_ui::clipcheck::report(&clips));
     let s = store();
-    t.app.key_down(Key::Ptt(ferrite_core::keys::PTT_A), t.t, &s);
+    t.app.key_down(Key::Ptt(apex_core::keys::PTT_A), t.t, &s);
     t.wait(300);
     assert!(!sat_cmds(&mut t).iter().any(|c| matches!(c, RadioCmd::Transmit { .. } | RadioCmd::SatUp(_))), "a beacon never transmits");
-    t.app.key_up(Key::Ptt(ferrite_core::keys::PTT_A), t.t, &s);
+    t.app.key_up(Key::Ptt(apex_core::keys::PTT_A), t.t, &s);
 }
 
 /// LINK-20.16: remote PTT on a satellite screen (the pass list, a pass page) is refused before anything is pressed:

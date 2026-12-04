@@ -2,15 +2,15 @@
 //! power cycle, the ring wrapping, waypoints moving down on a delete, the APRS settings saved like the settings,
 //! a chip with old data in these areas, and power cuts at random points of every kind of write.
 
-use ferrite_app::aprs::AprsCfg;
-use ferrite_app::data::{Contact, Data, Draft, Event, Fix, Message, MsgState, Op, Pos, Src, Station, Sym, Waypoint, WpSrc, AGO_UNKNOWN};
-use ferrite_app::screens::alert::AlertInfo;
-use ferrite_app::settings::Settings;
-use ferrite_app::App;
-use ferrite_core::layout::{EVENT_LOG, WAYPOINTS};
-use ferrite_store::sim::SimFlash;
-use ferrite_store::FlashStore;
-use ferrite_ui::text::Buf;
+use apex_app::aprs::AprsCfg;
+use apex_app::data::{Contact, Data, Draft, Event, Fix, Message, MsgState, Op, Pos, Src, Station, Sym, Waypoint, WpSrc, AGO_UNKNOWN};
+use apex_app::screens::alert::AlertInfo;
+use apex_app::settings::Settings;
+use apex_app::App;
+use apex_core::layout::{EVENT_LOG, WAYPOINTS};
+use apex_store::sim::SimFlash;
+use apex_store::FlashStore;
+use apex_ui::text::Buf;
 
 /// The records other tasks keep: a callsign, a fix and one heard station.
 struct Tasks;
@@ -192,8 +192,8 @@ fn message_keeps_the_address_it_was_sent_to() {
 /// acks it. Another number, other text, and a message without a number are new.
 #[test]
 fn retry_after_power_cycle_stored_once() {
-    use ferrite_app::aprs_live::uaprs::ax25::{Address, Frame};
-    use ferrite_app::aprs_live::{AprsLive, Sending, FRAME_MAX};
+    use apex_app::aprs_live::uaprs::ax25::{Address, Frame};
+    use apex_app::aprs_live::{AprsLive, Sending, FRAME_MAX};
     let frame = |info: &[u8]| {
         let mut b = [0u8; FRAME_MAX];
         let path = [Address::from_text(b"WIDE1-1").unwrap()];
@@ -253,7 +253,7 @@ fn waypoints_list_newest_first_and_move_down_on_delete() {
     assert!(w(0).src == WpSrc::Grid && w(1).src == WpSrc::Aprs && w(1).name.as_bytes() == b"VE3OCB-7" && w(2).src == WpSrc::Marked);
     assert_eq!(w(2).name.as_bytes(), b"Marked 199");
     // 2,032 at most (decision 333).
-    while s.waypoints() < ferrite_store::logs::WP_MAX {
+    while s.waypoints() < apex_store::logs::WP_MAX {
         assert!(s.add_waypoint(&wp(1000)));
     }
     assert!(!s.add_waypoint(&wp(1001)) && !s.request(Op::MarkHere));
@@ -271,7 +271,7 @@ fn contacts_kept_in_callsign_order() {
         }
         Contact { call, name: Buf::from(name) }
     };
-    let max = ferrite_store::logs::CONTACT_MAX as u32;
+    let max = apex_store::logs::CONTACT_MAX as u32;
     // Backwards, so every save goes in at the front and moves the rest up.
     for n in (0..max).rev() {
         assert!(s.request(Op::SaveContact(c(n, b"x"))), "contact {n}");
@@ -313,11 +313,11 @@ fn aprs_settings_wait_two_seconds_and_quick_messages_are_kept() {
     let s = mount(SimFlash::new());
     let a = app();
     // APRS-26: the custom path is kept too, and chosen (path 3); APRS-30: and the SSID; APRS-6.1: the message sound; APRS-47 - APRS-49: symbol, TX delay, TX level; APRS-50, APRS-51: comment and ambiguity; APRS-52.4: Mic-E
-    let mut comment = [0u8; ferrite_app::aprs::COMMENT_LEN];
+    let mut comment = [0u8; apex_app::aprs::COMMENT_LEN];
     comment.copy_from_slice(b"Ferrite on the trail, QRV 146.52 simplex");
-    let mut custom = [0u8; ferrite_app::aprs::CUSTOM_LEN];
+    let mut custom = [0u8; apex_app::aprs::CUSTOM_LEN];
     custom[..7].copy_from_slice(b"WIDE2-2");
-    let cfg = AprsCfg { f5k: 28_878, beacon: 3, power: 1, path: ferrite_app::aprs::PATH_CUSTOM, digi: 0x23, after_voice: true, custom, ssid: 9, fx25: 32, sound: 3, symbol: 4, txdelay: 45, tx_level: 2, comment, ambiguity: 3, mic_e: 5, telemetry: true, text_every: 3, reply: 0x11, reply_to: *b"VE7ABC-9\0", reply_text: { let mut t = [0u8; ferrite_app::aprs::REPLY_TEXT_LEN]; t[..4].copy_from_slice(b"Away"); t }, retries: 2 };
+    let cfg = AprsCfg { f5k: 28_878, beacon: 3, power: 1, path: apex_app::aprs::PATH_CUSTOM, digi: 0x23, after_voice: true, custom, ssid: 9, fx25: 32, sound: 3, symbol: 4, txdelay: 45, tx_level: 2, comment, ambiguity: 3, mic_e: 5, telemetry: true, text_every: 3, reply: 0x11, reply_to: *b"VE7ABC-9\0", reply_text: { let mut t = [0u8; apex_app::aprs::REPLY_TEXT_LEN]; t[..4].copy_from_slice(b"Away"); t }, retries: 2 };
     s.autosave(1000, &a);
     assert!(s.request(Op::AprsCfg(cfg)));
     assert!(s.aprs_cfg() == cfg);
@@ -357,10 +357,10 @@ fn old_data_in_the_areas_is_cleared_at_mount() {
     let mut noise = 0x1234_5678u32;
     for a in EVENT_LOG.start..EVENT_LOG.start + 3 * 4096 {
         noise = noise.wrapping_mul(1_103_515_245).wrapping_add(12_345);
-        ferrite_store::Nor::start_program(&mut f, a, &[(noise >> 16) as u8]).unwrap();
+        apex_store::Nor::start_program(&mut f, a, &[(noise >> 16) as u8]).unwrap();
     }
     for a in WAYPOINTS.start + 40..WAYPOINTS.start + 9000 {
-        ferrite_store::Nor::start_program(&mut f, a, &[0x5A]).unwrap();
+        apex_store::Nor::start_program(&mut f, a, &[0x5A]).unwrap();
     }
     let s = mount(f);
     assert_eq!((s.events(), s.waypoints()), (0, 0));
@@ -693,8 +693,8 @@ fn other_tasks_records_pass_through() {
 /// meanwhile there is no room for a link's channel records (LINK-41.1: only channel writes may queue together).
 #[test]
 fn the_radio_queue_and_the_mail_badge() {
-    use ferrite_app::uistate;
-    use ferrite_core::msg::{Device, LiveAll};
+    use apex_app::uistate;
+    use apex_core::msg::{Device, LiveAll};
     let s = mount(SimFlash::new());
     s.set_deferred(true);
     assert!(s.log(&ev(Src::Aprs, 1)));
@@ -705,19 +705,19 @@ fn the_radio_queue_and_the_mail_badge() {
     assert!(s.has_jobs() && !s.idle() && s.busy());
     assert_eq!((s.write_room(), s.events(), s.messages(), s.heard_stored()), (0, 0, 0, 0), "nothing written yet");
     while let Some(j) = s.next_job() {
-        assert!(ferrite_store::block(s.run(j)));
+        assert!(apex_store::block(s.run(j)));
     }
     assert!(s.idle() && !s.has_jobs() && s.write_room() > 0);
     assert_eq!((s.events(), s.messages(), s.heard_stored()), (1, 3, 1));
     assert!(s.request(Op::MessageRead(1)));
     while let Some(j) = s.next_job() {
-        assert!(ferrite_store::block(s.run(j)));
+        assert!(apex_store::block(s.run(j)));
     }
     let s = cycle(s);
     let mut a = app();
     assert!(!s.restore(&mut a), "no settings stored");
     let (dev, live) = (Device::default(), LiveAll::default());
-    let mut l = ferrite_app::term::cmd::Line::new();
+    let mut l = apex_app::term::cmd::Line::new();
     let bar = (0..)
         .map_while(|i| uistate::line(&a, &s, &dev, &live, i, &mut l).then(|| String::from_utf8_lossy(l.as_bytes()).into_owned()))
         .find(|t| t.starts_with("bar"))
@@ -729,7 +729,7 @@ fn the_radio_queue_and_the_mail_badge() {
 /// the path, course, altitude, comment and FX.25 from each station's stored row when it is shown.
 #[test]
 fn heard_details_come_from_the_rows() {
-    use ferrite_app::radio_data::RadioData;
+    use apex_app::radio_data::RadioData;
     let s = FlashStore::mount(SimFlash::new(), RadioData::new());
     s.set_time(1_800_000_000);
     assert!(s.heard_row(&st(b"VE3KPW-9", b"Mobile", 1)));
@@ -751,7 +751,7 @@ fn heard_details_come_from_the_rows() {
 /// power-off end as failed at power-on.
 #[test]
 fn messages_stop_resend_and_room() {
-    use ferrite_app::radio_data::RadioData;
+    use apex_app::radio_data::RadioData;
     let mount = |f: SimFlash| {
         let d = RadioData::new();
         d.set_callsign(b"VA7FER-9");
@@ -791,7 +791,7 @@ fn messages_stop_resend_and_room() {
 /// and a new message lands in front. When the ring wraps over a deleted record's slot, the new one there shows.
 #[test]
 fn delete_one_message() {
-    use ferrite_app::radio_data::RadioData;
+    use apex_app::radio_data::RadioData;
     let mount = |f: SimFlash| {
         let d = RadioData::new();
         d.set_callsign(b"VA7FER-9");
@@ -841,9 +841,9 @@ fn delete_one_message() {
 /// in the heard list but not the log.
 #[test]
 fn heard_shows_every_message_the_log_only_ours() {
-    use ferrite_app::aprs_live::uaprs::ax25::{Address, Frame};
-    use ferrite_app::aprs_live::FRAME_MAX;
-    use ferrite_app::radio_data::RadioData;
+    use apex_app::aprs_live::uaprs::ax25::{Address, Frame};
+    use apex_app::aprs_live::FRAME_MAX;
+    use apex_app::radio_data::RadioData;
     let me = b"VA7FER-2";
     let d = RadioData::new();
     d.set_callsign(me);
@@ -873,7 +873,7 @@ fn heard_shows_every_message_the_log_only_ours() {
     let line = |call: &[u8]| {
         let i = (0..Data::stations(&s)).find(|&i| Data::station(&s, i).unwrap().call.as_bytes() == call).expect("in the heard list (APRS-3)");
         let mut st = Data::station(&s, i).unwrap();
-        ferrite_app::screens::aprs::last_message(&mut st, &s, Some(600));
+        apex_app::screens::aprs::last_message(&mut st, &s, Some(600));
         (st.msg_to.as_bytes().to_vec(), st.msg.as_bytes().to_vec(), st.msg_min)
     };
     let log = || (0..s.events()).map(|i| s.event(i).unwrap().text.as_bytes().to_vec()).collect::<Vec<_>>();
@@ -902,9 +902,9 @@ fn heard_shows_every_message_the_log_only_ours() {
 /// power-on's message 1 would take as a copy and drop (ferrite#315). Wrapping after 99 to 1 as before.
 #[test]
 fn aprs_13_8_message_numbers_go_on_after_power_cycle() {
-    use ferrite_app::aprs_live::uaprs::ax25::Frame;
-    use ferrite_app::aprs_live::{Sending, FRAME_MAX};
-    use ferrite_app::radio_data::RadioData;
+    use apex_app::aprs_live::uaprs::ax25::Frame;
+    use apex_app::aprs_live::{Sending, FRAME_MAX};
+    use apex_app::radio_data::RadioData;
     type S = FlashStore<SimFlash, RadioData>;
     // What the firmware does at power-on (the UI task, after mounting the store).
     let boot = |f: SimFlash| -> S {

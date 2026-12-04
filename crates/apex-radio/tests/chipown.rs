@@ -2,7 +2,7 @@
 //!
 //! - the register model fed each recipe's writes (DTMF detection, the pager's and SAME's modems, the transmit
 //!   set-up, keying, the keyed tones, a beep's mute), so the model reads what the chip is actually left doing;
-//! - every bug so far as a named test, on the simulator ([`ferrite_radio::chipsim`]): TX-49 (DTMF detection's tones
+//! - every bug so far as a named test, on the simulator ([`apex_radio::chipsim`]): TX-49 (DTMF detection's tones
 //!   under the voice), TX-49.1 (the pager's tone), #337 (a crossband pass), the satellite key-up that left SAME
 //!   deaf, the pager's tone 2 turned off by DTMF detection's off, and the beep;
 //! - random sequences: thousands of runs of key-ups, unkeys, beeps, retunes, decoders on and off, Battery Save,
@@ -12,19 +12,19 @@
 //! `FERRITE_FUZZ_SCALE=N` runs N times the random sequences.
 
 use bk4829::{reg, Bk4829};
-use ferrite_core::chipown::{self, ChipMode, Group, Off, Owners, Regs, Use, Writer};
-use ferrite_fuzzkit::{mutate, Fuzz, Rng};
-use ferrite_radio::chip::{self, TxExpect, TxSetup};
-use ferrite_radio::chipsim::{event, run_bytes, Ev, Excl, Key, Reach, Sim, SimBroken, Tone, AWAY, C, REACH};
+use apex_core::chipown::{self, ChipMode, Group, Off, Owners, Regs, Use, Writer};
+use apex_fuzzkit::{mutate, Fuzz, Rng};
+use apex_radio::chip::{self, TxExpect, TxSetup};
+use apex_radio::chipsim::{event, run_bytes, Ev, Excl, Key, Reach, Sim, SimBroken, Tone, AWAY, C, REACH};
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
-fn model(owner: Use, writer: Writer) -> ferrite_radio::chipsim::ModelBus {
+fn model(owner: Use, writer: Writer) -> apex_radio::chipsim::ModelBus {
     let mut r = Regs::new();
     (r.owner, r.writer) = (owner, writer);
-    ferrite_radio::chipsim::ModelBus(r, 0, None)
+    apex_radio::chipsim::ModelBus(r, 0, None)
 }
 
-const SETUP: TxSetup = TxSetup { freq: 14_652_000, narrow: false, tone: 885, tone_dev: 0x50, mic: 0x2C, pre: ferrite_core::vox::PRE_STOCK };
+const SETUP: TxSetup = TxSetup { freq: 14_652_000, narrow: false, tone: 885, tone_dev: 0x50, mic: 0x2C, pre: apex_core::vox::PRE_STOCK };
 
 /// The model's REG_30 values are the driver's: receive, the AF stage, transmit with the mic, tone transmit.
 #[test]

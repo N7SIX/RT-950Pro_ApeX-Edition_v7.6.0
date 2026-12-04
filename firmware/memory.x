@@ -57,8 +57,8 @@ ASSERT(__efast_gap2 <= ORIGIN(FLASH) + 0x7E0, ".fast_gap2 runs into the model ta
  *    sample, per interrupt or per pass of the Radio task must be a named `static` instead, which stays fast.
  *    tools/slowcheck.py fails on a table read from interrupt context unless its allow-list says why.
  *  - .slow_text: the UI's code, run only by the thread-mode UI task (drawing is bound by the bit-banged display
- *    bus): every function of ferrite-app and ferrite-ui, including generic instances made for them (their v0
- *    mangled names carry the crate as `11ferrite_app` / `10ferrite_ui`), and the UI task itself. Nothing on an
+ *    bus): every function of apex-app and apex-ui, including generic instances made for them (their v0
+ *    mangled names carry the crate as `8apex_app` / `7apex_ui`), and the UI task itself. Nothing on an
  *    interrupt path calls into it: tools/slowcheck.py checks that on the ELF.
  * Sections named by an INSERTed SECTIONS command are matched before the main script's `*(.text .text.*)`, so these
  * patterns win over cortex-m-rt's .text; the ASSERTs below catch it if that ever changes.
@@ -72,27 +72,27 @@ SECTIONS
   .fast_ui : ALIGN(4)
   {
     __sfast_ui = .;
-    *(.text.*10ferrite_ui3gfx*);
-    *(.text.*10ferrite_ui5font4*);
-    *(.text.*10ferrite_ui5panel*);
+    *(.text.*7apex_ui3gfx*);
+    *(.text.*7apex_ui5font4*);
+    *(.text.*7apex_ui5panel*);
     /* BOOT-18: the boot animation's pixels (the logo and the wordmark, about 30 frames a second for 1.3 s) */
-    *(.text.*10ferrite_ui8bootanim*);
+    *(.text.*7apex_ui8bootanim*);
     /* the off-screen canvas's band (DISP-25): drawing into it is per-pixel work too */
-    *(.text.*10ferrite_ui6canvas4Band*3gfx3Gfx*);
-    *(.text.*10ferrite_ui6canvasNtB*4Band*);
+    *(.text.*7apex_ui6canvas4Band*3gfx3Gfx*);
+    *(.text.*7apex_ui6canvasNtB*4Band*);
     /* DISP-29: a recorded region's replay into each band, the band loop and a new screen's background */
-    *(.text.*10ferrite_ui6canvas6replay*);
-    *(.text.*10ferrite_ui6canvas5bands*);
-    *(.text.*10ferrite_ui6canvas5cover*);
-    *(.text.*10ferrite_ui6canvasNtB*2Rd*);
+    *(.text.*7apex_ui6canvas6replay*);
+    *(.text.*7apex_ui6canvas5bands*);
+    *(.text.*7apex_ui6canvas5cover*);
+    *(.text.*7apex_ui6canvasNtB*2Rd*);
     /* SAT-6: satellite pass prediction's inner loop (SGP4, the look angles, the scan; about 21,000 propagations
      * for 19 satellites, Nov 3, 2026), CPU-bound in the UI task's time slices: a propagation, its look angles, the
      * scan and the math under them (about 4.6 KB); the rest of `sat` (a satellite's set-up included) stays slow */
-    *(.text.*12ferrite_core3sat4sgp4*9propagate*);
-    *(.text.*12ferrite_core3sat4look*7Tracker4look*);
-    *(.text.*12ferrite_core3sat4look4gmst*);
-    *(.text.*12ferrite_core3sat5fmath*);
-    *(.text.*12ferrite_core3sat4pass*);
+    *(.text.*9apex_core3sat4sgp4*9propagate*);
+    *(.text.*9apex_core3sat4look*7Tracker4look*);
+    *(.text.*9apex_core3sat4look4gmst*);
+    *(.text.*9apex_core3sat5fmath*);
+    *(.text.*9apex_core3sat4pass*);
     . = ALIGN(4);
     __efast_ui = .;
   } > FLASH
@@ -113,9 +113,9 @@ SECTIONS
     /* ACARS's sample traffic (ACARS-8): the bench terminal's `acars feed` only. */
     *(.rodata.*5acars6sample6FRAMES*);
     /* The UI's match jump tables (the code that reads them is slow anyway). */
-    *(.rodata..Lswitch.table.*11ferrite_app*);
-    *(.rodata..Lswitch.table.*10ferrite_ui*);
-    *(.rodata..Lswitch.table.*7ferrite5tasks2ui*);
+    *(.rodata..Lswitch.table.*8apex_app*);
+    *(.rodata..Lswitch.table.*7apex_ui*);
+    *(.rodata..Lswitch.table.*4apex5tasks2ui*);
     . = ALIGN(4);
     __eslow_rodata = .;
   } > FLASH
@@ -126,15 +126,15 @@ SECTIONS
     /* `?*` after each crate, as for uaprs below: a core generic made in a crate ends in its name (the crate suffix),
      * and LLVM's function merging can hand that one copy to fast callers. Without it the Linux build put
      * `RangeInclusive::contains` (made in ferrite_app) here, under the Radio and DSP tasks (CI, Nov 6). */
-    *(.text.*11ferrite_app?*);
-    *(.text.*10ferrite_ui?*);
-    *(.text.*13ferrite_store?*);
-    *(.text.*7ferrite5tasks2ui*);
+    *(.text.*8apex_app?*);
+    *(.text.*7apex_ui?*);
+    *(.text.*10apex_store?*);
+    *(.text.*4apex5tasks2ui*);
     /* The APRS task (run by the UI task) and the APRS library it parses and builds frames with; the modem
      * (uafsk) stays fast: the DSP task runs it. `5uaprs?*`, not `5uaprs*`: a core generic made for uaprs ends in
      * `5uaprs` (its crate suffix) and LLVM's function merging can hand that one copy to fast callers (the Radio and
      * DSP tasks' `RangeInclusive::contains`), so those stay fast. */
-    *(.text.*7ferrite5tasks4aprs*);
+    *(.text.*4apex5tasks4aprs*);
     *(.text.*5uaprs?*);
     /* The tone hint (TSRCH-12, -13): the Radio task's step for it and the heard-tone decode, at most once a
      * receive tick, never from an interrupt. */
@@ -142,33 +142,33 @@ SECTIONS
     /* The GPS task and its NMEA parser (thread mode, below every interrupt): the UART interrupt (fast) fills a ring,
      * and NMEA at 9600 bd is under 1 KB/s, far from what parsing from the slow flash can do. With it the power
      * manager (GPS-26 to GPS-33) and the GGA copy for the terminal's `gps` (TERM-30). */
-    *(.text.*7ferrite5tasks3gps*);
-    *(.text.*12ferrite_core3gps*);
+    *(.text.*4apex5tasks3gps*);
+    *(.text.*9apex_core3gps*);
     /* satellite mode's prediction, geometry and tracks (chapter 28a): the UI task's, never per sample */
-    *(.text.*12ferrite_core3sat*);
-    *(.text.*7ferrite3sat*);
+    *(.text.*9apex_core3sat*);
+    *(.text.*4apex3sat*);
     *(.text.*8gpspower*);
-    *(.text.*7ferrite5debug3gga*);
+    *(.text.*4apex5debug3gga*);
     /* Helpers only the UI task uses: the SSB patch check's SHA-256, `str` search (entry::commit) and UTF-8
      * checks, the frequency formatter. */
-    *(.text.*12ferrite_core6sha256*);
+    *(.text.*9apex_core6sha256*);
     /* The SPI parts (decision 335): checked once at power-on, read when a screen or the terminal draws; and the SSB
      * patch streamed by the Radio task, once per switch to a sideband (HF-19). */
-    *(.text.*12ferrite_core4part*);
-    *(.text.*7ferrite5store9part_read*);
+    *(.text.*9apex_core4part*);
+    *(.text.*4apex5store9part_read*);
     *(.text.*4core3str7pattern*);
     *(.text.*4core3str8converts9from_utf8*);
-    *(.text.*12ferrite_core4freq6format*);
-    *(.text.*12ferrite_core4freq8put_uint*);
+    *(.text.*9apex_core4freq6format*);
+    *(.text.*9apex_core4freq8put_uint*);
     /* ACARS (chapter 27b): a few frames a minute parsed and joined, the airline table searched when a screen draws. */
-    *(.text.*12ferrite_core5acars*);
-    *(.text.*12ferrite_core8airlines*);
+    *(.text.*9apex_core5acars*);
+    *(.text.*9apex_core8airlines*);
     /* Live View's compact form and deltas (LINK-47): the link sessions', in the UI task. */
-    *(.text.*12ferrite_core8liveview*);
+    *(.text.*9apex_core8liveview*);
     *(.text.*4chip10heard_tone*);
     /* The chip owner table (TX-49.2, decision 492): a claim or a release once a tick for each decoder, and at each
      * key-up and unkey; the Radio task's, never from an interrupt or per sample. */
-    *(.text.*12ferrite_core7chipown*);
+    *(.text.*9apex_core7chipown*);
     *(.text.*5Radio8own_step*);
     *(.text.*5Radio7tx_take*);
     *(.text.*5Radio10tx_release*);

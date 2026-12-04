@@ -96,7 +96,7 @@ impl Radio {
             DebugReq::Meter(set) => {
                 if let Some(on) = set {
                     crate::tasks::dsp::meter_reset(on);
-                    if crate::chan::DSP.try_send(ferrite_core::msg::DspCmd::Meter(on)).is_err() {
+                    if crate::chan::DSP.try_send(apex_core::msg::DspCmd::Meter(on)).is_err() {
                         return DebugAns::Refused("the DSP task is busy; try again");
                     }
                 }
@@ -106,7 +106,7 @@ impl Radio {
             // TERM-46 (decision 319): an audio switch pin, now
             DebugReq::Pin { which, mode } => {
                 use crate::board::{ACC_ROUTE, AMP_EN, MIC_INJECT, PC9_AUDIO, REPEAT_AUDIO};
-                use ferrite_core::msg::PinMode;
+                use apex_core::msg::PinMode;
                 let p = [REPEAT_AUDIO, MIC_INJECT, PC9_AUDIO, AMP_EN[0], ACC_ROUTE, AMP_EN[1]][which as usize % 6];
                 match mode {
                     PinMode::Low => p.output(false, Mode::OutPp),
@@ -132,7 +132,7 @@ impl Radio {
             // PA2, the receive audio (both BK4829s summed, and the SI4732's: bench Oct 25, 2026, decision 290).
             DebugReq::Mic(pa2) => {
                 use crate::hal::{adc, clock, time::cycles};
-                use ferrite_core::vox::{MicCapture, MIC_PERIOD_US, MIC_SAMPLES};
+                use apex_core::vox::{MicCapture, MIC_PERIOD_US, MIC_SAMPLES};
                 adc::init();
                 let mut s = [0u16; MIC_SAMPLES];
                 let per = MIC_PERIOD_US * clock::mhz();
@@ -148,9 +148,9 @@ impl Radio {
             // TERM-34: the suite needs a TX timeout it fits in; asked while it runs, its progress.
             #[cfg(feature = "tx")]
             DebugReq::TxTest(ask) => {
-                use ferrite_core::txtest::{Ask, Signal};
+                use apex_core::txtest::{Ask, Signal};
                 match ask {
-                    Ask::Set(Some(a)) if a.signal == Signal::Suite && self.tx.timeout_s < ferrite_core::txsuite::TIMEOUT_MIN_S => {
+                    Ask::Set(Some(a)) if a.signal == Signal::Suite && self.tx.timeout_s < apex_core::txsuite::TIMEOUT_MIN_S => {
                         return DebugAns::Refused("the suite runs 60 s: set the TX timeout (0 8 1) to 90 s or more first");
                     }
                     Ask::Set(a) => {

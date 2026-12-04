@@ -30,8 +30,8 @@ impl Radio {
         let vref = adc::read_avg(adc::CH_VREF, 4);
         adc::sensors(false);
         crate::chan::MCU_TEMP_RAW.store((ts as u32) << 16 | vref as u32, core::sync::atomic::Ordering::Relaxed);
-        if let Some(c10) = ferrite_core::mcutemp::temp_c10(ts, vref) {
-            let s = ferrite_core::mcutemp::smooth(self.temp.1, c10);
+        if let Some(c10) = apex_core::mcutemp::temp_c10(ts, vref) {
+            let s = apex_core::mcutemp::smooth(self.temp.1, c10);
             self.temp.1 = Some(s);
             crate::chan::MCU_TEMP.store(s, core::sync::atomic::Ordering::Relaxed);
         }
@@ -55,7 +55,7 @@ impl Radio {
         self.tx.vox_at = now;
         adc::init();
         let mic = adc::read(adc::CH_PA0);
-        let changing = crate::chan::ACCESSORY.load(core::sync::atomic::Ordering::Relaxed) & ferrite_core::acc::CHANGING != 0;
+        let changing = crate::chan::ACCESSORY.load(core::sync::atomic::Ordering::Relaxed) & apex_core::acc::CHANGING != 0;
         // VOX-3, as stock (0x08025994): never while any audio plays (a slot heard, the broadcast, a beep: the
         // speaker on, which also turns the tap off through PB8) or any slot's squelch is open; then the 1.5 s hold.
         let audio = SPEAKER_ON.load(core::sync::atomic::Ordering::Relaxed) || self.si.mode().is_some();
@@ -201,7 +201,7 @@ impl Radio {
             // 0 9 5 Software: the software squelch (SQL-18, decision 269) on FM, with the thresholds the chip was
             // given. The APRS slot keeps its own over the chip's bit (SQL-18.4, SQL-19).
             let aprs = self.aprs_slots & 1 << s != 0;
-            let soft = (!ferrite_core::softsq::chip_decides() && !self.slots[s as usize].am && !aprs).then_some(()).and(self.sq_regs[n as usize]);
+            let soft = (!apex_core::softsq::chip_decides() && !self.slots[s as usize].am && !aprs).then_some(()).and(self.sq_regs[n as usize]);
             let mut bk = self.chip(n);
             let (raw, st) = (bk.rssi(), bk.status());
             let noise = if soft.is_some() { bk.noise() } else { 0 };
@@ -225,7 +225,7 @@ impl Radio {
                 Some(regs) => {
                     #[cfg(feature = "bench")]
                     let was = self.soft_sq[n as usize].open();
-                    let now_open = self.soft_sq[n as usize].step(&ferrite_core::softsq::Limits::from_regs(regs), raw, noise, fast, dt);
+                    let now_open = self.soft_sq[n as usize].step(&apex_core::softsq::Limits::from_regs(regs), raw, noise, fast, dt);
                     rise[n as usize] = self.soft_sq[n as usize].rising();
                     #[cfg(feature = "bench")]
                     if now_open != was {
@@ -315,7 +315,7 @@ impl Radio {
             };
             if probing {
                 let (c, d) = self.chip(n).subtone_scan();
-                let heard = radio_chip::heard_tone(c, d, &ferrite_app::slot::CTCSS, &ferrite_app::slot::DCS);
+                let heard = radio_chip::heard_tone(c, d, &apex_app::slot::CTCSS, &apex_app::slot::DCS);
                 if heard.is_some_and(|w| self.hints[s as usize].found(now, w) == HintAct::Restore) {
                     let sl = self.slots[s as usize];
                     radio_chip::subtone(&mut self.chip(n), sl.rx_tone, sl.rx_tail);
@@ -332,7 +332,7 @@ impl Radio {
                 aprs_open |= if listening == Some(n) { sq[n as usize] || self.aprs_sq[n as usize].arming() } else { self.kept() & 1 << s != 0 && self.chip(n).status().squelch_open };
             }
         }
-        if aprs_open != self.aprs_open_sent && crate::chan::DSP.try_send(ferrite_core::msg::DspCmd::Squelch(aprs_open)).is_ok() {
+        if aprs_open != self.aprs_open_sent && crate::chan::DSP.try_send(apex_core::msg::DspCmd::Squelch(aprs_open)).is_ok() {
             self.aprs_open_sent = aprs_open;
         }
         // SAME on a weather channel's chip (DEC-19), then DTMF on the others (DEC-6).
@@ -434,7 +434,7 @@ impl Radio {
         }
         // 5. Audio (WATCH-3): the slot the engine picks, if its tone matches; a latched monitor on the active
         // slot opens it whatever it hears (SQL-2).
-        // (`ferrite_core::audioout::home`, host-tested and run by the chip owner simulator)
+        // (`apex_core::audioout::home`, host-tested and run by the chip owner simulator)
         // APRS-21.1, APRS-16: a priority slot holding its chip for a packet with nothing on the speaker (muted, or
         // another slot's tone) still sends its audio to the decoder (EARO, PA2); the speaker stays off. Not beside a
         // broadcast, whose audio shares the speaker's path.
@@ -443,7 +443,7 @@ impl Radio {
         let aprs_arming = (0..2u8).find(|&n| {
             listening == Some(n) && self.tuned[n as usize].is_some_and(|(s, _)| self.aprs_slots & 1 << s != 0) && (sq[n as usize] || self.aprs_sq[n as usize].arming())
         });
-        let home = ferrite_core::audioout::Home {
+        let home = apex_core::audioout::Home {
             tuned: self.tuned.map(|t| t.map(|(s, _)| s)),
             toned,
             watch_audio: out.audio,
@@ -455,7 +455,7 @@ impl Radio {
             active: self.active,
             si_on: self.si.mode().is_some(),
         };
-        let ferrite_core::audioout::Out { audio_chip, decode_chip } = ferrite_core::audioout::home(&home);
+        let apex_core::audioout::Out { audio_chip, decode_chip } = apex_core::audioout::home(&home);
         for n in 0..2u8 {
             if self.tuned[n as usize].is_some() {
                 // TERM-42.1: a bench `bk rxaf` route (its top nibble) in place of the normal one
@@ -473,7 +473,7 @@ impl Radio {
         // 6. The snapshot.
         let [a, b] = self.aprs_sq.map(|q| q.counts);
         let add = |x: u16, y: u16| x.saturating_add(y);
-        self.live.aprs_sq = ferrite_core::aprssq::Counts { opens: add(a.opens, b.opens), short: add(a.short, b.short), spikes: add(a.spikes, b.spikes), settle: add(a.settle, b.settle) };
+        self.live.aprs_sq = apex_core::aprssq::Counts { opens: add(a.opens, b.opens), short: add(a.short, b.short), spikes: add(a.spikes, b.spikes), settle: add(a.settle, b.settle) };
         let active_relay = Sel::rx(self.slots[self.active as usize].freq).relay();
         // SQL-12.4: the slots read at all (the active one, the watched ones, any a chip is on): one listened to by
         // no chip keeps no reading, so its meter is emptied rather than frozen at its last level.
@@ -525,7 +525,7 @@ impl Radio {
         self.watcher.unread(read);
         self.carrier &= read;
         self.live.unread(read);
-        if self.aprs_open_sent && crate::chan::DSP.try_send(ferrite_core::msg::DspCmd::Squelch(false)).is_ok() {
+        if self.aprs_open_sent && crate::chan::DSP.try_send(apex_core::msg::DspCmd::Squelch(false)).is_ok() {
             self.aprs_open_sent = false;
         }
     }

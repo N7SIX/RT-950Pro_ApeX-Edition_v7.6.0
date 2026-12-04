@@ -17,12 +17,12 @@ use crate::chfield::{ChField, Ctx, Op};
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{chan_label, Item};
 use crate::{App, Screen, EDIT_IDLE_MS};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::{Buf, Zero};
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::{Buf, Zero};
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -249,7 +249,7 @@ impl View for ChEdit {
         }
         // Regions: the grid takes 1-12, so the frequency uses R_SUB.
         // VFO-18.2: on the airband with the 8.33 kHz step, the channel name
-        let rx = if ch.cfg.step == crate::slot::STEP_833 { ferrite_core::freq::shown_833(ch.rx) } else { ch.rx };
+        let rx = if ch.cfg.step == crate::slot::STEP_833 { apex_core::freq::shown_833(ch.rx) } else { ch.rx };
         if app.dirty(R_SUB, Mix::new().h(&rx).h(&(cell == FREQ)).get()) {
             w::freq(lcd, 7, 232, 102, rx, &DIG_46, &DIG_28, TEXT, SUB, BG);
             lcd.fill(7, 104, 225, 2, if cell == FREQ { BLUE } else { BG });

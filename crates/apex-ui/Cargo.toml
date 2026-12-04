@@ -1,5 +1,5 @@
 [package]
-name = "ferrite-ui"
+name = "apex-ui"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -17,7 +17,7 @@ clipcheck = ["std"]
 
 [dependencies]
 ufmt.workspace = true
-ferrite-core.workspace = true
+apex-core.workspace = true
 
 [lints]
 workspace = true

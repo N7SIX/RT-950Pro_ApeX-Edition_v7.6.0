@@ -4,8 +4,8 @@
 mod common;
 
 use common::Radio;
-use ferrite_core::keys::Key;
-use ferrite_sim::simcore::Event;
+use apex_core::keys::Key;
+use apex_sim::simcore::Event;
 
 /// Tone search applies the found tone as the RX tone, then asks before setting TX; BACK keeps RX only (TONE-3).
 #[test]
@@ -124,10 +124,10 @@ fn coarse(r: &mut Radio, ms: u32, mut each: impl FnMut(&mut Radio)) {
 /// beacon, and Status shows when it wakes.
 #[test]
 fn gps_power_backoff_and_beacon_wake() {
-    use ferrite_app::chan::ChannelStore;
-    use ferrite_app::data::Op;
-    use ferrite_core::gpspower::GpsPhase;
-    use ferrite_core::msg::GpsState;
+    use apex_app::chan::ChannelStore;
+    use apex_app::data::Op;
+    use apex_core::gpspower::GpsPhase;
+    use apex_core::msg::GpsState;
     let mut r = Radio::new();
     r.sim.gps_model(Some(true)); // indoors
     coarse(&mut r, 11 * 60_000, |_| {});
@@ -143,7 +143,7 @@ fn gps_power_backoff_and_beacon_wake() {
     // APRS mode with a beacon every 10 minutes.
     // APRS-29.2: Off, Tracker, On first (Tracker's own beacon mode is put back as it leaves), then the beacon mode
     r.run("menu 0 5 3; press OK; press OK");
-    r.sim.store().data().request(Op::AprsCfg(ferrite_app::aprs::AprsCfg { beacon: 5, ..ferrite_app::aprs::AprsCfg::DEFAULT }));
+    r.sim.store().data().request(Op::AprsCfg(apex_app::aprs::AprsCfg { beacon: 5, ..apex_app::aprs::AprsCfg::DEFAULT }));
     r.home();
     assert!(r.sim.app().aprs_on());
     let (mut before, mut awake_before) = (0, 0);
@@ -216,8 +216,8 @@ fn gps_nmea_set_follows_wakes_and_screens() {
 /// stays HF mode's (`hf_channels`). It read "No channels / HF or hidden only" coming back with ◀▶.
 #[test]
 fn cb_zone_on_a_home_slot() {
-    use ferrite_app::chan::{Channel, ChannelStore};
-    use ferrite_app::data::ZoneCfg;
+    use apex_app::chan::{Channel, ChannelStore};
+    use apex_app::data::ZoneCfg;
     let mut r = Radio::new();
     {
         let s = r.sim.store();
@@ -226,7 +226,7 @@ fn cb_zone_on_a_home_slot() {
         for (num, f, name) in [(100u16, 2_696_500, "CB 1"), (101, 2_700_500, "CB 3")] {
             let mut n = [0u8; 16];
             n[..name.len()].copy_from_slice(name.as_bytes());
-            let c = Channel { num, zone: z, rx: f, name: n, cfg: ferrite_app::slot::DEFAULT_CFG, flags: 0, tones: 0 };
+            let c = Channel { num, zone: z, rx: f, name: n, cfg: apex_app::slot::DEFAULT_CFG, flags: 0, tones: 0 };
             assert!(s.put_with_position(c, None));
         }
     }
@@ -268,15 +268,15 @@ fn cb_zone_on_a_home_slot() {
 /// preset's range at its step, never a skipped frequency, and BACK leaves the scan running on home.
 #[test]
 fn a_range_preset_scans_its_range() {
-    use ferrite_app::chan::ChannelStore;
-    use ferrite_app::data::{Op, RangePreset, SKIP_CHUNK};
+    use apex_app::chan::ChannelStore;
+    use apex_app::data::{Op, RangePreset, SKIP_CHUNK};
     let mut r = Radio::new();
     let d = r.sim.store().data();
     while d.presets() > 0 {
         assert!(d.request(Op::DeletePreset(0)));
     }
-    let step = ferrite_app::slot::STEPS.iter().position(|s| s.0 == 2_500).unwrap() as u8;
-    let p = RangePreset { name: ferrite_ui::text::Buf::from(b"TEST AIR"), start: 11_800_000, end: 12_100_000, step, mode: 2, narrow: false, skips: 0, resume: 1 };
+    let step = apex_app::slot::STEPS.iter().position(|s| s.0 == 2_500).unwrap() as u8;
+    let p = RangePreset { name: apex_ui::text::Buf::from(b"TEST AIR"), start: 11_800_000, end: 12_100_000, step, mode: 2, narrow: false, skips: 0, resume: 1 };
     assert!(d.request(Op::PutPreset(0, p)));
     let mut f = [0u32; SKIP_CHUNK];
     (f[0], f[1], f[2]) = (11_802_500, 11_805_000, 11_807_500);

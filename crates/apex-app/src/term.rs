@@ -17,10 +17,10 @@ use crate::chan::ChannelStore;
 pub(crate) use crate::chfield::parse_mhz;
 use crate::settings::CABLE_PORTS;
 use crate::App;
-use ferrite_core::freq::Freq10;
-use ferrite_core::msg::{Device, LiveAll};
-use ferrite_core::VERSION;
-use ferrite_ui::text::{Buf, Zero};
+use apex_core::freq::Freq10;
+use apex_core::msg::{Device, LiveAll};
+use apex_core::VERSION;
+use apex_ui::text::{Buf, Zero};
 
 /// Text from a template (in slow flash) and its arguments into a buffer, through the terminal's one formatter
 /// ([`cmd::fmt_into`]): no `uwrite!` expansion per call site.
@@ -185,7 +185,7 @@ pub struct Term {
     sat: Option<cmd::SatPaste>,
     /// A load's line was longer than the buffer; the line before was ended by CR (its LF is no new line).
     long: bool,
-    /// TERM-13.1: bytes of this load line were lost on the way ([`ferrite_core::link::LOST`]): it is refused.
+    /// TERM-13.1: bytes of this load line were lost on the way ([`apex_core::link::LOST`]): it is refused.
     lost: bool,
     cr: bool,
     con: Con,
@@ -510,7 +510,7 @@ impl Term {
         match b {
             0x03 => end(self, 2),
             0x04 => end(self, 1),
-            ferrite_core::link::LOST => self.lost = true,
+            apex_core::link::LOST => self.lost = true,
             b'\n' if was_cr => {}
             b'\r' | b'\n' => {
                 if !self.lost && cmd_trim(&self.cbuf[..self.clen as usize]) == b"end" {
@@ -598,7 +598,7 @@ impl Term {
 
     /// A debug command's next request for the firmware (TERM-21), once: memory is read by the caller, the
     /// BK4829 and SI4732 requests go to the Radio task. Answer with [`Term::debug_answer`].
-    pub fn debug_req(&mut self) -> Option<ferrite_core::msg::DebugReq> {
+    pub fn debug_req(&mut self) -> Option<apex_core::msg::DebugReq> {
         match &mut self.con {
             Con::Run(Body::Debug(j)) => j.request(self.now),
             _ => None,
@@ -606,7 +606,7 @@ impl Term {
     }
 
     /// The firmware's answer to the last [`Term::debug_req`]; ignored once the command has been stopped.
-    pub fn debug_answer(&mut self, a: ferrite_core::msg::DebugAns) {
+    pub fn debug_answer(&mut self, a: apex_core::msg::DebugAns) {
         if let Con::Run(Body::Debug(j)) = &mut self.con {
             j.answer(a);
         }

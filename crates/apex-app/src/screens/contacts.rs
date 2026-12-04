@@ -12,9 +12,9 @@ use crate::chan::ChannelStore;
 use crate::data::{Contact, Data, Draft, Op};
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
+use apex_core::keys::Key;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
 use ufmt::uwrite;
 
 /// APRS-39: the services, with what each does and the format of a message to it.

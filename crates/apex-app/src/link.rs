@@ -1,7 +1,7 @@
 //! The link protocol's radio side (manual chapter 29, LINK-1 – LINK-11, Appendix "Link protocol v1"): one
 //! session per port, next to the App like the terminal ([`crate::term`]), so it reads and writes through the
 //! same paths (channel writes queued for the Storage task, zones and presets through [`crate::data::Op`]).
-//! The wire format is `ferrite_core::link`.
+//! The wire format is `apex_core::link`.
 //!
 //! The caller feeds the port's bytes while [`Session::ready`], and polls: a whole frame is handled when the
 //! answer has room on the port and the store has taken the last write, so nothing is dropped and the PC waits
@@ -17,15 +17,15 @@ use crate::settings::Settings;
 use crate::slot::{SlotCfg, STEPS};
 use crate::term::Sink;
 use crate::App;
-use ferrite_core::freq::mhz;
-use ferrite_core::link::{self as wire, msg, what, Ptt, Status, MAX_PAYLOAD, MAX_WIRE, PROTOCOL};
+use apex_core::freq::mhz;
+use apex_core::link::{self as wire, msg, what, Ptt, Status, MAX_PAYLOAD, MAX_WIRE, PROTOCOL};
 use crate::remote::RemoteEnd;
 use crate::term::cmd::{self, Done, DumpPos, Line, List};
-use ferrite_core::msg::LiveAll;
+use apex_core::msg::LiveAll;
 use crate::term::debug::{Job, Step};
-use ferrite_core::msg::{DebugAns, DebugReq, Device};
-use ferrite_core::VERSION;
-use ferrite_ui::text::Buf;
+use apex_core::msg::{DebugAns, DebugReq, Device};
+use apex_core::VERSION;
+use apex_ui::text::Buf;
 
 /// The longest record a `WRITE` assembles: the settings alone (the store's 1 KB record adds the slots; a test checks
 /// their real length against it).
@@ -46,7 +46,7 @@ pub struct Session {
     have: bool,
     /// The cable is trusted (LINK-7); a Bluetooth session gave the radio's PIN (LINK-30).
     trusted: bool,
-    /// Bluetooth at its unlocked rate (LINK-25.1): the events' rate cap is [`ferrite_core::link::event::RATE_BT_FAST`].
+    /// Bluetooth at its unlocked rate (LINK-25.1): the events' rate cap is [`apex_core::link::event::RATE_BT_FAST`].
     pub(crate) fast: bool,
     pin_ok: bool,
     /// When the last valid frame arrived, and whether one has.
@@ -95,7 +95,7 @@ pub struct Session {
     audio: u8,
     audio_seq: u16,
     /// LINK-73: the SSB patch this session began writing (`SSB_WRITE` `BEGIN`): its length and hash, until `FINISH`.
-    ssb: Option<ferrite_core::ssb::Patch>,
+    ssb: Option<apex_core::ssb::Patch>,
 }
 
 /// A `WRITE_MANY` under way (LINK-41): its records wait in `asm` (what's after the `what` byte), applied one a
@@ -258,9 +258,9 @@ impl Session {
     /// the radio's DSP task frames its own the same way, decision 290), plain: never
     /// through the compression block (LINK-51), so it goes straight to `out`. Dropped whole when there's no room
     /// (the cable's ring holds several; a lost block costs only itself).
-    pub fn audio_out(&mut self, slot: u8, flags: u8, blk: Option<&ferrite_core::rxaudio::Block>, out: &mut dyn Sink) -> bool {
+    pub fn audio_out(&mut self, slot: u8, flags: u8, blk: Option<&apex_core::rxaudio::Block>, out: &mut dyn Sink) -> bool {
         let mut w = [0u8; MAX_WIRE];
-        if let Some(k) = ferrite_core::rxaudio::frame(self.audio_seq, slot, flags, blk, &mut w) {
+        if let Some(k) = apex_core::rxaudio::frame(self.audio_seq, slot, flags, blk, &mut w) {
             if out.room() >= k {
                 out.put(&w[..k]);
                 self.audio_seq = self.audio_seq.wrapping_add(1);
@@ -287,7 +287,7 @@ impl Session {
     }
 
     /// `STOCK_RESTORE`'s `START` accepted, once, with its seq: the caller stops the radio, answers it and serves the
-    /// restore from then on ([`ferrite_core::restore`]); this session sent no answer.
+    /// restore from then on ([`apex_core::restore`]); this session sent no answer.
     pub fn take_restore(&mut self) -> Option<u8> {
         self.restore.take()
     }
@@ -542,14 +542,14 @@ impl Session {
                 None => Status::BadArg,
             },
             msg::DATA_READ => {
-                app.update_checking = p.first() == Some(&ferrite_core::link::data::CRC); // UPD-16.2
+                app.update_checking = p.first() == Some(&apex_core::link::data::CRC); // UPD-16.2
                 data_read(st, p, &mut o)
             }
             msg::CLOCK => clock(app, p, &mut o), // LINK-65
             // LINK-60: raw writes from the cable only, not while the other port writes
             msg::DATA_WRITE if self.by != crate::remote::BY_CABLE => Status::Refused,
             msg::DATA_WRITE if self.other_writing => Status::Busy,
-            msg::DATA_WRITE if p.first() == Some(&ferrite_core::link::data::PART) => match p {
+            msg::DATA_WRITE if p.first() == Some(&apex_core::link::data::PART) => match p {
                 // UPD-16.2: which part the installer writes now, for the Updating page
                 [_, i, n] if (1..=*n).contains(i) => {
                     app.update_part = (*i, *n);
@@ -564,7 +564,7 @@ impl Session {
                 s
             }
             // LINK-8, LINK-73: either port (past AUTH above), not while the other port writes
-            msg::SSB_WRITE if self.other_writing && p.first() != Some(&ferrite_core::link::ssb::CHECK) => Status::Busy,
+            msg::SSB_WRITE if self.other_writing && p.first() != Some(&apex_core::link::ssb::CHECK) => Status::Busy,
             msg::SSB_WRITE => self.ssb_write(st, p, &mut o),
             msg::REBOOT if app.radio.keyed.is_some() || live.tx.keyed => Status::Busy, // LINK-24.3: a data key-up too
             msg::REBOOT => {
@@ -575,7 +575,7 @@ impl Session {
             // here (the rest go to the restore the caller runs once this is accepted).
             msg::STOCK_RESTORE if self.by != crate::remote::BY_CABLE => Status::Refused,
             msg::STOCK_RESTORE if app.radio.keyed.is_some() || live.tx.keyed || self.other_writing => Status::Busy,
-            msg::STOCK_RESTORE if p != [ferrite_core::restore::START] => Status::BadArg,
+            msg::STOCK_RESTORE if p != [apex_core::restore::START] => Status::BadArg,
             msg::STOCK_RESTORE => Status::Ok,
             msg::KEY => key(app, st, self.by, now, p, &mut o),
             msg::SLOT => slot(app, st, p, &mut o),
@@ -624,20 +624,20 @@ impl Session {
                 // decision 330: 1 the 12 kHz µ-law stream; 0 stops
                 Some(&on @ (0 | 1)) => {
                     self.audio = on;
-                    o.put(&(ferrite_core::rxaudio::RATE_HZ as u16).to_le_bytes());
-                    o.put(&(ferrite_core::rxaudio::BLOCK as u16).to_le_bytes());
+                    o.put(&(apex_core::rxaudio::RATE_HZ as u16).to_le_bytes());
+                    o.put(&(apex_core::rxaudio::BLOCK as u16).to_le_bytes());
                     Status::Ok
                 }
                 // LINK-13.9: the raw stream, a bench build's only (decision 151)
                 #[cfg(feature = "bench")]
-                Some(&m @ (ferrite_core::rawaudio::MODE_12K | ferrite_core::rawaudio::MODE_16K)) => {
+                Some(&m @ (apex_core::rawaudio::MODE_12K | apex_core::rawaudio::MODE_16K)) => {
                     self.audio = m;
-                    o.put(&(ferrite_core::rawaudio::rate(m).unwrap_or(0) as u16).to_le_bytes());
-                    o.put(&(ferrite_core::rawaudio::BLOCK as u16).to_le_bytes());
+                    o.put(&(apex_core::rawaudio::rate(m).unwrap_or(0) as u16).to_le_bytes());
+                    o.put(&(apex_core::rawaudio::BLOCK as u16).to_le_bytes());
                     Status::Ok
                 }
                 #[cfg(not(feature = "bench"))]
-                Some(&(ferrite_core::rawaudio::MODE_12K | ferrite_core::rawaudio::MODE_16K)) => Status::Refused,
+                Some(&(apex_core::rawaudio::MODE_12K | apex_core::rawaudio::MODE_16K)) => Status::Refused,
                 _ => Status::BadArg,
             },
             _ => Status::UnknownType,
@@ -746,7 +746,7 @@ impl Session {
     /// isn't asked over the link, so an unknown hash is refused before anything is erased.
     fn ssb_write<S: ChannelStore>(&mut self, st: &S, p: &[u8], o: &mut Out) -> Status {
         use crate::data::SsbWrite;
-        use ferrite_core::link::ssb::*;
+        use apex_core::link::ssb::*;
         let d = st.data();
         let w = match p {
             [CHECK] => {
@@ -764,11 +764,11 @@ impl Session {
             }
             [BEGIN, l0, l1, l2, l3, sha @ ..] if sha.len() == 32 => {
                 let len = le32(&[*l0, *l1, *l2, *l3]);
-                if !ferrite_core::ssb::len_valid(len) {
+                if !apex_core::ssb::len_valid(len) {
                     return Status::BadArg;
                 }
-                let want = ferrite_core::ssb::Patch { len, sha: sha.try_into().unwrap() };
-                if want.sha != ferrite_core::ssb::KNOWN_SHA256 {
+                let want = apex_core::ssb::Patch { len, sha: sha.try_into().unwrap() };
+                if want.sha != apex_core::ssb::KNOWN_SHA256 {
                     o.put(b"ssb: not the stock patch Ferrite knows");
                     return Status::Invalid;
                 }
@@ -820,7 +820,7 @@ impl Session {
         o.text(VERSION.as_bytes());
         o.put(&[build_byte(app, dev)]); // LINK-35, TX-48, SELF-5.1
         // LINK-35.2 (decision 385): only what differs by build or session; everything else every radio has
-        use ferrite_core::link::caps;
+        use apex_core::link::caps;
         let lz = if self.lz { caps::LZ } else { 0 };
         let audio = if self.by == crate::remote::BY_CABLE { caps::AUDIO } else { 0 };
         let cmds = if cfg!(feature = "line-cmds") { caps::LINE_CMDS } else { 0 };
@@ -1069,7 +1069,7 @@ impl Out<'_> {
 /// `KEY`: a keypad or side key, or the knob (LINK-19), or remote PTT (LINK-20).
 fn key<S: ChannelStore>(app: &mut App, st: &S, by: u8, now: u32, p: &[u8], o: &mut Out) -> Status {
     use crate::remote::{KeyRefusal, Press};
-    use ferrite_core::link::key as k;
+    use apex_core::link::key as k;
     let res = match (p.first().copied(), p.get(1).copied(), p.len()) {
         (Some(c), Some(a), 2) if c <= k::LAST_CODE => match Press::of(a) {
             Some(how) => keypad(app, st, |app| app.remote_press(c, how, by, now, st)),
@@ -1125,8 +1125,8 @@ fn remote_ptt<S: ChannelStore>(app: &mut App, st: &S, by: u8, now: u32, p: &[u8]
 /// `SLOT` (LINK-33): the slot, then optionally a mask and its fields; the slot after, or `invalid` and the reason
 /// (nothing changed).
 fn slot<S: ChannelStore>(app: &mut App, st: &S, p: &[u8], o: &mut Out) -> Status {
-    use ferrite_core::link::slot as m;
-    let Some(&s) = p.first().filter(|&&s| (s as usize) < ferrite_core::msg::SLOTS) else { return Status::BadArg };
+    use apex_core::link::slot as m;
+    let Some(&s) = p.first().filter(|&&s| (s as usize) < apex_core::msg::SLOTS) else { return Status::BadArg };
     let mask = p.get(1).copied().unwrap_or(0);
     let mut c = crate::slotctl::SlotChange { vfo: mask & m::VFO != 0, active: mask & m::ACTIVE != 0, ..Default::default() };
     let mut f = p.get(2..).unwrap_or(&[]);
@@ -1188,9 +1188,9 @@ fn slot<S: ChannelStore>(app: &mut App, st: &S, p: &[u8], o: &mut Out) -> Status
 /// reason (nothing changed).
 fn tune<S: ChannelStore>(app: &mut App, st: &S, p: &[u8], o: &mut Out) -> Status {
     use crate::slotctl::Tune;
-    use ferrite_core::link::tune as t;
+    use apex_core::link::tune as t;
     let (s, op, arg) = match p {
-        [s, op, arg @ ..] if (*s as usize) < ferrite_core::msg::SLOTS => (*s, *op, arg),
+        [s, op, arg @ ..] if (*s as usize) < apex_core::msg::SLOTS => (*s, *op, arg),
         _ => return Status::BadArg,
     };
     let u16_arg = || <[u8; 2]>::try_from(arg).ok().map(u16::from_le_bytes);
@@ -1230,7 +1230,7 @@ fn info<S: ChannelStore>(app: &App, st: &S, dev: &Device, o: &mut Out) -> Status
     o.put(&[app.set.region]);
     o.text(app.set.callsign.as_bytes());
     o.put(&[build_byte(app, dev)]); // LINK-35, TX-48, SELF-5.1
-    o.put(&ferrite_core::uid::bytes(dev.selftest.uid)); // LINK-35.1: the unique ID, zeros until read
+    o.put(&apex_core::uid::bytes(dev.selftest.uid)); // LINK-35.1: the unique ID, zeros until read
     layouts(st, o); // LINK-62
     Status::Ok
 }
@@ -1260,12 +1260,12 @@ pub(crate) fn lists_gen<S: ChannelStore>(st: &S) -> u32 {
 /// when all is well; another: Console finishes the update), a byte each.
 /// LINK-35's build byte as `HELLO` and `INFO` send it: the kind, Dry TX, the bench bit and (SELF-5.1) the unofficial bit.
 fn build_byte(app: &App, dev: &Device) -> u8 {
-    use ferrite_core::link::build;
-    build::sent(build::of(dev.tx_built, app.dry_tx(), dev.bench), ferrite_core::OFFICIAL)
+    use apex_core::link::build;
+    build::sent(build::of(dev.tx_built, app.dry_tx(), dev.bench), apex_core::OFFICIAL)
 }
 
 fn layouts<S: ChannelStore>(st: &S, o: &mut Out) {
-    let own = ferrite_core::layout::LAYOUT_VERSION;
+    let own = apex_core::layout::LAYOUT_VERSION;
     let found = match st.data().layout_found() {
         0 => own,
         v => v,
@@ -1280,7 +1280,7 @@ fn le32(b: &[u8]) -> u32 {
 /// `DATA_READ` (LINK-59): bytes or a CRC of the data range, never calibration or the update area; `busy` while the
 /// store still has writes to make (a read-back then shows them all).
 fn data_read<S: ChannelStore>(st: &S, p: &[u8], o: &mut Out) -> Status {
-    use ferrite_core::link::data::*;
+    use apex_core::link::data::*;
     let d = st.data();
     match *p {
         [READ, a0, a1, a2, a3, n] => {
@@ -1324,7 +1324,7 @@ fn data_read<S: ChannelStore>(st: &S, p: &[u8], o: &mut Out) -> Status {
 /// LINK-60 (decision 339): the layout header and the migration mark are the store's own (the begin and the stamp
 /// write them), never a raw write's.
 fn stores_own(addr: u32, len: u32) -> bool {
-    use ferrite_core::layout::{LAYOUT_HEADER, MIGRATE_MARK};
+    use apex_core::layout::{LAYOUT_HEADER, MIGRATE_MARK};
     let end = addr as u64 + len as u64;
     [LAYOUT_HEADER, MIGRATE_MARK].iter().any(|r| (addr as u64) < r.end as u64 && end > r.start as u64)
 }
@@ -1335,14 +1335,14 @@ fn stores_own(addr: u32, len: u32) -> bool {
 /// value for a stamp: the radio restarts once the store has done it (the restart waits for the store, LINK-62).
 fn data_write<S: ChannelStore>(st: &S, p: &[u8], o: &mut Out) -> (Status, bool) {
     use crate::data::DataWrite;
-    use ferrite_core::link::data::*;
+    use apex_core::link::data::*;
     let w = match p {
         [ERASE, a0, a1, a2, a3] => {
             let addr = le32(&[*a0, *a1, *a2, *a3]);
             if !addr.is_multiple_of(SECTOR) {
                 return (Status::BadArg, false);
             }
-            if !allowed(addr, SECTOR) || !ferrite_core::layout::writable(addr, SECTOR) || stores_own(addr, SECTOR) {
+            if !allowed(addr, SECTOR) || !apex_core::layout::writable(addr, SECTOR) || stores_own(addr, SECTOR) {
                 return (Status::Refused, false);
             }
             DataWrite::Erase(addr)
@@ -1354,7 +1354,7 @@ fn data_write<S: ChannelStore>(st: &S, p: &[u8], o: &mut Out) -> (Status, bool) 
             if n == 0 || n > PROGRAM_MAX || addr.checked_add(n as u32 - 1).is_none_or(|end| addr / PAGE != end / PAGE) {
                 return (Status::BadArg, false);
             }
-            if !allowed(addr, n as u32) || !ferrite_core::layout::writable(addr, n as u32) || stores_own(addr, n as u32) {
+            if !allowed(addr, n as u32) || !apex_core::layout::writable(addr, n as u32) || stores_own(addr, n as u32) {
                 return (Status::Refused, false);
             }
             let mut b = [0xFFu8; PROGRAM_MAX];
@@ -1362,7 +1362,7 @@ fn data_write<S: ChannelStore>(st: &S, p: &[u8], o: &mut Out) -> (Status, bool) 
             DataWrite::Program { addr, len: n as u8, bytes: b }
         }
         [STAMP, v0, v1] => {
-            if u16::from_le_bytes([*v0, *v1]) != ferrite_core::layout::LAYOUT_VERSION {
+            if u16::from_le_bytes([*v0, *v1]) != apex_core::layout::LAYOUT_VERSION {
                 o.put(b"layout: this firmware stores layout 3");
                 return (Status::Invalid, false);
             }
@@ -1372,8 +1372,8 @@ fn data_write<S: ChannelStore>(st: &S, p: &[u8], o: &mut Out) -> (Status, bool) 
     };
     // SSTV-4.5: a write inside the picture slots is a picture's: the store's own job, the store left running
     let pic = match w {
-        DataWrite::Erase(a) => ferrite_core::layout::in_pictures(a, SECTOR),
-        DataWrite::Program { addr, len, .. } => ferrite_core::layout::in_pictures(addr, len as u32),
+        DataWrite::Erase(a) => apex_core::layout::in_pictures(a, SECTOR),
+        DataWrite::Program { addr, len, .. } => apex_core::layout::in_pictures(addr, len as u32),
         DataWrite::Stamp => false,
     };
     // A write the chip failed is said so, not `busy`. On the radio a write fails after its answer, so the next one
@@ -1460,7 +1460,7 @@ fn radio_record(app: &App, fix: Option<crate::data::Fix>, w: &mut Window) {
 fn radio_apply(app: &mut App, rec: &[u8]) -> Status {
     let [watch, bsave, ..] = *rec else { return Status::BadArg };
     let sound = rec.get(3).copied();
-    if watch > 2 || bsave > 3 || sound.is_some_and(|s| s as usize >= ferrite_core::tonegen::CHIMES.len()) {
+    if watch > 2 || bsave > 3 || sound.is_some_and(|s| s as usize >= apex_core::tonegen::CHIMES.len()) {
         return Status::Invalid;
     }
     app.change(crate::Item::Watch, watch as i32 - app.watch as i32);
@@ -1738,7 +1738,7 @@ fn log_read_at<S: ChannelStore>(st: &S, p: &[u8], o: &mut Out) -> (Status, Optio
 /// One event log record (LINK-42) as `LOG_READ` and the event log's `EVENT` (LINK-57) give it; false (nothing put)
 /// when it doesn't fit.
 fn log_record(o: &mut Out, seq: u32, e: &crate::data::Event) -> bool {
-    use ferrite_core::link::{LOG_FIXED, LOG_POS, LOG_UNREAD};
+    use apex_core::link::{LOG_FIXED, LOG_POS, LOG_UNREAD};
     let (nm, tx) = (e.name.as_bytes(), e.text.as_bytes());
     let k = LOG_FIXED + if e.pos.is_some() { 8 } else { 0 } + 2 + nm.len() + tx.len();
     if o.n + k > MAX_PAYLOAD {
@@ -1821,7 +1821,7 @@ fn apply_settings(app: &mut App, rec: &[u8]) -> Status {
 /// with the reason; queued for the store only when it changes, and the ACARS screen's pick follows at once.
 fn acars_own_apply(app: &mut App, req: &dyn Fn(Op) -> bool, cur: &dyn Fn() -> [u32; crate::acars::OWN], rec: &[u8], o: &mut Out) -> Status {
     use crate::acars::{OWN, OWN_RANGE};
-    if rec.len() != ferrite_core::link::ACARS_OWN_LEN {
+    if rec.len() != apex_core::link::ACARS_OWN_LEN {
         return Status::BadArg;
     }
     let own: [u32; OWN] = core::array::from_fn(|i| le32(&rec[4 * i..]));
@@ -1996,7 +1996,7 @@ fn apply<S: ChannelStore>(app: &mut App, st: &S, w: u8, idx: u16, rec: &[u8], o:
             }
             let mut name = Buf::<12>::new();
             for &c in rec[10..22].iter().take_while(|&&c| c != 0) {
-                name.push(&[ferrite_core::name::map_name(c)]); // CHAN-31's set (decision 221)
+                name.push(&[apex_core::name::map_name(c)]); // CHAN-31's set (decision 221)
             }
             let c = crate::data::Contact { call, name };
             if st.data().contact_of(call.as_bytes()) == Some(c) {

@@ -3,12 +3,12 @@
 //! the firmware takes its requests one at a time ([`crate::term::Term::debug_req`]), answers them
 //! ([`crate::term::Term::debug_answer`]), and the console prints the answers as lines. Memory is read by the
 //! firmware where the terminal runs; registers by the Radio task, which owns the chips and refuses writes that
-//! could key the transmitter (ferrite_core::msg::bk_write_refused).
+//! could key the transmitter (apex_core::msg::bk_write_refused).
 
 use super::cmd::Line;
-use ferrite_core::msg::{DebugAns, DebugReq};
+use apex_core::msg::{DebugAns, DebugReq};
 #[cfg(feature = "bench")]
-use ferrite_core::msg::DEBUG_MEM;
+use apex_core::msg::DEBUG_MEM;
 
 #[cfg(feature = "bench")]
 /// GPIO port A's input data register; ports B to E follow every 0x400, the output register 4 bytes after.
@@ -51,7 +51,7 @@ pub enum Kind {
     Bt { text: [u8; 16], n: u8 },
     #[cfg(feature = "bench")]
     /// `bt stat`, `bt baud N` (0: only ask), `bt pace B G`: USART1's counters, rate and pacing (TERM-27, LINK-36).
-    BtStat(u32, Option<ferrite_core::link::BtPace>),
+    BtStat(u32, Option<apex_core::link::BtPace>),
     #[cfg(feature = "bench")]
     /// `bt linkz`: the link codecs timed (decision 285, step 3).
     Linkz,
@@ -69,20 +69,20 @@ pub enum Kind {
     Gps { id: u8, arg: u16, quiet: bool },
     #[cfg(feature = "bench")]
     /// `bk settle [WAKE [SLEEP]]`: the BK4829 settle waits (TERM-31), set or asked.
-    Settle(Option<ferrite_core::settle::Settle>),
+    Settle(Option<apex_core::settle::Settle>),
     #[cfg(feature = "bench")]
     /// `mic`: a burst of PA0 (the mic level tap) readings, summed up (TERM-32); `af` (`true`): PA2, the receive
     /// audio (TERM-32.1).
     Mic(bool),
     #[cfg(feature = "bench")]
     /// `txtest [MODE [FILTERS] [LEVEL]]`: the transmit test signal for the next PTT key-up (TERM-33).
-    TxTest(ferrite_core::txtest::Ask),
+    TxTest(apex_core::txtest::Ask),
     #[cfg(feature = "bench")]
     /// `bk save ...`: Battery Save's cycle (TERM-41).
-    Save(Option<Option<ferrite_core::rxsleep::Cycle>>),
+    Save(Option<Option<apex_core::rxsleep::Cycle>>),
     #[cfg(feature = "bench")]
     /// `lcd ...`: the display's bench state (TERM-40).
-    Lcd(ferrite_core::msg::LcdSet),
+    Lcd(apex_core::msg::LcdSet),
     #[cfg(feature = "bench")]
     /// `bk turns [reset]`: each slot's turns on a chip (WATCH-17.1).
     Turns { reset: bool },
@@ -103,10 +103,10 @@ pub enum Kind {
     Swap(Option<u8>),
     #[cfg(feature = "bench")]
     /// `synthfsk ...`: 4FSK from the keyed chip's tone generator (TERM-45).
-    SynthFsk(ferrite_core::synthfsk::Cfg),
+    SynthFsk(apex_core::synthfsk::Cfg),
     #[cfg(feature = "bench")]
     /// `pin PIN 0|1|u|d`: an audio pin (TERM-46).
-    Pin { which: u8, mode: ferrite_core::msg::PinMode },
+    Pin { which: u8, mode: apex_core::msg::PinMode },
     #[cfg(feature = "bench")]
     /// `dac HZ [LEVEL]` or `dac off`: DAC1's tone (TERM-54).
     Dac { hz: u16, level: u8 },
@@ -115,7 +115,7 @@ pub enum Kind {
     Meter(Option<bool>),
     #[cfg(feature = "bench")]
     /// `fsk ...`: the BK4829's FSK modem test (TERM-43).
-    Fsk(ferrite_core::fskbench::Ask),
+    Fsk(apex_core::fskbench::Ask),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -408,7 +408,7 @@ impl Job {
                 put!(out, "  lcd: idle {}, partial {}, sleep {}, fps {}, bl {}, keys {}", onoff(l.idle), onoff(l.partial), onoff(l.sleep),
                      if l.fps == 0 { Num(None) } else { Num(Some(l.fps)) }, pct(l.bl), pct(l.keys));
                 // DISP-23.1: the screen light's PWM as set (the bench's or the rule's) and whether it dithers now.
-                let (hz, d) = (l.hz.map_or(ferrite_core::screenpwm::SCREEN_HZ, u32::from), l.dither.unwrap_or(ferrite_core::screenpwm::DITHER_TENTHS));
+                let (hz, d) = (l.hz.map_or(apex_core::screenpwm::SCREEN_HZ, u32::from), l.dither.unwrap_or(apex_core::screenpwm::DITHER_TENTHS));
                 let now = match (l.dithering, l.dither_hw) {
                     (true, true) => "running",
                     (false, false) => "plain",
@@ -504,7 +504,7 @@ impl Job {
             }
             #[cfg(feature = "bench")]
             (Kind::Pin { .. }, DebugAns::Pin { which, mode, high }) => {
-                use ferrite_core::msg::{PinMode, PINS};
+                use apex_core::msg::{PinMode, PINS};
                 let m = match mode {
                     PinMode::Low => "driven low",
                     PinMode::High => "driven high",
@@ -554,7 +554,7 @@ impl Job {
             }
             #[cfg(feature = "bench")]
             (Kind::Meter(_), DebugAns::Meter(r)) => {
-                use ferrite_core::rxmeter::{FREQS, N, NONE};
+                use apex_core::rxmeter::{FREQS, N, NONE};
                 // TERM-44: a head line, then five bins a line: Hz and dBFS
                 const PER: usize = 5;
                 if self.line == 0 {
@@ -607,7 +607,7 @@ impl Job {
             #[cfg(feature = "bench")]
             (Kind::Settle(_), DebugAns::Settle(s)) => {
                 put!(out, "  bk settle: wake {} ms, sleep {} ms", s.wake_ms, s.sleep_ms);
-                if s == ferrite_core::settle::Settle::STOCK {
+                if s == apex_core::settle::Settle::STOCK {
                     out.push(b" (stock's: no wait)");
                 }
                 self.st = St::Over;
@@ -616,7 +616,7 @@ impl Job {
             #[cfg(feature = "bench")]
             (Kind::Mic(pa2), DebugAns::Mic(c)) => {
                 match self.line {
-                    0 => put!(out, "  {}: {} readings in {} us: min {}, max {}, mean {} (12-bit)", if pa2 { "af PA2" } else { "mic PA0" }, ferrite_core::vox::MIC_SAMPLES, c.us, c.min, c.max, c.mean),
+                    0 => put!(out, "  {}: {} readings in {} us: min {}, max {}, mean {} (12-bit)", if pa2 { "af PA2" } else { "mic PA0" }, apex_core::vox::MIC_SAMPLES, c.us, c.min, c.max, c.mean),
                     1 => put!(out, "  {} crossings of the mean: {} Hz if this is raw audio (a level or envelope barely crosses); {} at a rail", c.crossings, c.hz(), c.rails),
                     _ => {
                         out.push(b"  first 16 (8-bit):");
@@ -633,7 +633,7 @@ impl Job {
             (Kind::TxTest(_), DebugAns::TxSuite { section, left_ms }) => {
                 match section {
                     0 => put!(out, "  txtest suite running: the lead-in, {} s to the end tone", left_ms.div_ceil(1000)),
-                    1..=7 => put!(out, "  txtest suite running: section {} of 7 ({}), {} s to the end tone", section, ferrite_core::txsuite::SECTION_NAMES[section as usize - 1], left_ms.div_ceil(1000)),
+                    1..=7 => put!(out, "  txtest suite running: section {} of 7 ({}), {} s to the end tone", section, apex_core::txsuite::SECTION_NAMES[section as usize - 1], left_ms.div_ceil(1000)),
                     _ => out.push(b"  txtest suite done: holding 1 kHz until you release PTT"),
                 }
                 self.st = St::Over;
@@ -647,7 +647,7 @@ impl Job {
             }
             #[cfg(feature = "bench")]
             (Kind::TxTest(_), DebugAns::TxTest(Some(a))) => {
-                use ferrite_core::txtest::{Eq, Signal};
+                use apex_core::txtest::{Eq, Signal};
                 if self.line == 0 {
                     let rc = if a.shaped && a.signal == Signal::Fsk { " rc" } else { "" };
                     if a.signal.takes_baud() {
@@ -670,9 +670,9 @@ impl Job {
                     out.push(b" put back at unkey");
                     self.st = St::Over;
                 } else {
-                    use ferrite_core::txtest::{bk_gain, Filters};
+                    use apex_core::txtest::{bk_gain, Filters};
                     if a.signal == Signal::Suite {
-                        put!(out, "  suite: 7 sections, {} s, each after a marker tone (400-700 Hz); then 1 kHz until release; registers put back", ferrite_core::txsuite::SUITE_MS.div_ceil(1000));
+                        put!(out, "  suite: 7 sections, {} s, each after a marker tone (400-700 Hz); then 1 kHz until release; registers put back", apex_core::txsuite::SUITE_MS.div_ceil(1000));
                         self.st = St::Over;
                         self.line += 1;
                         return Step::Line;
@@ -697,7 +697,7 @@ impl Job {
             }
             #[cfg(feature = "bench")]
             (Kind::Gps { id, arg, quiet }, DebugAns::GpsSent { data, n }) => {
-                use ferrite_core::gpspower::{casic, CASIC_MAX, CAS_NMEA, CAS_STANDBY};
+                use apex_core::gpspower::{casic, CASIC_MAX, CAS_NMEA, CAS_STANDBY};
                 if self.line == 0 {
                     let mut b = [0u8; CASIC_MAX];
                     out.push(b"  sent ");
@@ -779,7 +779,7 @@ impl Job {
 
 /// TERM-43: line `k` of `fsk`'s answer: the run, then (receiving) the counts and the last frame's bytes in two rows.
 #[cfg(feature = "bench")]
-fn fsk_line(r: &ferrite_core::fskbench::Report, k: u8, out: &mut Line) {
+fn fsk_line(r: &apex_core::fskbench::Report, k: u8, out: &mut Line) {
     let Some(c) = r.cfg else {
         out.push(b"  fsk: off (fsk rx SPEED or fsk tx SPEED N starts it)");
         return;
@@ -825,10 +825,10 @@ fn fsk_line(r: &ferrite_core::fskbench::Report, k: u8, out: &mut Line) {
     }
 }
 
-/// TERM-43: the framing words a run was started with, those not the bench frame's ([`ferrite_core::fskbench::Opts`]).
+/// TERM-43: the framing words a run was started with, those not the bench frame's ([`apex_core::fskbench::Opts`]).
 #[cfg(feature = "bench")]
-fn opts_words(o: &ferrite_core::fskbench::Opts, out: &mut Line) {
-    use ferrite_core::fskbench::{Opts, BASE_FSK};
+fn opts_words(o: &apex_core::fskbench::Opts, out: &mut Line) {
+    use apex_core::fskbench::{Opts, BASE_FSK};
     let d = Opts::FRAME;
     if (o.sync, o.sync4) != (d.sync, d.sync4) {
         out.push(b" sync=");
@@ -857,8 +857,8 @@ fn opts_words(o: &ferrite_core::fskbench::Opts, out: &mut Line) {
 
 /// TERM-43: a speed as typed (`2400`, `ffsk1800`, `acars`).
 #[cfg(feature = "bench")]
-fn speed_word(sp: ferrite_core::fskbench::Speed, out: &mut Line) {
-    use ferrite_core::fskbench::Mode;
+fn speed_word(sp: apex_core::fskbench::Speed, out: &mut Line) {
+    use apex_core::fskbench::Mode;
     match sp.mode {
         Mode::Fsk => put!(out, "{}", sp.baud),
         Mode::Ffsk1800 => out.push(b"ffsk1800"),

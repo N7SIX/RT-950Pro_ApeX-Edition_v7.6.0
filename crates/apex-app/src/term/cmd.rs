@@ -14,10 +14,10 @@ use crate::chfield::{self, ChField, Refusal};
 use crate::slot::{Item, DCS_FLAG, DCS_INV, DEFAULT_CFG, MODES, SQ_GLOBAL, STEPS, STEP_12K5};
 use crate::text::Txt;
 use crate::App;
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::msg::Device;
-use ferrite_core::VERSION;
-use ferrite_ui::text::{Buf, Bytes};
+use apex_core::freq::{mhz, Freq10};
+use apex_core::msg::Device;
+use apex_core::VERSION;
+use apex_ui::text::{Buf, Bytes};
 
 /// The longest line read (TERM-12, TERM-13: a 256-byte line buffer).
 pub const LINE_MAX: usize = 255;
@@ -73,8 +73,8 @@ impl From<Txt> for Arg<'_> {
     }
 }
 
-impl From<ferrite_ui::text::Zero> for Arg<'_> {
-    fn from(z: ferrite_ui::text::Zero) -> Self {
+impl From<apex_ui::text::Zero> for Arg<'_> {
+    fn from(z: apex_ui::text::Zero) -> Self {
         Arg::Z(z.0, z.1 as u8)
     }
 }
@@ -1276,7 +1276,7 @@ fn set(app: &mut App, dev: &Device, t: &mut Toks) -> Result<Done, No> {
             } else {
                 u32::MAX
             };
-            if v > ferrite_core::decoders::CAPCODE_MAX {
+            if v > apex_core::decoders::CAPCODE_MAX {
                 return Err(no!(t, "{}: a capcode up to 2097151, or None", name));
             }
             app.set.pocsag_cap = v;
@@ -1292,10 +1292,10 @@ fn set(app: &mut App, dev: &Device, t: &mut Toks) -> Result<Done, No> {
         // MENU-31: a frequency setting typed in MHz, with the entry box's checks
         [5, 4] | [4, 2, 3] => {
             let fs = if p == [5, 4] { crate::screens::entry::FreqSet::Aprs } else { crate::screens::entry::FreqSet::Pager };
-            let f = ferrite_core::freq::parse(want).ok_or_else(|| no!(t, "{}: a frequency in MHz, e.g. 145.495", name))?;
+            let f = apex_core::freq::parse(want).ok_or_else(|| no!(t, "{}: a frequency in MHz, e.g. 145.495", name))?;
             let now = if p == [5, 4] { app.aprs_freq() } else { app.set.pocsag_freq };
             // `get` and `dump` show 3 decimals: the value as shown is the value kept (439.987 stays 439.9875)
-            if ferrite_ui::widgets::freq3(now).as_bytes() != want {
+            if apex_ui::widgets::freq3(now).as_bytes() != want {
                 if let Err(why) = fs.set_setting(app, f) {
                     return Err(no!(t, "{}: {}", name, why));
                 }
@@ -1498,7 +1498,7 @@ fn sat_list_line<S: ChannelStore>(st: &S, i: u16, out: &mut Line) -> bool {
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct SatPaste {
     name: Buf<16>,
-    l1: Option<(u32, ferrite_core::sat::Elements)>,
+    l1: Option<(u32, apex_core::sat::Elements)>,
 }
 
 /// A TLE's catalogue number (columns 3-7), alpha-5 too ("A0001" is 100001; I and O aren't used).
@@ -1531,7 +1531,7 @@ pub fn sat_line<S: ChannelStore>(st: &S, p: &mut SatPaste, line: &[u8]) -> Resul
 }
 
 fn sat_paste<S: ChannelStore>(st: &S, p: &mut SatPaste, line: &[u8], t: &mut Toks) -> Result<Done, No> {
-    use ferrite_core::sat::{tle, Sat, Status};
+    use apex_core::sat::{tle, Sat, Status};
     let line = trim_sp(line);
     let (id, name, el) = if line.is_empty() || line.starts_with(b"OBJECT_NAME") {
         return Ok(Done::Nothing);
@@ -1569,7 +1569,7 @@ fn sat_paste<S: ChannelStore>(st: &S, p: &mut SatPaste, line: &[u8], t: &mut Tok
             (k, Sat { id, name: nm, status: Status::Unknown, el, ..Default::default() })
         }
     };
-    if ferrite_core::sat::wire::decode(&ferrite_core::sat::wire::encode(&s)).is_err() {
+    if apex_core::sat::wire::decode(&apex_core::sat::wire::encode(&s)).is_err() {
         return Err(no!(t, "elements out of range"));
     }
     if !d.sat_stage(&s) || !d.request(Op::PutSat(k)) {
@@ -1978,7 +1978,7 @@ fn mem(t: &mut Toks, words: bool) -> Result<Done, No> {
         return Err(t.say_t(usage));
     }
     // TERM-22: refused here, before anything goes to the radio, when any of it is outside the readable map.
-    if let Err(why) = ferrite_core::memmap::check(addr, len, words) {
+    if let Err(why) = apex_core::memmap::check(addr, len, words) {
         return Err(t.say(why));
     }
     Ok(Done::Debug(Job::new(Kind::Mem { addr, len: len as u16, words })))
@@ -2009,7 +2009,7 @@ fn bk(t: &mut Toks) -> Result<Done, No> {
         None => Ok(Done::Debug(Job::new(Kind::BkRead { chip, reg }))),
         Some(Tok::Word(v)) => {
             let val = hexnum(v).filter(|v| *v <= 0xFFFF).ok_or_else(|| t.say_t(USAGE))? as u16;
-            if let Some(why) = ferrite_core::msg::bk_write_refused(reg, val) {
+            if let Some(why) = apex_core::msg::bk_write_refused(reg, val) {
                 return Err(no!(t, "refused: {}", why));
             }
             Ok(Done::Debug(Job::new(Kind::BkWrite { chip, reg, val })))
@@ -2088,7 +2088,7 @@ fn hold(t: &mut Toks) -> Result<Done, No> {
                 Some(Tok::Word(v)) => hexnum(v).filter(|v| *v <= 0xFFFF).ok_or_else(|| t.say_t(USAGE))? as u16,
                 _ => return Err(t.say_t(USAGE)),
             };
-            if let Some(why) = ferrite_core::msg::bk_write_refused(reg, val) {
+            if let Some(why) = apex_core::msg::bk_write_refused(reg, val) {
                 return Err(no!(t, "refused: {}", why));
             }
             Some(Some((reg, val)))
@@ -2103,9 +2103,9 @@ fn hold(t: &mut Toks) -> Result<Done, No> {
 
 #[cfg(feature = "bench")]
 /// TERM-46 (decisions 319, 320, a bench test): `pin PIN MODE` sets an audio pin now from the Radio task: PIN one of
-/// `ferrite_core::msg::PINS`, MODE 0 (driven low), 1 (driven high), u (input with pull-up) or d (input with pull-down).
+/// `apex_core::msg::PINS`, MODE 0 (driven low), 1 (driven high), u (input with pull-up) or d (input with pull-down).
 fn pin(t: &mut Toks) -> Result<Done, No> {
-    use ferrite_core::msg::{PinMode, PINS};
+    use apex_core::msg::{PinMode, PINS};
     const USAGE: Txt = txt!("pin pa15|pc12|pc9|pb8|pe1|pe4 0|1|u|d (u, d: an input with a pull), until the next path step");
     let which = match t.next()? {
         Some(Tok::Word(w)) => PINS.iter().position(|p| same(w, p.as_bytes())).ok_or_else(|| t.say_t(USAGE))? as u8,
@@ -2154,7 +2154,7 @@ fn dac(t: &mut Toks) -> Result<Done, No> {
 /// symbol. MS the run (100-5000), SHIFT the carrier moved down (Hz, 0-9990), DEV REG_40's scale (0-4095), Gn the gains
 /// for -3, -1, +1, +3 (0-127). The Radio task runs it at once on the keyed chip, Dry TX on only.
 fn synthfsk(t: &mut Toks) -> Result<Done, No> {
-    use ferrite_core::synthfsk::{Cfg, SUB_MAX};
+    use apex_core::synthfsk::{Cfg, SUB_MAX};
     const USAGE: Txt = txt!("synthfsk cal MS SHIFT DEV, or synthfsk MS SUB SHIFT DEV G0 G1 G2 G3: while keyed, Dry TX only");
     let mut words = [0u32; 8];
     let mut n = 0;
@@ -2205,11 +2205,11 @@ fn meter(t: &mut Toks) -> Result<Done, No> {
 /// TERM-43 (decision 305, a bench test): the BK4829's FSK modem. `fsk` shows the counts and the last frame, `fsk off`
 /// ends it, `fsk rx SPEED [nocrc]` receives on the active slot's chip, `fsk tx SPEED N [nocrc]` arms N frames (1 to
 /// 999) for the next PTT key-up. SPEED: `1200`, `2400` (any plain FSK rate 300 to 9600), `ffsk1800`, `ffsk2400`;
-/// `nocrc` turns the chip's CRC off; the framing words ([`ferrite_core::fskbench::Opts`]: `sync=HEX`, `pre=N`,
+/// `nocrc` turns the chip's CRC off; the framing words ([`apex_core::fskbench::Opts`]: `sync=HEX`, `pre=N`,
 /// `ptype=N`, `inv`, `scr`, `base=fsk|ffsk`) follow in any order. Anything else is refused here, before anything is
 /// sent.
 fn fsk(t: &mut Toks) -> Result<Done, No> {
-    use ferrite_core::fskbench::{Ask, Cfg, Speed, COUNT_MAX};
+    use apex_core::fskbench::{Ask, Cfg, Speed, COUNT_MAX};
     const USAGE: Txt = txt!("fsk [off], fsk rx|tx SPEED [N] [nocrc] [sync=HEX pre=N ptype=N inv scr base=fsk|ffsk]: SPEED 300-9600, ffsk1800, ffsk2400 or acars; tx N 1-999");
     fn word<'a>(t: &mut Toks<'a>) -> Result<Option<&'a [u8]>, No> {
         match t.next()? {
@@ -2256,7 +2256,7 @@ fn fsk(t: &mut Toks) -> Result<Done, No> {
 /// and `eq` or `eq8` (TERM-33.16), neither with `voice`; LEVEL always last. Anything else is refused here, before
 /// anything is sent.
 fn txtest(t: &mut Toks) -> Result<Done, No> {
-    use ferrite_core::txtest::{Arm, Ask, Eq, Filters, Signal, BAUD_MAX, BAUD_MIN, LEVEL_MAX, LEVEL_MIN};
+    use apex_core::txtest::{Arm, Ask, Eq, Filters, Signal, BAUD_MAX, BAUD_MIN, LEVEL_MAX, LEVEL_MIN};
     const USAGE: Txt = txt!("txtest 4fsk|sweep|afsk[-bk]|fsk|gmsk B|g3ruh|suite|off [voice|flat|data] [bypass] [eq|eq8] [%]");
     let level = |w: &[u8], t: &mut Toks| number(w).filter(|n| (LEVEL_MIN as u32..=LEVEL_MAX as u32).contains(n)).map(|n| n as u8).ok_or_else(|| t.say_t(USAGE));
     let ask = match t.next()? {
@@ -2313,7 +2313,7 @@ fn txtest(t: &mut Toks) -> Result<Done, No> {
 /// in place of the level's, `bk save ON OFF [HOLD_S [RECENT_S]]` any (ms, then seconds; hold and recent default
 /// 0), `bk save normal` gives the level back. RAM only.
 fn bk_save(t: &mut Toks) -> Result<Done, No> {
-    use ferrite_core::rxsleep::{Cycle, LOW_POWER};
+    use apex_core::rxsleep::{Cycle, LOW_POWER};
     const USAGE: Txt = txt!("bk save [lp|normal|ON_MS OFF_MS [HOLD_S [RECENT_S]]]: on/off 10-5000 ms, hold/recent 0-3600 s");
     let mut n = [None; 4];
     let mut word = None;
@@ -2355,7 +2355,7 @@ fn bk_save(t: &mut Toks) -> Result<Done, No> {
 /// `lcd bus` times a whole-screen fill; `lcd hz N|normal` (2000-60000) and `lcd dither N|normal` (tenths of a
 /// percent, 0-50) set the screen light's PWM (DISP-23.1).
 fn lcd(t: &mut Toks) -> Result<Done, No> {
-    use ferrite_core::msg::LcdSet;
+    use apex_core::msg::LcdSet;
     const USAGE: Txt =
         txt!("lcd [idle|partial|sleep on|off] [fps 0-20] [bl|keys 0-100|normal] [hz 2000-60000|normal] [dither 0-50|normal] [paint old|new] [bus] [reset]");
     fn word<'a>(t: &mut Toks<'a>) -> Result<Option<&'a [u8]>, No> {
@@ -2369,7 +2369,7 @@ fn lcd(t: &mut Toks) -> Result<Done, No> {
     if same(what, b"paint") {
         // DISP-29: `old` brings back clear-then-paint (a new screen cleared first, regions drawn once per band), to
         // compare by eye; `new` (the default) paints each pixel once. RAM only, here in the terminal.
-        use ferrite_ui::canvas::{set_single_pass, single_pass};
+        use apex_ui::canvas::{set_single_pass, single_pass};
         let on = match word(t)? {
             Some(a) if same(a, b"old") => Some(false),
             Some(a) if same(a, b"new") => Some(true),
@@ -2400,12 +2400,12 @@ fn lcd(t: &mut Toks) -> Result<Done, No> {
             _ if same(what, b"bl") => LcdSet::Bl(pct(100).ok_or_else(|| t.say_t(USAGE))?),
             _ if same(what, b"keys") => LcdSet::Keys(pct(100).ok_or_else(|| t.say_t(USAGE))?),
             _ if same(what, b"hz") => {
-                use ferrite_core::screenpwm::{HZ_MAX, HZ_MIN};
+                use apex_core::screenpwm::{HZ_MAX, HZ_MIN};
                 let hz = if same(arg, b"normal") { Some(None) } else { number(arg).filter(|n| (HZ_MIN..=HZ_MAX).contains(n)).map(|n| Some(n as u16)) };
                 LcdSet::Hz(hz.ok_or_else(|| t.say_t(USAGE))?)
             }
             _ if same(what, b"dither") => {
-                let max = ferrite_core::screenpwm::DITHER_MAX as u32;
+                let max = apex_core::screenpwm::DITHER_MAX as u32;
                 LcdSet::Dither(pct(max).ok_or_else(|| t.say_t(USAGE))?.map(u16::from))
             }
             _ => return Err(t.say_t(USAGE)),
@@ -2486,14 +2486,14 @@ fn settle(t: &mut Toks) -> Result<Done, No> {
     for m in ms.iter_mut() {
         *m = match t.next()? {
             None => break,
-            Some(Tok::Word(w)) => Some(number(w).filter(|&n| n <= ferrite_core::settle::MAX_MS as u32).ok_or_else(|| t.say_t(USAGE))? as u8),
+            Some(Tok::Word(w)) => Some(number(w).filter(|&n| n <= apex_core::settle::MAX_MS as u32).ok_or_else(|| t.say_t(USAGE))? as u8),
             _ => return Err(t.say_t(USAGE)),
         };
     }
     if t.next()?.is_some() {
         return Err(t.say_t(USAGE));
     }
-    let set = ms[0].and_then(|w| ferrite_core::settle::Settle::new(w, ms[1].unwrap_or(w)));
+    let set = ms[0].and_then(|w| apex_core::settle::Settle::new(w, ms[1].unwrap_or(w)));
     Ok(Done::Debug(Job::new(Kind::Settle(set))))
 }
 
@@ -2542,10 +2542,10 @@ fn gps(t: &mut Toks) -> Result<Done, No> {
 
 /// TERM-30, TERM-36: `gps` (the last GGA), `gps query [0|1|2|4|6]` (CAS06, the module's answer), `gps nmea off`
 /// (CAS03, all NMEA off) and `gps nmea on` (Ferrite's NMEA set, GPS-34), `gps standby N [quiet]` (CAS12 for N s; quiet: NMEA off
-/// first, not on after): nothing else goes to the module ([`ferrite_core::gpspower::casic_refused`]).
+/// first, not on after): nothing else goes to the module ([`apex_core::gpspower::casic_refused`]).
 #[cfg(feature = "bench")]
 fn gps(t: &mut Toks) -> Result<Done, No> {
-    use ferrite_core::gpspower::{casic_refused, CAS_NMEA, CAS_QUERY, CAS_STANDBY};
+    use apex_core::gpspower::{casic_refused, CAS_NMEA, CAS_QUERY, CAS_STANDBY};
     const USAGE: Txt = txt!("gps, gps query [0|1|2|4|6] (CAS06), gps nmea off|on (CAS03), gps standby N [quiet] (1-65535 s)");
     let mut quiet = false;
     let (id, arg) = match t.next()? {
@@ -2603,14 +2603,14 @@ fn bt(t: &mut Toks) -> Result<Done, No> {
             Ok(Some(Tok::Word(n))) => number(n),
             _ => None,
         };
-        let p = num().zip(num()).and_then(|(b, g)| ferrite_core::link::BtPace::new(b, g));
+        let p = num().zip(num()).and_then(|(b, g)| apex_core::link::BtPace::new(b, g));
         let Some(p) = p.filter(|_| matches!(t.next(), Ok(None))) else { return Err(t.say(PACE)) };
         return Ok(Done::Debug(Job::new(Kind::BtStat(0, Some(p)))));
     }
     if same(w, b"baud") {
         const RATES: &str = "bt baud 9600, 19200, 38400, 57600 or 115200 (USART1 only: the module is never told)";
         let r = match t.next()? {
-            Some(Tok::Word(n)) => number(n).filter(|r| ferrite_core::msg::BT_BENCH_RATES.contains(r)),
+            Some(Tok::Word(n)) => number(n).filter(|r| apex_core::msg::BT_BENCH_RATES.contains(r)),
             _ => None,
         };
         let Some(r) = r.filter(|_| matches!(t.next(), Ok(None))) else { return Err(t.say(RATES)) };
@@ -2619,7 +2619,7 @@ fn bt(t: &mut Toks) -> Result<Done, No> {
     if t.next()?.is_some() || w.len() > 16 {
         return Err(t.say_t(USAGE));
     }
-    if let Some(why) = ferrite_core::msg::bt_query_refused(w) {
+    if let Some(why) = apex_core::msg::bt_query_refused(w) {
         return Err(no!(t, "refused: {}", why));
     }
     let mut text = [0u8; 16];
@@ -2757,7 +2757,7 @@ pub fn dump_line<S: ChannelStore>(app: &App, st: &S, dev: &Device, p: &mut DumpP
 }
 
 /// The console's lists: help, the settings not at their defaults, one channel.
-pub fn list_line<S: ChannelStore>(app: &App, st: &S, dev: &Device, live: &ferrite_core::msg::LiveAll, l: List, i: u16, out: &mut Line) -> bool {
+pub fn list_line<S: ChannelStore>(app: &App, st: &S, dev: &Device, live: &apex_core::msg::LiveAll, l: List, i: u16, out: &mut Line) -> bool {
     out.clear();
     if !cfg!(feature = "line-cmds") && !matches!(l, List::Ui | List::UiKeys | List::UiStatus | List::UiTexts | List::UiRadio) {
         return false; // decision 347: the text lists are the line commands'; the readback stays
@@ -2805,7 +2805,7 @@ pub fn list_line<S: ChannelStore>(app: &App, st: &S, dev: &Device, live: &ferrit
         }
         List::Sats => sat_list_line(st, i, out),
         List::Slots => {
-            if i as usize >= ferrite_core::msg::SLOTS {
+            if i as usize >= apex_core::msg::SLOTS {
                 return false;
             }
             slot_line(app, st, i as u8, out);

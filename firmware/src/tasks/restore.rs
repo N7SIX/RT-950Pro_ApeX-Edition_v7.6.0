@@ -1,6 +1,6 @@
 //! The way back to stock over the cable (BACKUP-7, LINK-8, decision 261): once the link session has accepted
 //! `STOCK_RESTORE`'s `START`, the UI task comes here and never goes back. The radio is quiet, the store's queue is
-//! drained and nothing of Ferrite's is saved again; the cable's frames go to [`ferrite_store::restore::serve`],
+//! drained and nothing of Ferrite's is saved again; the cable's frames go to [`apex_store::restore::serve`],
 //! which writes only inside the driver's own writable ranges (never calibration or the update area), until
 //! `FINISH` resets into the bootloader for the stock `.BTF`. Turning the radio off is the only other way out.
 
@@ -8,12 +8,12 @@ use crate::board::{LED_ACTIVE_HIGH, LED_GREEN};
 use crate::chan::{TERM_IN, TERM_OUT};
 use crate::store::{self, Store};
 use embassy_time::Timer;
-use ferrite_core::link::{self as wire, msg, Status, MAX_PAYLOAD, MAX_WIRE};
-use ferrite_app::lights::{xfer_flash, XFER_LINGER_MS};
-use ferrite_core::VERSION;
-use ferrite_store::restore::{serve, start, After};
-use ferrite_ui::boot::{self, BootInfo};
-use ferrite_ui::panel::Panel;
+use apex_core::link::{self as wire, msg, Status, MAX_PAYLOAD, MAX_WIRE};
+use apex_app::lights::{xfer_flash, XFER_LINGER_MS};
+use apex_core::VERSION;
+use apex_store::restore::{serve, start, After};
+use apex_ui::boot::{self, BootInfo};
+use apex_ui::panel::Panel;
 
 fn now_ms() -> u32 {
     embassy_time::Instant::now().as_millis() as u32

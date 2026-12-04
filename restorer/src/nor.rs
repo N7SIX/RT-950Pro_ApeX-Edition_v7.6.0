@@ -1,11 +1,11 @@
 //! The W25Q for the restore (ferrite-store's [`Nor`]): reads, page programs and sector erases, each program and
-//! erase only inside [`WRITABLE`] (the firmware's own guard, `ferrite_radio::flash`, SAFE-1 and SAFE-2), so
+//! erase only inside [`WRITABLE`] (the firmware's own guard, `apex_radio::flash`, SAFE-1 and SAFE-2), so
 //! calibration, the bootloader's fonts and its update area can't be written whatever the PC sends. As the
 //! firmware's `store::Chip` without the suspend: nothing here reads while a program or erase runs (the restore
-//! waits for each, ferrite_store::restore).
+//! waits for each, apex_store::restore).
 use crate::bus::{BusyDelay, Flash};
-use ferrite_core::layout::WRITABLE;
-use ferrite_store::{Nor, NorError, Result};
+use apex_core::layout::WRITABLE;
+use apex_store::{Nor, NorError, Result};
 use uradio_bus::{Delay, Spi};
 use w25q::W25q;
 
@@ -108,14 +108,14 @@ impl Nor for Chip {
     }
 
     fn start_program(&mut self, addr: u32, data: &[u8]) -> Result {
-        if !ferrite_radio::flash::program_ok(WRITE_OK, addr, data.len() as u32) {
+        if !apex_radio::flash::program_ok(WRITE_OK, addr, data.len() as u32) {
             return Err(NorError);
         }
         self.start(PAGE_PROGRAM, addr, data)
     }
 
     fn start_erase(&mut self, addr: u32) -> Result {
-        if !ferrite_radio::flash::erase_ok(WRITE_OK, addr) {
+        if !apex_radio::flash::erase_ok(WRITE_OK, addr) {
             return Err(NorError);
         }
         self.start(SECTOR_ERASE, addr, &[])

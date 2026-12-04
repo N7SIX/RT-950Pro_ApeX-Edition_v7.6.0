@@ -15,13 +15,13 @@ use crate::chan::{ChannelStore, END_TONES, TAILS};
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{tone_at, tone_custom, tone_index, tone_text, CTCSS, DCS_FLAG, DCS_INV};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{Param, RadioCmd};
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_core::msg::{Param, RadioCmd};
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Tones {
@@ -275,7 +275,7 @@ impl View for Tones {
                 let y = 46 + i as i32 * 36;
                 let (bg, border) = if f { (FOCUS, BLUE) } else { (BG, LINE) };
                 // 33 px: the 9 px capitals centre (DISP-19)
-                ferrite_ui::canvas::banded(lcd, 6, y, 228, 33, BG, |lcd| {
+                apex_ui::canvas::banded(lcd, 6, y, 228, 33, BG, |lcd| {
                     lcd.fill_r(6, y, 228, 33, 2, bg);
                     let mut b = Buf::<16>::new();
                     text(t, &mut b);
@@ -296,10 +296,10 @@ impl View for Tones {
         let m = mode_of(t);
         if app.dirty(R_INFO, Mix::new().h(&page).h(&m).get()) {
             let names: [&[u8]; 4] = MODE_NAMES.map(|n| n.as_bytes());
-            ferrite_ui::canvas::banded(lcd, 8, 122, 224, 17, BG, |lcd| w::chips_sel(lcd, 8, 122, 224, &names, Some(m as usize), BG));
+            apex_ui::canvas::banded(lcd, 8, 122, 224, 17, BG, |lcd| w::chips_sel(lcd, 8, 122, 224, &names, Some(m as usize), BG));
         }
         if app.dirty(R_SUB, Mix::new().h(&page).h(&t).get()) {
-            ferrite_ui::canvas::banded(lcd, 40, 140, 160, 72, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 40, 140, 160, 72, BG, |lcd| {
                 if m == 0 {
                     w::field(lcd, 40, 160, 146, 200, 177, b"No tone", const { &w::st(&UI_12, DIM, BG, Align::Center) });
                 } else {
@@ -344,7 +344,7 @@ impl Tones {
             if app.dirty(R_ROW + i, Mix::new().h(&1u8).h(&v).h(&f).get()) {
                 let y = 46 + i as i32 * 36;
                 let (bg, border) = if f { (FOCUS, BLUE) } else { (BG, LINE) };
-                ferrite_ui::canvas::banded(lcd, 6, y, 228, 33, BG, |lcd| {
+                apex_ui::canvas::banded(lcd, 6, y, 228, 33, BG, |lcd| {
                     lcd.fill_r(6, y, 228, 33, 2, bg);
                     w::field(lcd, 14, 70, y + 2, y + 30, y + 21, label.as_bytes(), &w::st(&UI_12, if f { BLUE } else { SUB }, bg, Align::Left));
                     w::field(lcd, 84, 150, y + 2, y + 30, y + 21, name.as_bytes(), &w::st(&UI_12B, TEXT, bg, Align::Left));

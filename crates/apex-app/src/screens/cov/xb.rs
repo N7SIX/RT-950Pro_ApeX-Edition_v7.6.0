@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::screens::xb::{self, XbLog};
-use ferrite_core::msg::{ModeLive, XbCfg, XbLive};
-use ferrite_ui::text::Buf;
+use apex_core::msg::{ModeLive, XbCfg, XbLive};
+use apex_ui::text::Buf;
 
 /// The start page, ready to start: a region, a callsign, A and B on two chips.
 fn start_page() -> T {
@@ -68,7 +68,7 @@ fn checks_squelch_and_shift() {
 /// side (carrier, its tone, or the tone it needs), the last pass and its direction, the strip both ways.
 #[test]
 fn running_ready() {
-    let mut strip = [0i8; ferrite_core::msg::XB_COLS];
+    let mut strip = [0i8; apex_core::msg::XB_COLS];
     (strip[3], strip[7]) = (12, -20);
     let mut t = running(XbLive { state: 0, run_s: 2 * 3600 + 5 * 60, last_dir: 2, idle_s: 90, passes: 3, busy_s: 130, strip, ..Default::default() });
     assert_eq!(t.screen().mockup(), Some("XbStart.png"));
@@ -146,7 +146,7 @@ fn log_words() {
 #[test]
 fn radio_refusals_fit() {
     for c in 1..=4 {
-        let why = ferrite_core::xb::Stop::from_code(c).unwrap();
+        let why = apex_core::xb::Stop::from_code(c).unwrap();
         let mut t = running(XbLive { stopped: c, ..Default::default() });
         assert!(!xb::running(&t.app), "{c}");
         assert_eq!(t.toast(), std::format!(" / {}", why.text()));

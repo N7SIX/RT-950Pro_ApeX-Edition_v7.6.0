@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::screens::transmit::{self as tx, Emergency, Transmit, TxRefused, HF_SLOT};
-use ferrite_core::freq::mhz;
-use ferrite_core::msg::TxLive;
-use ferrite_core::txplan::Refusal;
+use apex_core::freq::mhz;
+use apex_core::msg::TxLive;
+use apex_core::txplan::Refusal;
 
 const ALL: [Refusal; 19] = [
     Refusal::OutOfBand,
@@ -69,7 +69,7 @@ fn every_refusal_has_a_reason_and_maybe_a_fix() {
 /// calibration, or one changed since Ferrite first read it (with how to use it as it is).
 #[test]
 fn the_lock_names_its_check() {
-    use ferrite_core::msg::CalState;
+    use apex_core::msg::CalState;
     let mut t = T::ready();
     t.dev.selftest.mcu_ok = true;
     for (cal, text) in [
@@ -85,19 +85,19 @@ fn the_lock_names_its_check() {
     }
     t.shows("OK on About uses it as it is, if it checks out:");
     // CAL-20.4: which value, and the store not ready
-    (t.dev.selftest.cal, t.dev.selftest.cal_fault, t.dev.selftest.cal_at) = (CalState::Invalid, ferrite_core::msg::CalFault::Windows, [0; 3]);
+    (t.dev.selftest.cal, t.dev.selftest.cal_fault, t.dev.selftest.cal_at) = (CalState::Invalid, apex_core::msg::CalFault::Windows, [0; 3]);
     t.app.screen = Screen::Home;
     t.draw();
     refused(&mut t, Refusal::Locked);
     t.shows("(TX windows).");
     // CAL-6.1: a band's curves: the sector valid, that band locked, the rest transmits
-    (t.dev.selftest.cal, t.dev.selftest.cal_fault, t.dev.selftest.cal_at) = (CalState::Ok, ferrite_core::msg::CalFault::LevelOrder, [3, 1, 0]);
+    (t.dev.selftest.cal, t.dev.selftest.cal_fault, t.dev.selftest.cal_at) = (CalState::Ok, apex_core::msg::CalFault::LevelOrder, [3, 1, 0]);
     t.app.screen = Screen::Home;
     t.draw();
     refused(&mut t, Refusal::Locked);
     t.shows("locked on this band");
     t.shows("The other bands transmit.");
-    (t.dev.selftest.cal, t.dev.selftest.cal_fault) = (CalState::CrcMismatch, ferrite_core::msg::CalFault::Unchecked);
+    (t.dev.selftest.cal, t.dev.selftest.cal_fault) = (CalState::CrcMismatch, apex_core::msg::CalFault::Unchecked);
     t.app.screen = Screen::Home;
     t.draw();
     refused(&mut t, Refusal::Locked);
@@ -167,7 +167,7 @@ fn hf_transmit_card() {
     let mut t = T::ready();
     t.app.set.hf.freq = mhz(29) + 60_000;
     t.app.set.hf.mode = crate::screens::hf::FM;
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), true);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), true);
     t.open(Dest::HfMode);
     crate::screens::hf::transmit(&mut t.app);
     t.draw();
@@ -195,7 +195,7 @@ fn transmit_screen_rows() {
     t.shows("Dry TX: no RF");
     t.shows("7.4 V");
     t.hides("Battery under load");
-    assert!(t.px(0, 320, ferrite_ui::gfx::AMBER) > 0, "low battery and Dry TX in amber");
+    assert!(t.px(0, 320, apex_ui::gfx::AMBER) > 0, "low battery and Dry TX in amber");
     t.shows(core::str::from_utf8(ch.name()).unwrap());
     t.reads("hints \"PTT\" \"Release to stop\"");
     t.ptt(false);
@@ -266,7 +266,7 @@ fn cable_link_blocks_the_radios_ptt() {
 }
 
 fn code(k: Key) -> u8 {
-    (0..ferrite_core::keys::CODES as u8).find(|&c| ferrite_core::keys::key(c) == Some(k)).expect("a matrix code")
+    (0..apex_core::keys::CODES as u8).find(|&c| apex_core::keys::key(c) == Some(k)).expect("a matrix code")
 }
 
 /// DTMF-7, DTMF-11, TONE-13: while keyed the digits, \* and # send their DTMF, MENU, \u{25b2}, \u{25bc} and BACK
@@ -319,7 +319,7 @@ fn dial_sends_and_unkeys() {
     t.dev.battery_cutoff = false;
     t.tap(Key::Exit);
     // An emergency frequency: a toast, nothing keyed.
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), true);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), true);
     t.tune(mhz(243));
     let a = t.app.active;
     assert!(!tx::dial(&mut t.app, a, b"1"));
@@ -332,7 +332,7 @@ fn dial_sends_and_unkeys() {
 #[test]
 fn emergency_prompt_counts_down() {
     let mut t = T::ready();
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), true);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), true);
     t.tune(mhz(243));
     t.ptt(true);
     t.ptt(false);
@@ -378,7 +378,7 @@ fn aprs_frequency_prompt() {
 /// reason is ever cut (crash hunts, ferrite#144).
 #[test]
 fn not_sent_toast_fits() {
-    use ferrite_ui::widgets::toast_fits;
+    use apex_ui::widgets::toast_fits;
     let mut t = T::ready();
     let refusals = ALL.into_iter().chain([Refusal::WfmRxOnly]).map(tx::short);
     let whys = refusals.chain(["emergency frequency", "no callsign set", "callsign over 6", "no position", "channel busy"]);
@@ -432,7 +432,7 @@ fn automatic_transmissions_checks() {
 /// radio's own PTT picked its mic); without one, nothing.
 #[test]
 fn mic_row_names_the_mic_in_use() {
-    use ferrite_core::msg::{MIC_SRC_RADIO, MIC_SRC_SPK};
+    use apex_core::msg::{MIC_SRC_RADIO, MIC_SRC_SPK};
     let mut t = T::ready();
     t.down(Key::Ptt(0), true);
     t.live.tx = TxLive { keyed: true, slot: 0, mic: 40, ..TxLive::default() };

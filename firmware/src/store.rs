@@ -9,9 +9,9 @@
 //! - A UI read while the chip is busy suspends the program or erase (W25Q Erase/Program Suspend, 0x75), reads,
 //!   and resumes it (0x7A), on a Winbond or Zbit chip only (SAFE-1.3: makers put the suspend flag in different
 //!   places, and stock never suspends); on any other chip the read waits for the program or erase to end, as stock does. The
-//!   store keeps reads away from the bytes being changed ([`ferrite_store::io`]).
+//!   store keeps reads away from the bytes being changed ([`apex_store::io`]).
 //!
-//! The driver here writes only inside ferrite_core::layout::WRITABLE, so calibration, stock's data and the
+//! The driver here writes only inside apex_core::layout::WRITABLE, so calibration, stock's data and the
 //! bootloader's update area are refused below everything else. The chip is set up and identified by uradio's
 //! `w25q` driver, then driven directly for the suspend, which that driver doesn't have.
 
@@ -20,10 +20,10 @@ use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::once_lock::OnceLock;
 use embassy_sync::signal::Signal;
 use embassy_time::Timer;
-use ferrite_app::radio_data::RadioData;
+use apex_app::radio_data::RadioData;
 #[cfg(not(feature = "bringup"))]
-use ferrite_core::layout::WRITABLE;
-use ferrite_store::{FlashStore, Nor, NorError};
+use apex_core::layout::WRITABLE;
+use apex_store::{FlashStore, Nor, NorError};
 use uradio_bus::{Delay, Spi};
 use w25q::W25q;
 
@@ -60,7 +60,7 @@ pub(crate) fn sus_of(maker: u8) -> Option<Sus> {
 /// The longest a read waits for a program or erase it can't suspend (several times a slow sector erase).
 const WAIT_READ_US: u32 = 2_000_000;
 
-/// Where writes may go: ferrite_core::layout::WRITABLE, or nowhere in the bring-up build.
+/// Where writes may go: apex_core::layout::WRITABLE, or nowhere in the bring-up build.
 #[cfg(not(feature = "bringup"))]
 pub(crate) const WRITE_OK: &[core::ops::Range<u32>] = &WRITABLE;
 #[cfg(feature = "bringup")]
@@ -101,7 +101,7 @@ impl Chip {
     }
 
     /// SAFE-1.3: until the chip's program or erase ends (busy-polled, as stock does), or [`WAIT_READ_US`].
-    fn wait_idle(spi: &mut Flash) -> ferrite_store::Result {
+    fn wait_idle(spi: &mut Flash) -> apex_store::Result {
         let mut t = 0;
         while Self::status(spi, READ_STATUS1) & 1 != 0 {
             if t >= WAIT_READ_US {
@@ -110,18 +110,18 @@ impl Chip {
             BusyDelay.delay_us(20);
             t += 20;
         }
-        ferrite_core::flashstats::add(&ferrite_core::flashstats::WAIT_US, t);
+        apex_core::flashstats::add(&apex_core::flashstats::WAIT_US, t);
         Ok(())
     }
 
-    fn start(&mut self, op: u8, addr: u32, data: &[u8]) -> ferrite_store::Result {
+    fn start(&mut self, op: u8, addr: u32, data: &[u8]) -> apex_store::Result {
         // The bring-up build never programs or erases, whatever asks (the store isn't even mounted there).
         if cfg!(feature = "bringup") {
             return Err(NorError);
         }
         let spi = self.spi.as_mut().ok_or(NorError)?;
         {
-            use ferrite_core::flashstats::*;
+            use apex_core::flashstats::*;
             add(if op == SECTOR_ERASE { &ERASES } else { &PROGRAMS }, 1);
         }
         Self::command(spi, WRITE_ENABLE);
@@ -135,7 +135,7 @@ impl Chip {
 }
 
 impl Nor for Chip {
-    fn read(&mut self, addr: u32, buf: &mut [u8]) -> ferrite_store::Result {
+    fn read(&mut self, addr: u32, buf: &mut [u8]) -> apex_store::Result {
         if addr.checked_add(buf.len() as u32).is_none_or(|e| e > self.size) {
             return Err(NorError);
         }
@@ -169,7 +169,7 @@ impl Nor for Chip {
         spi.read(buf);
         spi.select(false);
         {
-            use ferrite_core::flashstats::*;
+            use apex_core::flashstats::*;
             add(&READS, 1);
             add(&READ_BYTES, buf.len() as u32);
             if sus.is_some() {
@@ -183,22 +183,22 @@ impl Nor for Chip {
         Ok(())
     }
 
-    fn start_program(&mut self, addr: u32, data: &[u8]) -> ferrite_store::Result {
-        // SAFE-1, SAFE-2: the guard (`ferrite_radio::flash`, host-tested).
-        if !ferrite_radio::flash::program_ok(WRITE_OK, addr, data.len() as u32) {
+    fn start_program(&mut self, addr: u32, data: &[u8]) -> apex_store::Result {
+        // SAFE-1, SAFE-2: the guard (`apex_radio::flash`, host-tested).
+        if !apex_radio::flash::program_ok(WRITE_OK, addr, data.len() as u32) {
             return Err(NorError);
         }
         self.start(PAGE_PROGRAM, addr, data)
     }
 
-    fn start_erase(&mut self, addr: u32) -> ferrite_store::Result {
-        if !ferrite_radio::flash::erase_ok(WRITE_OK, addr) {
+    fn start_erase(&mut self, addr: u32) -> apex_store::Result {
+        if !apex_radio::flash::erase_ok(WRITE_OK, addr) {
             return Err(NorError);
         }
         self.start(SECTOR_ERASE, addr, &[])
     }
 
-    fn busy(&mut self) -> ferrite_store::Result<bool> {
+    fn busy(&mut self) -> apex_store::Result<bool> {
         let spi = self.spi.as_mut().ok_or(NorError)?;
         let busy = Self::status(spi, READ_STATUS1) & 1 != 0;
         self.active &= busy;
@@ -210,7 +210,7 @@ impl Nor for Chip {
     }
 }
 
-/// The records the store doesn't hold itself come from `extra` (`ferrite_app::radio_data`): the APRS task's
+/// The records the store doesn't hold itself come from `extra` (`apex_app::radio_data`): the APRS task's
 /// heard list and messages, the callsign, and the GPS.
 pub type Store = FlashStore<Chip, RadioData>;
 
@@ -262,7 +262,7 @@ pub fn make() -> (Option<(u32, u32)>, &'static Store) {
     (id, store)
 }
 
-/// The SPI parts' reader (decision 335, `ferrite_core::part`): straight from the chip through the store, a program
+/// The SPI parts' reader (decision 335, `apex_core::part`): straight from the chip through the store, a program
 /// or erase suspended meanwhile; false before the store is made or while the chip is in use.
 pub fn part_read(addr: u32, buf: &mut [u8]) -> bool {
     STORE.try_get().is_some_and(|s| s.0.part_read(addr, buf))
@@ -276,12 +276,12 @@ pub fn wake(store: &Store) {
 }
 
 /// The radio-wide settings the UI borrows for good (`App::new`): the defaults, then what the store holds
-/// ([`ferrite_store::FlashStore::load_settings`]). Once only.
-pub fn settings() -> &'static mut ferrite_app::settings::Settings {
-    cortex_m::singleton!(: ferrite_app::settings::Settings = ferrite_app::settings::Settings::DEFAULT).unwrap()
+/// ([`apex_store::FlashStore::load_settings`]). Once only.
+pub fn settings() -> &'static mut apex_app::settings::Settings {
+    cortex_m::singleton!(: apex_app::settings::Settings = apex_app::settings::Settings::DEFAULT).unwrap()
 }
 
 /// The last alert, for the alert screen (WX-5): the App's too, kept outside it. Once only.
-pub fn last_alert() -> &'static mut ferrite_app::screens::alert::AlertInfo {
-    cortex_m::singleton!(: ferrite_app::screens::alert::AlertInfo = ferrite_app::screens::alert::AlertInfo::NONE).unwrap()
+pub fn last_alert() -> &'static mut apex_app::screens::alert::AlertInfo {
+    cortex_m::singleton!(: apex_app::screens::alert::AlertInfo = apex_app::screens::alert::AlertInfo::NONE).unwrap()
 }

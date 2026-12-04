@@ -1,10 +1,10 @@
 //! udsc on calls built by an independent encoder (dsc_generator; the test data's `dsc/`, made by the
-//! testdata repo's `tools/make-dsc.sh`, found by `ferrite_fuzzkit::testdata_dir`'s rule, skipped when missing): exact symbols and
+//! testdata repo's `tools/make-dsc.sh`, found by `apex_fuzzkit::testdata_dir`'s rule, skipped when missing): exact symbols and
 //! fields, then in noise and with radio-like audio.
 //!
 //! `cargo test --release -p udsc --test report -- --ignored --nocapture`
 
-use ferrite_fuzzkit::{testdata_dir, testdata_file};
+use apex_fuzzkit::{testdata_dir, testdata_file};
 use serde_json::Value;
 use std::path::PathBuf;
 use udsc::message::{Address, Message};

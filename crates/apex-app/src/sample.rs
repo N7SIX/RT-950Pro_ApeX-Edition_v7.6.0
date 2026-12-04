@@ -12,8 +12,8 @@ use core::cell::Cell;
 
 mod aprs;
 pub use aprs::AprsNews;
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_ui::text::Buf;
+use apex_core::freq::{mhz, Freq10};
+use apex_ui::text::Buf;
 
 const fn cfg(tone: u16, offset: i32) -> SlotCfg {
     let mut c = DEFAULT_CFG;
@@ -185,7 +185,7 @@ pub fn settings() -> Settings {
     let mut s = Settings::DEFAULT;
     s.gps = crate::settings::GPS_ON;
     s.set_callsign(b"VA7FER");
-    s.set_region(Some(ferrite_core::txplan::Region::Canada));
+    s.set_region(Some(apex_core::txplan::Region::Canada));
     s.setup_done = true;
     for (r, &(f, m)) in s.hf.recent.iter_mut().zip(&HF) {
         *r = f | (m as u32) << 28;

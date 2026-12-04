@@ -1,11 +1,11 @@
 //! ACARS-11 on recordings (ferrite#192): the decoders' audio from the radio (`audio --raw`, 12 or 16 kHz) brought to
-//! the DSP task's 24 kHz and through [`ferrite_core::acarsrx::Demod`]; every frame must parse, and the files' names
+//! the DSP task's 24 kHz and through [`apex_core::acarsrx::Demod`]; every frame must parse, and the files' names
 //! say how many good frames each must give at least (`...-N.wav`). The test data's `acars/` (PROVENANCE.md); a
 //! missing folder skips.
 
-use ferrite_core::acars::parse;
-use ferrite_core::acarsrx::Demod;
-use ferrite_fuzzkit::{read_wav, testdata_private_file};
+use apex_core::acars::parse;
+use apex_core::acarsrx::Demod;
+use apex_fuzzkit::{read_wav, testdata_private_file};
 
 /// Linear interpolation to `to` Hz.
 fn resample(x: &[i16], from: u32, to: u32) -> Vec<i16> {

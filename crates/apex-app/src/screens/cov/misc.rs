@@ -119,7 +119,7 @@ fn advanced_recent_and_states() {
     t.tap(Key::Exit);
     t.app.scan_mask = 1;
     t.app.log_unread = 2;
-    t.dev.gps = ferrite_core::msg::GpsState::Searching;
+    t.dev.gps = apex_core::msg::GpsState::Searching;
     t.draw();
     t.shows("Scanning"); // decision 372: the watch beside it no longer fit
     t.shows("2 new");

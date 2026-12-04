@@ -9,7 +9,7 @@ use super::*;
 
 /// Satellite mode's own index in [`Radio::tuned`] (after the scope's).
 pub(super) const SAT_TUNED: u8 = 6;
-/// The UI's transmit slot for the uplink (`ferrite_app::sat::SAT_SLOT`).
+/// The UI's transmit slot for the uplink (`apex_app::sat::SAT_SLOT`).
 #[cfg(feature = "tx")]
 pub(super) const SAT_SLOT: u8 = 4;
 
@@ -68,7 +68,7 @@ impl Radio {
 
     /// The downlink's chip on it, the other chip asleep unless keyed; the receive path to it.
     async fn sat_tune(&mut self) {
-        let Some(r) = self.sat.filter(|r| r.down != ferrite_core::msg::SAT_IDLE) else {
+        let Some(r) = self.sat.filter(|r| r.down != apex_core::msg::SAT_IDLE) else {
             // the pass list: both chips taken, asleep
             for n in 0..2u8 {
                 if self.tx_chip() != Some(n) {
@@ -106,7 +106,7 @@ impl Radio {
             self.sat_tune().await; // back after an unkey (the unkey cleared `tuned`)
         }
         let n = Sel::rx(r.down).chip();
-        if r.down == ferrite_core::msg::SAT_IDLE || !self.has(n) || self.tx_chip() == Some(n) || self.tuned[n as usize] != Some((SAT_TUNED, r.down)) {
+        if r.down == apex_core::msg::SAT_IDLE || !self.has(n) || self.tx_chip() == Some(n) || self.tuned[n as usize] != Some((SAT_TUNED, r.down)) {
             // SAT-1 (decision 503): nothing heard with no downlink (the pass list after a pass page: the amp the
             // pass left on stayed on, as `sat_rx` turns it off only at the mode's start)
             if !keyed && SPEAKER_ON.load(core::sync::atomic::Ordering::Relaxed) {

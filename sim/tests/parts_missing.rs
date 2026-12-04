@@ -6,19 +6,19 @@
 mod common;
 
 use common::Radio;
-use ferrite_ui::fb::FrameBuffer;
+use apex_ui::fb::FrameBuffer;
 
 /// UPD-21, UPD-22, UPD-23: no parts, every fallback.
 #[test]
 fn no_parts_every_fallback() {
-    assert_eq!(ferrite_sim::parts::none(), 0);
-    assert!(!ferrite_ui::logo::present() && !ferrite_app::text::present());
+    assert_eq!(apex_sim::parts::none(), 0);
+    assert!(!apex_ui::logo::present() && !apex_app::text::present());
     // Without its part predictive text offers no words; the short forms and quick messages stay (decision 345).
-    assert!(!ferrite_app::words::present() && ferrite_app::words::count(b"43") == 0);
-    assert!(!ferrite_app::words::quick(0).is_empty() && ferrite_app::words::short(b"thanks").is_some());
+    assert!(!apex_app::words::present() && apex_app::words::count(b"43") == 0);
+    assert!(!apex_app::words::quick(0).is_empty() && apex_app::words::short(b"thanks").is_some());
     let mut r = Radio::new();
     r.menu("0 1").expect_text("Watch").expect_no_text("Which slots are heard besides the active one.");
-    r.menu("0 9").type_("8").press(ferrite_core::keys::Key::Left).expect_text("0 of 4").expect_text("Text pack missing");
+    r.menu("0 9").type_("8").press(apex_core::keys::Key::Left).expect_text("0 of 4").expect_text("Text pack missing");
     r.menu("0 9").type_("8").expect_text("PolyForm Noncommercial"); // About's licence: the MCU's flash (SELF-10)
     // The terminal: the plain command line, `help` saying the pack is missing, a refusal's fallback.
     r.sim.term_feed(b"\r");
@@ -38,10 +38,10 @@ fn no_parts_every_fallback() {
     let s = String::from_utf8_lossy(&r.sim.term_take()).to_string();
     assert!(s.contains("0 7 1 1 Theme"), "commands still answer: {s:?}");
     // The boot screen: the wordmark, no logo (the logo's square is the background).
-    let checks = [ferrite_ui::boot::Check { label: "MCU", value: "", state: ferrite_ui::boot::State::Ok }];
-    let info = ferrite_ui::boot::BootInfo { version: "v0", callsign: None, line: None, owner: None, checks: &checks, note: None };
+    let checks = [apex_ui::boot::Check { label: "MCU", value: "", state: apex_ui::boot::State::Ok }];
+    let info = apex_ui::boot::BootInfo { version: "v0", callsign: None, line: None, owner: None, checks: &checks, note: None };
     let mut fb = FrameBuffer::new();
-    ferrite_ui::boot::draw(&mut fb, &info);
+    apex_ui::boot::draw(&mut fb, &info);
     let bg = fb.at(2, 40);
     assert!((64..176).all(|x| (28..140).all(|y| fb.at(x, y) == bg)), "no logo");
     assert!((60..180).any(|x| (150..190).any(|y| fb.at(x, y) != bg)), "the wordmark");

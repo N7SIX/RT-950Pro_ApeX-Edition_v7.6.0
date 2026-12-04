@@ -4,7 +4,7 @@ use super::*;
 
 impl Radio {
     /// DEC-6: the detector on every chip that receives for a slot, while 0 4 3 is on, and its digits into the slot's
-    /// string ([`ferrite_core::dtmfrx::Track`]), published for the card. Set up on the chips the owner table gives it
+    /// string ([`apex_core::dtmfrx::Track`]), published for the card. Set up on the chips the owner table gives it
     /// (TX-49.2, decision 492): again whenever the chip retunes or wakes, and after a transmission or the bench's
     /// test had the chip. Never on the chip SAME listens with: that chip's interrupt flags are SAME's to read
     /// (DEC-19); on the others they are read here alone. A digit counts only with that chip's squelch open this tick
@@ -14,7 +14,7 @@ impl Radio {
         if !self.live.tx.keyed {
             let home = [0u8, 1].map(|n| self.has(n) && self.tuned[n as usize].is_some_and(|(s, _)| (s as usize) < SLOTS));
             // the bench's FSK test (TERM-43) takes its chip on the table: DTMF detection waits there meanwhile
-            let want = ferrite_core::chipown::dtmf_want(self.dtmf_on, self.aprs_slots != 0, home, self.same.chip);
+            let want = apex_core::chipown::dtmf_want(self.dtmf_on, self.aprs_slots != 0, home, self.same.chip);
             let acts = self.own_step(Use::Dtmf, want);
             for n in 0..2u8 {
                 match acts[n as usize] {

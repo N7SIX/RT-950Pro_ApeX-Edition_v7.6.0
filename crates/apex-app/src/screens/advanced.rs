@@ -10,16 +10,16 @@ use super::{Cx, Hints, View};
 use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::GpsState;
-use ferrite_core::VERSION;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets::{self as w, Row};
+use apex_core::keys::Key;
+use apex_core::msg::GpsState;
+use apex_core::VERSION;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets::{self as w, Row};
 use ufmt::uwrite;
-use ferrite_core::msg::Device;
+use apex_core::msg::Device;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Advanced {

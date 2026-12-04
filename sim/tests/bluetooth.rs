@@ -1,8 +1,8 @@
 //! The link protocol and the terminal over the simulator's Bluetooth (roadmap 3d): what a phone app on the
 //! BT513's serial characteristic sees, beside the cable.
 
-use ferrite_core::link::{self as wire, msg, MAX_WIRE, PROTOCOL};
-use ferrite_sim::simcore::SimCore;
+use apex_core::link::{self as wire, msg, MAX_WIRE, PROTOCOL};
+use apex_sim::simcore::SimCore;
 
 fn run(sim: &mut SimCore, t: &mut u32, ms: u32) {
     let end = *t + ms;
@@ -66,7 +66,7 @@ fn terminal_over_bluetooth() {
     sim.bt_feed(b"\r");
     run(&mut sim, &mut t, 200);
     let page = sim.bt_take();
-    assert!(page.windows(7).any(|w| w == b"Ferrite"), "the splash on Bluetooth");
+    assert!(page.windows(4).any(|w| w == b"ApeX"), "the splash on Bluetooth");
     assert!(sim.term_take().is_empty());
     sim.term_feed(b"\r");
     run(&mut sim, &mut t, 200);

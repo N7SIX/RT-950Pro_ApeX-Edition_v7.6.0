@@ -13,11 +13,11 @@ use super::Cx;
 use crate::chan::ChannelStore;
 use crate::slot::{card_tone, mode_chip, shift_text};
 use crate::App;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::{rgb565, text4_width, Align, Gfx};
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_ui::assets::*;
+use apex_ui::gfx::{rgb565, text4_width, Align, Gfx};
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 
 /// The mode's own colours, the same in every theme (PWR-24.7).
 pub const LP_AMBER: u16 = rgb565(0xFF, 0xB0, 0x00);
@@ -73,7 +73,7 @@ pub(crate) fn render(app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelSt
         w::field(lcd, 8, 90, 0, TOP_H, 18, b"LOW POWER", const { &w::st(&UI_12B, LP_BLACK, LP_AMBER, Align::Left) });
         if let Some(m) = clock {
             let mut t = Buf::<8>::new();
-            let _ = ufmt::uwrite!(t, "{}:{}", ferrite_ui::text::Zero((m / 60) as u32, 2), ferrite_ui::text::Zero((m % 60) as u32, 2));
+            let _ = ufmt::uwrite!(t, "{}:{}", apex_ui::text::Zero((m / 60) as u32, 2), apex_ui::text::Zero((m % 60) as u32, 2));
             w::field(lcd, 98, 44, 0, TOP_H, 18, t.as_bytes(), const { &w::st(&UI_12B, LP_BLACK, LP_AMBER, Align::Center) });
         }
         let mut p = Buf::<6>::new();
@@ -248,7 +248,7 @@ pub(crate) fn render(app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelSt
 /// RX or TX in black on a filled block of its colour, on the head line's baseline: an outline all but vanished
 /// at the mode's dim backlight.
 fn filled_tag(lcd: &mut impl Panel, x_right: i32, baseline: i32, s: &[u8], c: u16) {
-    let wd = ferrite_ui::gfx::text4_width(s, &UI_15B) + 12;
+    let wd = apex_ui::gfx::text4_width(s, &UI_15B) + 12;
     let y = baseline - 16;
     w::field(lcd, x_right - wd, wd, y, y + 20, baseline, s, &w::st(&UI_15B, LP_BLACK, c, Align::Center));
 }

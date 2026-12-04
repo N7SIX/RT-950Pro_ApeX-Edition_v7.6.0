@@ -2,14 +2,14 @@
 //! does, through every kind of channel write; each zone's count reaches its record once writes are quiet and is put
 //! right at mount; a zone takes 256 channels and refuses the 257th (CHAN-35); and what building a list costs.
 
-use ferrite_app::chan::{channel, ChanWrite, Channel, ChannelStore, ZoneId, MAX_CHANNELS, NO_ZONE, ZONE_CAP};
-use ferrite_app::data::{Data, NoData, Op, ZoneCfg};
-use ferrite_app::screens::alert::AlertInfo;
-use ferrite_app::settings::Settings;
-use ferrite_app::slot::DEFAULT_CFG;
-use ferrite_app::App;
-use ferrite_store::sim::SimFlash;
-use ferrite_store::FlashStore;
+use apex_app::chan::{channel, ChanWrite, Channel, ChannelStore, ZoneId, MAX_CHANNELS, NO_ZONE, ZONE_CAP};
+use apex_app::data::{Data, NoData, Op, ZoneCfg};
+use apex_app::screens::alert::AlertInfo;
+use apex_app::settings::Settings;
+use apex_app::slot::DEFAULT_CFG;
+use apex_app::App;
+use apex_store::sim::SimFlash;
+use apex_store::FlashStore;
 
 type Store = FlashStore<SimFlash, NoData>;
 
@@ -155,10 +155,10 @@ fn a_wrong_count_is_put_right_at_mount() {
     assert!(!s.counts_pending());
     // zone 1's count changed behind the store's back (7 instead of 10), its CRC kept good
     let mut f = s.into_parts().0;
-    let at = ferrite_store::records::zone_addr(1) as usize;
+    let at = apex_store::records::zone_addr(1) as usize;
     let mut rec = [0u8; 32];
     rec.copy_from_slice(&f.mem[at..at + 32]);
-    ferrite_store::records::set_zone_count(&mut rec, 7);
+    apex_store::records::set_zone_count(&mut rec, 7);
     f.mem[at..at + 32].copy_from_slice(&rec);
     let s = Store::mount(f, NoData);
     assert!(s.counts_pending(), "marked at mount");
@@ -236,7 +236,7 @@ fn an_empty_middle_zone_record_needs_no_count() {
     assert!(!s.counts_pending());
     // zone 1's record erased behind the store's back (the zone count stays 3)
     let mut f = s.into_parts().0;
-    let at = ferrite_store::records::zone_addr(1) as usize;
+    let at = apex_store::records::zone_addr(1) as usize;
     f.mem[at..at + 32].fill(0xFF);
     let s = Store::mount(f, NoData);
     assert!(!s.counts_pending(), "no count marked for the empty record");
@@ -265,7 +265,7 @@ fn queued_writes_count_against_a_zone() {
     assert!(s.apply(ChanWrite::Put { ch: ch(301, 0), from: None }));
     assert!(s.apply(ChanWrite::Put { ch: ch(302, 0), from: None }));
     while let Some(j) = s.next_job() {
-        ferrite_store::block(s.run(j));
+        apex_store::block(s.run(j));
     }
     s.set_deferred(false);
     assert_eq!(truth(&s, 0).len(), ZONE_CAP as usize, "256, never more");
@@ -279,7 +279,7 @@ fn no_zone_has_no_cap() {
     s.set_deferred(true);
     for n in 0..300 {
         assert!(s.zone_room(NO_ZONE, n));
-        assert!(s.apply(ChanWrite::Put { ch: ch(n, NO_ZONE), from: None }) || s.next_job().is_some_and(|j| ferrite_store::block(s.run(j))));
+        assert!(s.apply(ChanWrite::Put { ch: ch(n, NO_ZONE), from: None }) || s.next_job().is_some_and(|j| apex_store::block(s.run(j))));
     }
     assert!(s.zone_room(NO_ZONE, 3000));
 }

@@ -39,11 +39,11 @@ fn every_key_named() {
         t.tap(Key::Digit(d));
     }
     // PTT A: its code first (the firmware's raw_key), then the PTT event
-    t.app.raw_key(ferrite_core::keys::CODE_PTT_A, true);
+    t.app.raw_key(apex_core::keys::CODE_PTT_A, true);
     t.ptt(true);
     t.shows("PTT");
     t.shows("Pressed");
-    t.app.raw_key(ferrite_core::keys::CODE_PTT_A, false);
+    t.app.raw_key(apex_core::keys::CODE_PTT_A, false);
     t.ptt(false);
     t.shows("PTT");
     t.knob(1);

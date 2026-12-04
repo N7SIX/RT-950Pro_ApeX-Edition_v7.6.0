@@ -7,12 +7,12 @@ use crate::data::Data;
 use std::borrow::ToOwned;
 use crate::sample::Sample;
 use crate::App;
-use ferrite_core::msg::LiveAll;
+use apex_core::msg::LiveAll;
 use crate::screens::nav::{Dest, ALL, MENU0};
 use crate::term::cmd::Line;
 use crate::uistate::{self, id, key_code, key_line, key_name, line, line_all, status_line};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{Device, GpsState};
+use apex_core::keys::Key;
+use apex_core::msg::{Device, GpsState};
 use std::string::String;
 use std::vec::Vec;
 
@@ -324,9 +324,9 @@ fn coming_emergency_and_editors() {
 /// More; HF mode's options as rows with Full menu; HF reads back the SSB patch's load while it loads.
 #[test]
 fn fm_and_hf_menus() {
-    use ferrite_core::msg::ModeLive;
+    use apex_core::msg::ModeLive;
     let mut t = T::new();
-    crate::screens::entry::tune_vfo(&mut t.app, 0, ferrite_core::freq::mhz(100) + 50_000);
+    crate::screens::entry::tune_vfo(&mut t.app, 0, apex_core::freq::mhz(100) + 50_000);
     t.wait(300);
     t.tap(Key::Menu);
     let v = ui(&t);
@@ -350,11 +350,11 @@ fn fm_and_hf_menus() {
 /// SCOPE (LINK-19): the scope line counts the bars swept, the blank ones and the sweeps from the Radio task.
 #[test]
 fn scope_line_counts_the_sweep() {
-    use ferrite_core::msg::ModeLive;
+    use apex_core::msg::ModeLive;
     let mut t = T::new();
     t.open(Dest::BandScope);
     t.wait(300);
-    let mut bars = [0u8; ferrite_core::msg::SCOPE_BARS];
+    let mut bars = [0u8; apex_core::msg::SCOPE_BARS];
     bars[1] = 30;
     bars[2] = 12;
     t.live.mode = ModeLive::Scope { centre: t.app.radio.centre, bars, n: 4, sweeps: 2, listen: 0, open: false };
@@ -395,13 +395,13 @@ fn keyed_hf_and_strip() {
 #[test]
 fn state_names_the_theme() {
     let t = T::new();
-    let was = ferrite_ui::theme::get();
-    for theme in [ferrite_ui::theme::DARK, ferrite_ui::theme::DAYLIGHT, ferrite_ui::theme::NIGHT_RED, ferrite_ui::theme::CYBERPUNK, ferrite_ui::theme::COLOR] {
-        ferrite_ui::theme::set(theme);
+    let was = apex_ui::theme::get();
+    for theme in [apex_ui::theme::DARK, apex_ui::theme::DAYLIGHT, apex_ui::theme::NIGHT_RED, apex_ui::theme::CYBERPUNK, apex_ui::theme::COLOR] {
+        apex_ui::theme::set(theme);
         let s = find(&ui(&t), "state").to_owned();
         assert!(s.ends_with(&std::format!(" theme={theme}")), "{s}");
     }
-    ferrite_ui::theme::set(was);
+    apex_ui::theme::set(was);
 }
 
 /// GPS (LINK-19): the position page with a fix reads back the position, its tiles and the nearest waypoint.
@@ -430,19 +430,19 @@ fn gps_position_with_a_fix() {
 fn compose_book_and_service() {
     use crate::data::{Draft, Op};
     let s = Sample::new();
-    s.call.set(Some(ferrite_ui::text::Buf::from(&b"VA7FER"[..])));
+    s.call.set(Some(apex_ui::text::Buf::from(&b"VA7FER"[..])));
     let mut app = App::new(crate::tests::set(), crate::tests::alert());
     app.open(Dest::Compose);
     let dev = Device::default();
     let live = LiveAll::default();
     app.tick(1000, &live, &s);
-    app.render(&mut ferrite_ui::fb::FrameBuffer::new(), &live, &dev, &s); // the first draw settles the field
+    app.render(&mut apex_ui::fb::FrameBuffer::new(), &live, &dev, &s); // the first draw settles the field
     let v = ui_store(&app, &s, &dev, &live);
     assert!(find(&v, "compose").starts_with("compose to=\""), "{v:#?}");
     let b = find(&v, "book");
     assert!(b.contains(" group=\"") && b.contains(" rows="), "{b}");
     let svc = crate::screens::contacts::SERVICES[0].0;
-    assert!(s.request(Op::Draft(Draft { to: ferrite_ui::text::Buf::from(svc.as_bytes()), text: ferrite_ui::text::Buf::new() })));
+    assert!(s.request(Op::Draft(Draft { to: apex_ui::text::Buf::from(svc.as_bytes()), text: apex_ui::text::Buf::new() })));
     let v = ui_store(&app, &s, &dev, &live);
     assert!(!v.iter().any(|l| l.starts_with("book")), "a recipient: no book");
     assert!(find(&v, "service").starts_with("service format=\""), "{v:#?}");
@@ -466,11 +466,11 @@ fn card_hits_and_dbm() {
 /// settings are FM's own rows (not described).
 #[test]
 fn broadcast_card_and_report() {
-    use ferrite_core::msg::ModeLive;
+    use apex_core::msg::ModeLive;
     let mut t = T::new();
     t.app.radio.tx_built = true;
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
-    t.app.set_vfo(1, ferrite_core::freq::mhz(100) + 50_000);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), false);
+    t.app.set_vfo(1, apex_core::freq::mhz(100) + 50_000);
     t.wait(100);
     let mut rt = [0u8; 64];
     rt[..9].copy_from_slice(b"Some text");

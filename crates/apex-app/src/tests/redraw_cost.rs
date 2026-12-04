@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::screens::nav::{Dest, ALL, MENU0};
-use ferrite_ui::canvas::{draw_runs, set_single_pass};
-use ferrite_ui::widgets as w;
+use apex_ui::canvas::{draw_runs, set_single_pass};
+use apex_ui::widgets as w;
 
 /// The panel as the radio's bus sees it: pixels, address windows (CASET, RASET, RAMWR: 11 bytes), calls of any
 /// kind, and the picture with each pixel's writes. A window with no pixels after it (the simulator's text-hint

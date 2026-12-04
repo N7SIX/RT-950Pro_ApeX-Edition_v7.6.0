@@ -140,13 +140,13 @@ fn star_enters_a_frequency() {
 /// splits into fits the hint bar.
 #[test]
 fn entry_reasons_fit_one_line() {
-    use ferrite_ui::assets::UI_12;
-    use ferrite_ui::gfx::text4_width;
+    use apex_ui::assets::UI_12;
+    use apex_ui::gfx::text4_width;
     for f in [mhz(7), mhz(700), mhz(2000)] {
         let why = crate::screens::entry::refuse(f).expect("refused");
         assert!(text4_width(why.as_bytes(), &UI_12) <= 224, "{why}: wraps on the entry screen");
         let (head, body) = why.split_once(": ").unwrap();
-        assert!(ferrite_ui::widgets::toast_fits(head.as_bytes(), body.as_bytes(), false), "{why}: toast cut");
+        assert!(apex_ui::widgets::toast_fits(head.as_bytes(), body.as_bytes(), false), "{why}: toast cut");
     }
 }
 
@@ -246,7 +246,7 @@ fn channel_editor() {
 fn channel_editor_shared_rules() {
     use crate::chan::{Channel, FLAG_RX_ONLY};
     use crate::screens::entry::{Entry, EntryFor};
-    use ferrite_core::freq::mhz;
+    use apex_core::freq::mhz;
     let mut t = T::new();
     t.tap(Key::VfoMem);
     t.hold(Key::Slot);
@@ -589,7 +589,7 @@ fn pin_at_unlock() {
 fn shortcut_map() {
     let mut t = T::new();
     t.app.radio.tx_built = true; // hold 2 sets power where the slot can transmit (HOME-4.2)
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), false);
     let s = store();
     t.app.key_down(Key::Digit(2), t.t, &s);
     t.wait(800);
@@ -660,7 +660,7 @@ fn shortcut_release_does_not_leak() {
 /// Every string the group's screens draw is in the fonts (as `fonts_have_every_character_the_ui_draws`).
 #[test]
 fn group_a_strings_are_in_the_fonts() {
-    use ferrite_ui::assets::{UI_12, UI_12B};
+    use apex_ui::assets::{UI_12, UI_12B};
     let sources = [
         include_str!("../screens/forms.rs"),
         include_str!("../screens/entry.rs"),
@@ -741,7 +741,7 @@ fn whole_frequency_goes_in_without_ok() {
 #[test]
 fn region_steps_on_2m() {
     use crate::slot::{band_step, BAND_125M, BAND_VHF, STEP_12K5, STEP_5K};
-    use ferrite_core::txplan::Region;
+    use apex_core::txplan::Region;
     assert_eq!(band_step(BAND_VHF, Some(Region::Us)), STEP_5K);
     assert_eq!(band_step(BAND_125M, Some(Region::Canada)), STEP_5K);
     assert_eq!(band_step(BAND_VHF, Some(Region::Uk)), STEP_12K5);
@@ -791,7 +791,7 @@ fn unreceivable_frequency_is_refused() {
     assert!(matches!(t.app.screen(), Screen::Entry(_)), "the entry stays: {:?}", t.app.screen());
     assert_eq!(t.app.slots[0].vfo, before, "nothing tuned");
     assert!(t.app.toast.is_some_and(|x| x.head.as_bytes() == b"Can't tune" && x.body.as_bytes() == b"18-630, 756-1300 MHz"));
-    assert!(ferrite_core::freq::receivable(ferrite_core::freq::mhz(446)) && !ferrite_core::freq::receivable(ferrite_core::freq::mhz(700)));
+    assert!(apex_core::freq::receivable(apex_core::freq::mhz(446)) && !apex_core::freq::receivable(apex_core::freq::mhz(700)));
 }
 
 /// VFO-23, KEY-23: hold 9 on a channel asks "Copy to VFO?"; BACK cancels, OK copies it to the slot's VFO
@@ -929,7 +929,7 @@ fn home_redraws_dont_overdraw() {
 /// frequency the user tuned is never moved.
 #[test]
 fn region_start_off_us_frequencies() {
-    use ferrite_core::txplan::{check, Region};
+    use apex_core::txplan::{check, Region};
     for (r, a, b) in [
         (Region::Us, 14_652_000, 44_347_500),
         (Region::Canada, 14_652_000, 44_347_500),

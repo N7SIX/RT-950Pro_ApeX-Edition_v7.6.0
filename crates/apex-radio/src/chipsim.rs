@@ -2,13 +2,13 @@
 //! step as `firmware/src/tasks/radio/` does it (the receive path's tunes and sleeps, SAME, the pager, DTMF
 //! detection, the key-ups of PTT, a beacon, a crossband pass and a satellite uplink, the keyed tones, the unkeys,
 //! local beeps, Battery Save, the exclusive modes, the bench's FSK test), with the same owner table
-//! ([`ferrite_core::chipown`]) and the real chip recipes ([`crate::chip`]) writing into the register model
-//! ([`ferrite_core::chipown::Regs`]). After every event [`Sim::check`] says whether the invariants hold.
+//! ([`apex_core::chipown`]) and the real chip recipes ([`crate::chip`]) writing into the register model
+//! ([`apex_core::chipown::Regs`]). After every event [`Sim::check`] says whether the invariants hold.
 //!
 //! Audio out too (decision 494; SND, SQL, WATCH-3, BCR-24): the home audio decision is the firmware's own
-//! ([`ferrite_core::audioout`]), the key-ups and unkeys run the real sequencer and path plans
-//! ([`ferrite_core::txseq`], [`ferrite_core::path`]) through [`crate::run`] on this model's pins, the broadcast's turn
-//! is [`ferrite_core::watch::BcastTurn`]. After every home tick the audio-out invariants hold: the slot heard has its
+//! ([`apex_core::audioout`]), the key-ups and unkeys run the real sequencer and path plans
+//! ([`apex_core::txseq`], [`apex_core::path`]) through [`crate::run`] on this model's pins, the broadcast's turn
+//! is [`apex_core::watch::BcastTurn`]. After every home tick the audio-out invariants hold: the slot heard has its
 //! chip receiving (REG_30 receive, the DAC on, REG_48 at stock's level), its REG_47 route open and the speaker amp on;
 //! nothing heard, every route muted but a decoder's and the amp on only for the broadcast.
 //!
@@ -24,10 +24,10 @@ use crate::chip::{self, RxSetup, TxExpect, TxSetup};
 use crate::run::{run, Hw, Pin};
 use bk4829::{Bk4829, Bus, Fsk};
 use core::cell::RefCell;
-use ferrite_core::audioout;
-use ferrite_core::chipown::{self, Act, Broken, Owners, Regs, Use, Writer};
-use ferrite_core::path::{Cause, Path, Rx, Sel, Steps};
-use ferrite_core::txseq::{self, Kind, Req, TxSeq};
+use apex_core::audioout;
+use apex_core::chipown::{self, Act, Broken, Owners, Regs, Use, Writer};
+use apex_core::path::{Cause, Path, Rx, Sel, Steps};
+use apex_core::txseq::{self, Kind, Req, TxSeq};
 use std::format;
 use std::string::String;
 use std::vec::Vec;
@@ -70,7 +70,7 @@ impl Bus for ModelBus {
 
 /// Stock's receive audio level, REG_48 (`bk4829::AF_GAIN_RX`, decision 102).
 pub const AF_GAIN_RX: u16 = bk4829::AF_GAIN_RX;
-/// The alert tone (`ferrite_app::ALERT_HZ`): it sounds over audio (SND-13).
+/// The alert tone (`apex_app::ALERT_HZ`): it sounds over audio (SND-13).
 pub const ALERT_HZ: u16 = 1050;
 /// A tick, ms.
 const TICK: u32 = 10;
@@ -222,7 +222,7 @@ pub struct Sim {
     pub amp: [bool; 2],
     pub path_muted: bool,
     pub bcast: bool,
-    bturn: ferrite_core::watch::BcastTurn,
+    bturn: apex_core::watch::BcastTurn,
     si_heard: bool,
     /// Per slot (home slots, then an exclusive mode's own at `AWAY`): squelch open, tone matched.
     open: [bool; 10],
@@ -298,7 +298,7 @@ impl Sim {
             amp: [false; 2],
             path_muted: false,
             bcast: false,
-            bturn: ferrite_core::watch::BcastTurn::new(),
+            bturn: apex_core::watch::BcastTurn::new(),
             si_heard: false,
             open: [false; 10],
             toned: [true; 10],
@@ -651,7 +651,7 @@ impl Sim {
             busy: false,
             hf_si: false,
             si_on: self.bcast,
-            region: ferrite_core::txplan::Region::Us,
+            region: apex_core::txplan::Region::Us,
             extend: false,
             cal_ok: true,
             cal_window: true,
@@ -712,7 +712,7 @@ impl Sim {
             }
             chip::own_off(&mut self.bk(n, Writer::Of(Use::Tx)), o);
         }
-        let setup = TxSetup { freq: req.tx, narrow: false, tone: 0x8000 | 0o23, tone_dev: 0x50, mic: 0x2C, pre: ferrite_core::vox::PRE_STOCK };
+        let setup = TxSetup { freq: req.tx, narrow: false, tone: 0x8000 | 0o23, tone_dev: 0x50, mic: 0x2C, pre: apex_core::vox::PRE_STOCK };
         chip::tx_setup(&mut self.bk(n, Writer::Of(Use::Tx)), &setup);
         let mut st = Steps::default();
         let k = if how == Key::Crossband { self.seq.key_xb(&req, &mut self.path, self.now, &mut st) } else { self.seq.key(&req, &mut self.path, self.now, &mut st) };

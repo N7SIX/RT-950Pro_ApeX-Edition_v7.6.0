@@ -1,5 +1,5 @@
 [package]
-name = "ferrite-store"
+name = "apex-store"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,13 +13,13 @@ default = ["std"]
 std = []
 
 [dependencies]
-ferrite-core.workspace = true
-ferrite-app.workspace = true
-ferrite-ui.workspace = true
+apex-core.workspace = true
+apex-app.workspace = true
+apex-ui.workspace = true
 
 [dev-dependencies]
-ferrite-fuzzkit.workspace = true
-ferrite-ui = { workspace = true, features = ["std"] }
+apex-fuzzkit.workspace = true
+apex-ui = { workspace = true, features = ["std"] }
 
 [lints]
 workspace = true

@@ -11,12 +11,12 @@ use super::{Cx, Hints, View};
 use crate::chan::{ChannelStore, ZoneId};
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// Whose text it is: where OK writes it. Every caller names its own target ([`super::nav::Dest::Text`]).
@@ -320,7 +320,7 @@ impl View for Text {
             let mut c = Buf::<16>::new();
             let _ = uwrite!(c, "{}/{}", t.len(), self.to.max());
             w::field(lcd, 8, 100, 78, 95, 91, c.as_bytes(), const { &w::st(&UI_12, SUB, BG, Align::Left) });
-            ferrite_ui::canvas::banded(lcd, 108, 78, 132, 17, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 108, 78, 132, 17, BG, |lcd| {
                 w::tag(lcd, 232, 78, MODES[self.mode as usize % 4].as_bytes(), BLUE, BG);
             });
         }
@@ -411,7 +411,7 @@ fn keep(to: TextFor, app: &mut App, store: &impl ChannelStore) {
         TextFor::Capcode => {
             // DEC-4: one capcode (21 bits, up to 2,097,151); empty keeps every capcode
             let v = t.as_bytes().iter().fold(0u32, |a, &c| a.saturating_mul(10).saturating_add((c - b'0') as u32));
-            if v > ferrite_core::decoders::CAPCODE_MAX {
+            if v > apex_core::decoders::CAPCODE_MAX {
                 return app.show_toast(b"Capcode", b"up to 2097151", false);
             }
             app.set.pocsag_cap = v;
@@ -470,7 +470,7 @@ mod tests {
     /// (a zone's name, the power-on message) keeps the full symbols page.
     #[test]
     fn chan_31_name_symbols() {
-        use ferrite_core::name::{name_char, NAME_SYMBOLS};
+        use apex_core::name::{name_char, NAME_SYMBOLS};
         for to in [TextFor::ChannelName, TextFor::Channel(3), TextFor::SaveName] {
             let t = Text { mode: 3, ..Text::new(to) };
             assert_eq!(t.keys(), 4);

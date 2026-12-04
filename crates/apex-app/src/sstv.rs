@@ -1,12 +1,12 @@
 //! SSTV (chapter 27a): what the App keeps while the SSTV screen is open, and what it does with the DSP task's
 //! news (passed in by the UI task: [`App::sstv_event`]). The pictures themselves live in the SPI flash
-//! (`ferrite_core::sstv`, SSTV-4); the App holds a few bytes.
+//! (`apex_core::sstv`, SSTV-4); the App holds a few bytes.
 
 use crate::chan::ChannelStore;
 use crate::data::DataWrite;
 use crate::App;
-use ferrite_core::msg::RadioCmd;
-use ferrite_core::sstv::{self, Event, Header, HEADER_LEN, ROW_LEN, SLOTS, WIDTH};
+use apex_core::msg::RadioCmd;
+use apex_core::sstv::{self, Event, Header, HEADER_LEN, ROW_LEN, SLOTS, WIDTH};
 
 /// The modes a picture is sent in (SSTV-5.1), their VIS codes in the Send page's order.
 pub const SEND_MODES: [u8; 4] = [8, 44, 60, 99];
@@ -130,15 +130,15 @@ pub fn sent_toast(vis: u8, whole: bool) -> (&'static [u8], &'static [u8]) {
 }
 
 /// SSTV-5.1 (HOME-9): the body of "Too long" (to send): the picture's seconds and the transmit timeout's.
-pub fn too_long_body(secs: u32, limit: u32) -> ferrite_ui::text::Buf<28> {
-    let mut b = ferrite_ui::text::Buf::<28>::new();
+pub fn too_long_body(secs: u32, limit: u32) -> apex_ui::text::Buf<28> {
+    let mut b = apex_ui::text::Buf::<28>::new();
     let _ = ufmt::uwrite!(b, "{} s, timeout {} s", secs, limit);
     b
 }
 
 /// The seconds a mode's transmission takes, its VIS included.
 pub fn mode_secs(vis: u8) -> u32 {
-    ferrite_core::usstv::Mode::by_vis(vis).map_or(0, |m| (m.image_us() + ferrite_core::usstv::mode::VIS_US).div_ceil(1_000_000))
+    apex_core::usstv::Mode::by_vis(vis).map_or(0, |m| (m.image_us() + apex_core::usstv::mode::VIS_US).div_ceil(1_000_000))
 }
 
 impl App {
@@ -246,8 +246,8 @@ impl App {
                 }
                 let freq = self.tuned_freq(self.active);
                 let h = Header::receiving(vis, self.sat_now().unwrap_or(0), freq, seq);
-                let mut bytes = [0xFFu8; ferrite_core::link::data::PROGRAM_MAX];
-                bytes.copy_from_slice(&h.encode()[..ferrite_core::link::data::PROGRAM_MAX]);
+                let mut bytes = [0xFFu8; apex_core::link::data::PROGRAM_MAX];
+                bytes.copy_from_slice(&h.encode()[..apex_core::link::data::PROGRAM_MAX]);
                 st.data().picture_write(DataWrite::Program { addr: sstv::slot_addr(slot), len: HEADER_LEN as u8, bytes });
                 self.sstv.rx = Some(Rx { vis, slot, lines: 0, at_ms: self.now });
                 self.sstv.ended = (0, 0);
@@ -300,7 +300,7 @@ impl App {
                 self.sstv.ended = (rx.slot, rx.lines);
                 // SSTV-4.4: the flags and lines programmed over the header written at the start
                 let l = rx.lines.to_le_bytes();
-                let mut bytes = [0xFFu8; ferrite_core::link::data::PROGRAM_MAX];
+                let mut bytes = [0xFFu8; apex_core::link::data::PROGRAM_MAX];
                 bytes[..5].copy_from_slice(&[if whole { 0xFE } else { 0xFF }, (WIDTH as u16).to_le_bytes()[0], (WIDTH as u16).to_le_bytes()[1], l[0], l[1]]);
                 st.data().picture_write(DataWrite::Program { addr: sstv::slot_addr(rx.slot) + 7, len: 5, bytes });
                 self.sstv.ver = self.sstv.ver.wrapping_add(1);
@@ -327,7 +327,7 @@ impl App {
         let mut call = [0u8; 10];
         let c = self.set.callsign.as_bytes();
         call[..c.len().min(10)].copy_from_slice(&c[..c.len().min(10)]);
-        self.sstv.send = Some(sstv::Send { vis, src, call, amp: ferrite_core::audio::AFSK_AMP });
+        self.sstv.send = Some(sstv::Send { vis, src, call, amp: apex_core::audio::AFSK_AMP });
         self.sstv.stop = false;
         self.sstv.frame = 0;
     }

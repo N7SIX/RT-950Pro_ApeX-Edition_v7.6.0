@@ -4,7 +4,7 @@
 //!
 //! - **Radio:** only the active slot (a broadcast slot gives way to A); watch off, scan stopped and refused, APRS
 //!   (mode, KISS, beacons) off, the decoders off, FM broadcast, HF mode and the crossband repeater (two VFOs)
-//!   closed and refused; the Radio task's Battery Save on [`ferrite_core::rxsleep::LOW_POWER`]. Tuning, editing,
+//!   closed and refused; the Radio task's Battery Save on [`apex_core::rxsleep::LOW_POWER`]. Tuning, editing,
 //!   the menus and the active slot's tools (scope, tone search, counter) stay as they are.
 //! - **Peripherals:** GPS and Bluetooth off (the cable link stays).
 //! - **Lights:** the backlight at most [`LPM_BACKLIGHT`], the keypad light off; live redraws once a second (the
@@ -16,8 +16,8 @@
 //! [`LPM_COMBO_MS`] (never in), by 0 7 7 2 Off, or, entered by Auto, by itself at [`AUTO_OFF_PCT`] (the charger); On by hand never leaves by itself.
 
 use crate::App;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{RadioCmd, SLOTS};
+use apex_core::keys::Key;
+use apex_core::msg::{RadioCmd, SLOTS};
 
 /// In the mode now.
 pub(crate) const LPM_ON: u8 = 1;
@@ -213,19 +213,19 @@ impl App {
         self.set.kiss_on() && !self.low_power()
     }
 
-    /// PWR-26.1: why the core should run at the build's speed now (`ferrite_core::clocktree::why` bits; the
+    /// PWR-26.1: why the core should run at the build's speed now (`apex_core::clocktree::why` bits; the
     /// firmware adds the link's and the audio's). `now` is the App's clock (ms).
-    pub fn clock_reasons(&self, live: &ferrite_core::msg::LiveAll, now: u32) -> u16 {
+    pub fn clock_reasons(&self, live: &apex_core::msg::LiveAll, now: u32) -> u16 {
         use crate::screens::Screen;
-        use ferrite_core::clocktree::{input_holds, why};
-        use ferrite_core::msg::ModeLive;
+        use apex_core::clocktree::{input_holds, why};
+        use apex_core::msg::ModeLive;
         let mut r = 0;
         // the screen's own state, not the backlight's duty: on a waking key the duty is still 0 (it ramps), and
         // the wake's full redraw ran at 24 MHz (885 ms on black, Nov 3, 2026)
         if input_holds(now.wrapping_sub(self.last_input), self.dark()) {
             r |= why::INPUT;
         }
-        // SAME only while a slot is on a weather channel (162.400-162.550 MHz, ferrite_radio::chip::WX): the
+        // SAME only while a slot is on a weather channel (162.400-162.550 MHz, apex_radio::chip::WX): the
         // Radio task arms the BK4829's FSK receiver only then. Two compares, not a range: a range literal here was
         // merged with the Radio task's WX into a slow-flash constant (slowcheck).
         let wx = live.slots.iter().any(|s| s.freq >= 16_240_000 && s.freq <= 16_255_000);

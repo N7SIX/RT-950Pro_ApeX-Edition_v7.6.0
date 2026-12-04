@@ -14,13 +14,13 @@ use crate::chan::ChannelStore;
 use crate::data::{Draft, Message, MsgState, Op};
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::LiveAll;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_core::msg::LiveAll;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -360,11 +360,11 @@ impl View for Msgs {
                 }
                 let mut b = Buf::<40>::new();
                 // The clock time is in the header: here how long ago, and for a sent message its state.
-                let y = app.kv(lcd, 0, 58, 0, &w::KV_DETAIL, b"Age", if m.ago_s == crate::data::AGO_UNKNOWN { &b"Before restart"[..] } else { ferrite_ui::v!(b, "{} ago", Txt(age.as_bytes())) }, TEXT, false);
+                let y = app.kv(lcd, 0, 58, 0, &w::KV_DETAIL, b"Age", if m.ago_s == crate::data::AGO_UNKNOWN { &b"Before restart"[..] } else { apex_ui::v!(b, "{} ago", Txt(age.as_bytes())) }, TEXT, false);
                 let (l, v): (&[u8], &[u8]) = if m.inbound { (b"", b"") } else { (b"State", st.as_bytes()) };
                 app.kv(lcd, 1, y, 0, &w::KV_DETAIL, l, v, c, false);
                 if app.dirty(R_NOTE, Mix::new().h(&m.text).get()) {
-                    ferrite_ui::canvas::banded(lcd, 0, 100, 240, 196, BG, |b| {
+                    apex_ui::canvas::banded(lcd, 0, 100, 240, 196, BG, |b| {
                         wrap(b, 8, 104, 224, 296, m.text.as_bytes(), TEXT);
                     });
                 }
@@ -467,10 +467,10 @@ fn notice_page(app: &mut App, lcd: &mut impl Panel, clock_min: Option<u16>, n: &
         row2(lcd, 22, &top, w::Cue::default());
     }
     let mut b = Buf::<40>::new();
-    let y = app.kv(lcd, 0, 58, 0, &w::KV_DETAIL, b"Age", ferrite_ui::v!(b, "{} ago", Txt(age.as_bytes())), TEXT, false);
+    let y = app.kv(lcd, 0, 58, 0, &w::KV_DETAIL, b"Age", apex_ui::v!(b, "{} ago", Txt(age.as_bytes())), TEXT, false);
     app.kv(lcd, 1, y, 0, &w::KV_DETAIL, b"", b"", TEXT, false);
     if app.dirty(R_NOTE, Mix::new().h(&n.text).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 100, 240, 196, BG, |b| {
+        apex_ui::canvas::banded(lcd, 0, 100, 240, 196, BG, |b| {
             wrap(b, 8, 104, 224, 296, n.text.as_bytes(), TEXT);
         });
     }
@@ -1150,7 +1150,7 @@ impl View for Compose {
         // the recipient, or which quick message this is
         if app.dirty(R_TOP, Mix::new().h(&d.to).h(&self.field).h(&(pending_tap && self.field == 0)).h(&self.edit).get()) {
             if self.quick_edit_on() {
-                ferrite_ui::canvas::banded(lcd, 0, 24, 240, 60, BG, |lcd| {
+                apex_ui::canvas::banded(lcd, 0, 24, 240, 60, BG, |lcd| {
                     let mut b = Buf::<40>::new();
                     if self.comment_on() {
                         b.push(b"Beacon comment"); // APRS-50
@@ -1191,7 +1191,7 @@ impl View for Compose {
             let boxed = app.dirty(R_LIST_BOX, if quick_list { Mix::new().h(&2u8).h(&self.field).get() } else { Mix::new().h(&9u8).h(&key).get() });
             let full_box = boxed || !quick_list;
             if app.dirty(R_ROW, key) || boxed {
-                ferrite_ui::canvas::banded(lcd, 0, y, 240, if full_box { h + 24 } else { 18 }, BG, |lcd| {
+                apex_ui::canvas::banded(lcd, 0, y, 240, if full_box { h + 24 } else { 18 }, BG, |lcd| {
                     let label = if quick_list {
                         "Quick messages".as_bytes()
                     } else if self.comment_on() {
@@ -1234,7 +1234,7 @@ impl View for Compose {
         let strip = (pred, self.field, keys, self.pick, self.pcase, self.case, callsign, quick_list, head, self.list & SVC, (marks, self.punct, full.is_empty()));
         if app.dirty(R_NOTE, Mix::new().any(&strip).get()) {
             let y = 236;
-            ferrite_ui::canvas::banded(lcd, 0, y, 240, 60, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, y, 240, 60, BG, |lcd| {
                 if pred && self.field == 1 && !keys.is_empty() {
                     candidate_strip(lcd, y + 2, keys.as_bytes(), head.as_bytes(), self);
                 } else if marks {
@@ -1323,7 +1323,7 @@ fn book_rows(app: &mut App, lcd: &mut impl Panel, d: &dyn crate::data::Data, b: 
     let sel = sel.min(n - 1);
     let (g, from, len) = b.group(sel);
     if app.dirty(R_ROW, Mix::new().h(&3u8).h(&sel).h(&from).h(&len).h(&g).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, y, 240, 18, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, y, 240, 18, BG, |lcd| {
             lcd.text4(8, y + 12, "Address book".as_bytes(), &UI_12, SUB, BG);
             let mut c = Buf::<20>::new();
             let _ = uwrite!(c, "{}/{} {}", sel - from + 1, len, super::contacts::GROUPS[g]);
@@ -1332,7 +1332,7 @@ fn book_rows(app: &mut App, lcd: &mut impl Panel, d: &dyn crate::data::Data, b: 
         });
     }
     if app.dirty(R_LIST_BOX, Mix::new().h(&3u8).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, y + 18, 240, h + 6, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, y + 18, 240, h + 6, BG, |lcd| {
             lcd.fill_r(8, y + 18, 224, h, 2, focus_fill());
             lcd.frame_r(8, y + 18, 224, h, 2, BLUE);
         });
@@ -1348,7 +1348,7 @@ fn book_rows(app: &mut App, lcd: &mut impl Panel, d: &dyn crate::data::Data, b: 
         }
         let ry = y + 22 + k as i32 * 19;
         let (fg, dim, rb) = if on { (BLUE_FG, BLUE_FG, BLUE) } else { (TEXT, SUB, focus_fill()) };
-        ferrite_ui::canvas::banded(lcd, 10, ry, 220, 19, focus_fill(), |lcd| {
+        apex_ui::canvas::banded(lcd, 10, ry, 220, 19, focus_fill(), |lcd| {
             let Some((g, call, sub)) = (i < n).then(|| b.row(d, i)).flatten() else { return };
             if on {
                 lcd.fill_r(10, ry, 220, 19, 1, BLUE);
@@ -1377,7 +1377,7 @@ fn quick_rows(app: &mut App, store: &impl ChannelStore, lcd: &mut impl Panel, y:
         }
         let ry = y + 2 + k as i32 * 19;
         let (fg, rb) = if on { (BLUE_FG, BLUE) } else { (TEXT, bg) };
-        ferrite_ui::canvas::banded(lcd, 10, ry, 220, 19, bg, |lcd| {
+        apex_ui::canvas::banded(lcd, 10, ry, 220, 19, bg, |lcd| {
             if on {
                 lcd.fill_r(10, ry, 220, 19, 1, BLUE);
             }
@@ -1437,7 +1437,7 @@ fn mark_strip(lcd: &mut impl Panel, y: i32, punct: u8) {
 /// the selected row's red bar was lost in it (a Discord report, ferrite#119): red text on black, the selection the
 /// one red bar.
 fn focus_fill() -> u16 {
-    if ferrite_ui::theme::get() == ferrite_ui::theme::NIGHT_RED { BG } else { FOCUS }
+    if apex_ui::theme::get() == apex_ui::theme::NIGHT_RED { BG } else { FOCUS }
 }
 
 fn pop<const N: usize>(b: &mut Buf<N>) {
@@ -1447,7 +1447,7 @@ fn pop<const N: usize>(b: &mut Buf<N>) {
 
 /// A one-line field: label, a box with the value, a hint when empty.
 fn field_box(lcd: &mut impl Panel, y: i32, h: i32, label: &[u8], v: &[u8], focus: bool, pending: bool, empty: &[u8]) {
-    ferrite_ui::canvas::banded(lcd, 0, y, 240, h + 26, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 0, y, 240, h + 26, BG, |lcd| {
         lcd.text4(8, y + 12, label, &UI_12, SUB, BG);
         let bg = if focus { focus_fill() } else { SURFACE };
         lcd.fill_r(8, y + 18, 224, h, 2, bg);

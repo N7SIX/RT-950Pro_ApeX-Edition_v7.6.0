@@ -12,10 +12,10 @@
 use super::dsp::PAGES;
 use crate::chan::RADIO;
 use crate::store::Store;
-use ferrite_app::data::{Event, Src};
-use ferrite_app::App;
-use ferrite_core::msg::{LiveAll, RadioCmd, SameDecoded};
-use ferrite_ui::text::Buf;
+use apex_app::data::{Event, Src};
+use apex_app::App;
+use apex_core::msg::{LiveAll, RadioCmd, SameDecoded};
+use apex_ui::text::Buf;
 
 pub struct Decode {
     /// What the Radio task and the DSP task were last told (None: not yet).
@@ -63,7 +63,7 @@ impl Decode {
     pub fn alert(app: &mut App, store: &Store, a: &SameDecoded) {
         app.same_alert(&a.header, a.slot, a.freq);
         if app.settings().same_on() {
-            let name = ferrite_core::same::event_name(&a.header.event).unwrap_or("Alert");
+            let name = apex_core::same::event_name(&a.header.event).unwrap_or("Alert");
             store.log(&Event { src: Src::Same, ago_s: 0, freq: a.freq, slot: a.slot, unread: true, id: 0, x: 0, y: 0, pos: None, name: Buf::from(name.as_bytes()), text: Buf::from(&a.header.event[..]) });
         }
     }

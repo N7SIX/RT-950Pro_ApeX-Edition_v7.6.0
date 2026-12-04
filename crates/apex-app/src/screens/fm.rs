@@ -3,7 +3,7 @@
 //! settings, which quick settings on a broadcast slot shows too (BCR-28).
 
 use crate::App;
-use ferrite_ui::text::Buf;
+use apex_ui::text::Buf;
 use ufmt::uwrite;
 
 /// The options (BCR-3): label, help and the setting's menu path (0 2 6 1-4, kept for the terminal and muscle
@@ -16,7 +16,7 @@ pub(crate) const OPTIONS: [(&str, crate::text::Txt, &[u8]); 4] = [
 ];
 
 /// An option's value text, and whether it differs from its default.
-pub(crate) fn option_text(app: &App, cx_dev: &ferrite_core::msg::Device, row: u8, b: &mut Buf<24>) -> bool {
+pub(crate) fn option_text(app: &App, cx_dev: &apex_core::msg::Device, row: u8, b: &mut Buf<24>) -> bool {
     super::groups::wired(app, cx_dev, OPTIONS[row as usize % OPTIONS.len()].2, b).unwrap_or(false)
 }
 

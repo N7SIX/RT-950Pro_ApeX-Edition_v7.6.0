@@ -2,7 +2,7 @@
 
 use super::{store, T};
 use crate::remote::{KeyRefusal, Press, BY_BT, BY_CABLE};
-use ferrite_core::keys::Key;
+use apex_core::keys::Key;
 
 fn menu() -> u8 {
     crate::uistate::key_code(b"MENU").unwrap()

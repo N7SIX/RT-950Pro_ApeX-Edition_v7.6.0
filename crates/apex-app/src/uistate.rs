@@ -35,11 +35,11 @@ use crate::screens::{self, shared::Cx};
 use crate::slot::{card_tone, mode_chip, shift_chip, QUICK};
 use crate::term::cmd::Line;
 use crate::{App, Screen};
-use ferrite_core::freq::Freq10;
-use ferrite_core::keys::{self as k, Key};
-use ferrite_core::msg::{Device, GpsState, LiveAll, SLOTS};
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::Freq10;
+use apex_core::keys::{self as k, Key};
+use apex_core::msg::{Device, GpsState, LiveAll, SLOTS};
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// Line `i` of the description into `out`; false past the last.
@@ -66,7 +66,7 @@ pub fn line_all<S: ChannelStore>(app: &mut App, st: &S, dev: &Device, live: &Liv
     }
     let base = d.n;
     let mut d = Desc { want: i.wrapping_sub(base), n: 0, out: d.out, got: false, bare: true };
-    let mut l = Listener { d: &mut d, k: 0, row: None, open: false, on: false, style: (0, 0, 0), win: (0, 0, 0, 0), bg: ferrite_ui::theme::map_bg(ferrite_ui::gfx::BG) };
+    let mut l = Listener { d: &mut d, k: 0, row: None, open: false, on: false, style: (0, 0, 0), win: (0, 0, 0, 0), bg: apex_ui::theme::map_bg(apex_ui::gfx::BG) };
     app.render_texts(&mut l, live, dev, st);
     d.got
 }
@@ -184,7 +184,7 @@ impl Listener<'_, '_> {
     }
 }
 
-impl ferrite_ui::panel::Panel for Listener<'_, '_> {
+impl apex_ui::panel::Panel for Listener<'_, '_> {
     fn window(&mut self, x0: i32, y0: i32, x1: i32, y1: i32) {
         self.win = (x0, y0, x1, y1);
     }
@@ -199,7 +199,7 @@ impl ferrite_ui::panel::Panel for Listener<'_, '_> {
         self.icon_item(x0, y0, x1, y1, c);
     }
 
-    fn text_style(&mut self, f: &'static ferrite_ui::font4::Font4, fg: u16, bg: u16) {
+    fn text_style(&mut self, f: &'static apex_ui::font4::Font4, fg: u16, bg: u16) {
         self.style = (font_id(f), fg, bg);
     }
 
@@ -208,7 +208,7 @@ impl ferrite_ui::panel::Panel for Listener<'_, '_> {
     }
 
     fn offscreen(&self) -> bool {
-        true // the screens' regions draw straight through, no bands (ferrite_ui::canvas)
+        true // the screens' regions draw straight through, no bands (apex_ui::canvas)
     }
 
     fn text_only(&self) -> bool {
@@ -239,9 +239,9 @@ fn hex4(l: &mut Line, c: u16) {
 /// LINK-19.5: a font as the readback names it: 0 UI 12, 1 UI 12 bold, 2 UI 15 bold, 3 name 22, 4 name 26,
 /// 5 digits 17, 6 digits 26, 7 digits 28, 8 digits 46, 9 the wordmark 40; 15 another.
 #[inline(never)]
-fn font_id(f: &'static ferrite_ui::font4::Font4) -> u8 {
-    use ferrite_ui::assets::*;
-    let all: [&ferrite_ui::font4::Font4; 10] = [&UI_12, &UI_12B, &UI_15B, &NAME_22, &NAME_26, &DIG_17, &DIG_26, &DIG_28, &DIG_46, &WORD_40];
+fn font_id(f: &'static apex_ui::font4::Font4) -> u8 {
+    use apex_ui::assets::*;
+    let all: [&apex_ui::font4::Font4; 10] = [&UI_12, &UI_12B, &UI_15B, &NAME_22, &NAME_26, &DIG_17, &DIG_26, &DIG_28, &DIG_46, &WORD_40];
     all.iter().position(|a| core::ptr::eq(*a, f)).map_or(15, |i| i as u8)
 }
 
@@ -369,7 +369,7 @@ pub fn status_line(app: &App, live: &LiveAll, l: &mut Line) {
         let _ = uwrite!(l, "/{}", w::meter_level(live.slots[s as usize].rssi));
     }
     match live.mode {
-        ferrite_core::msg::ModeLive::Xb(x) if screens::xb::running(app) => {
+        apex_core::msg::ModeLive::Xb(x) if screens::xb::running(app) => {
             let _ = uwrite!(l, " xb=1,{},{}", x.state, x.passes);
         }
         _ if screens::xb::running(app) => l.push(b" xb=1,0,0"),
@@ -400,7 +400,7 @@ fn describe<S: ChannelStore>(app: &App, cx: &Cx<S>, d: &mut Desc) {
         kn(l, "leave", app.lpm_leave_progress().unwrap_or(0) as u32); // PWR-24.4: the SIDE1 + SIDE2 hold, thousandths
         // LINK-19.8: the theme the screen is drawn in (0 7 1 1: 0 dark, 1 daylight, 2 night red, 3 cyberpunk, 4 Colour), so Live
         // View paints a `t` line's `-` (the screen's own background) and its own parts in the radio's colours
-        kn(l, "theme", ferrite_ui::theme::get() as u32);
+        kn(l, "theme", apex_ui::theme::get() as u32);
     }
     // LINK-13.4: receive audio's blocks made, dropped in the radio's queue, and the times one waited for room in the
     // cable's ring (decision 290; once any).
@@ -490,8 +490,8 @@ fn describe<S: ChannelStore>(app: &App, cx: &Cx<S>, d: &mut Desc) {
         kn(l, "spk", b.spk as u32); // SBAR-26
         if b.sat != 0 {
             // SAT-20: the pass alarm's mark: minutes to the rise, or up
-            let m = b.sat & ferrite_ui::widgets::SAT_UP;
-            if m == ferrite_ui::widgets::SAT_UP {
+            let m = b.sat & apex_ui::widgets::SAT_UP;
+            if m == apex_ui::widgets::SAT_UP {
                 kq(l, "sat", b"up");
             } else {
                 kn(l, "sat", m as u32);
@@ -847,7 +847,7 @@ fn body<S: ChannelStore>(app: &App, cx: &Cx<S>, d: &mut Desc) {
                 kn(l, "step", scope::step_of(app) as u32 * 10);
                 let n = scope::bars_n(app);
                 kn(l, "bars", n as u32);
-                if let ferrite_core::msg::ModeLive::Scope { bars, n: swept, sweeps, .. } = cx.live.mode {
+                if let apex_core::msg::ModeLive::Scope { bars, n: swept, sweeps, .. } = cx.live.mode {
                     let swept = (swept as usize).min(n);
                     kn(l, "swept", swept as u32);
                     kn(l, "blank", bars[..swept].iter().filter(|&&b| b == 0).count() as u32);
@@ -1008,7 +1008,7 @@ fn acars_lines<S: ChannelStore>(app: &App, cx: &Cx<S>, s: &screens::acars::Acars
     if let Some((m, _)) = live.filter(|_| s.detail).and_then(|a| a.get(s.cur.sel, &mut [])) {
         kq(l, "flight", m.flight());
         kq(l, "reg", m.reg());
-        kq(l, "label", &ferrite_core::acars::label_text(m.label));
+        kq(l, "label", &apex_core::acars::label_text(m.label));
         kn(l, "up", m.up() as u32);
         kn(l, "crc", m.crc_ok() as u32);
         kn(l, "blocks", m.blocks as u32);
@@ -1031,12 +1031,12 @@ fn sstv_lines<S: ChannelStore>(app: &App, cx: &Cx<S>, s: &screens::sstv::Sstv, d
         kq(l, "view", b"card");
     } else {
         kn(l, "view", st.view as u32);
-        let h = headers(cx.store)[st.view as usize % ferrite_core::sstv::SLOTS as usize];
+        let h = headers(cx.store)[st.view as usize % apex_core::sstv::SLOTS as usize];
         match h {
             None => kq(l, "slot", b"empty"),
             Some(h) => {
-                kq(l, "slot", if st.view < ferrite_core::sstv::FIRST_RX { b"send" } else { b"rx" });
-                kq(l, "mode", ferrite_core::sstv::mode_name(h.vis).as_bytes());
+                kq(l, "slot", if st.view < apex_core::sstv::FIRST_RX { b"send" } else { b"rx" });
+                kq(l, "mode", apex_core::sstv::mode_name(h.vis).as_bytes());
                 match h.lines {
                     Some(n) => {
                         kn(l, "lines", n as u32);
@@ -1050,21 +1050,21 @@ fn sstv_lines<S: ChannelStore>(app: &App, cx: &Cx<S>, s: &screens::sstv::Sstv, d
     match s.send {
         Some(i) => {
             kq(l, "page", b"send");
-            kq(l, "send", ferrite_core::sstv::mode_name(SEND_MODES[i as usize % SEND_MODES.len()]).as_bytes());
+            kq(l, "send", apex_core::sstv::mode_name(SEND_MODES[i as usize % SEND_MODES.len()]).as_bytes());
         }
         None => kq(l, "page", b"main"),
     }
     if let Some(rx) = st.rx {
-        kq(l, "rx", ferrite_core::sstv::mode_name(rx.vis).as_bytes());
+        kq(l, "rx", apex_core::sstv::mode_name(rx.vis).as_bytes());
         kn(l, "rx_slot", rx.slot as u32);
         kn(l, "rx_lines", rx.lines as u32);
     }
     if let Some(tx) = st.tx {
-        kq(l, "tx", ferrite_core::sstv::mode_name(tx.vis).as_bytes());
+        kq(l, "tx", apex_core::sstv::mode_name(tx.vis).as_bytes());
         kn(l, "frame", st.frame as u32);
     }
     if let Some(vis) = st.forced_vis() {
-        kq(l, "forced", ferrite_core::sstv::mode_name(vis).as_bytes());
+        kq(l, "forced", apex_core::sstv::mode_name(vis).as_bytes());
     }
     if st.held != 0 {
         kn(l, "held", 1);
@@ -1078,7 +1078,7 @@ fn sstv_lines<S: ChannelStore>(app: &App, cx: &Cx<S>, s: &screens::sstv::Sstv, d
 /// down=437.8042 up=145.9886 tone=67.0 hd=0 trim=0 tp=1 power=0 uhf_only=0 up_now=1`; the options (SAT-22) as
 /// numbered rows, as the options pages give theirs.
 fn sat_lines(app: &App, s: &screens::sat::SatScr, d: &mut Desc) {
-    use ferrite_core::sat::data::State;
+    use apex_core::sat::data::State;
     let sh = screens::sat::shown_list(app, s);
     if let Some(l) = d.ln() {
         l.push(b"sat");
@@ -1177,7 +1177,7 @@ fn xb_lines<S: ChannelStore>(app: &App, cx: &Cx<S>, c: screens::xb::Crossband, d
     use screens::xb;
     if xb::running(app) {
         let x = match cx.live.mode {
-            ferrite_core::msg::ModeLive::Xb(x) => x,
+            apex_core::msg::ModeLive::Xb(x) => x,
             _ => Default::default(),
         };
         let cfg = app.settings().xb;
@@ -1594,13 +1594,13 @@ const ALIASES: [(&str, u8); 8] = [("OK", 6), ("EXIT", 9), ("*", 13), ("#", 21), 
 /// A key's stock code by name, any case.
 pub fn key_code(name: &[u8]) -> Option<u8> {
     let is = |n: &str| n.as_bytes().eq_ignore_ascii_case(name);
-    (0..=ferrite_core::link::key::LAST_CODE).find(|&c| is(key_name(c))).or_else(|| ALIASES.iter().find(|(n, _)| is(n)).map(|a| a.1))
+    (0..=apex_core::link::key::LAST_CODE).find(|&c| is(key_name(c))).or_else(|| ALIASES.iter().find(|(n, _)| is(n)).map(|a| a.1))
 }
 
 /// `ui keys`, line `i`: each key's name, its stock code and its other names; then the knob.
 pub fn key_line(i: u16, out: &mut Line) -> bool {
     out.clear();
-    let codes = ferrite_core::link::key::LAST_CODE as u16 + 1;
+    let codes = apex_core::link::key::LAST_CODE as u16 + 1;
     if i == codes {
         out.push(b"knob +N|-N (1-20 steps; + clockwise)");
         return true;
@@ -1624,16 +1624,16 @@ pub fn key_line(i: u16, out: &mut Line) -> bool {
 /// stored, power, GPS, Bluetooth and the last restart. No callsign, position or other personal data. False past the
 /// last line.
 pub fn radio_line<S: ChannelStore>(app: &App, st: &S, dev: &Device, i: u16, l: &mut Line) -> bool {
-    use ferrite_core::msg::{CalFault, CalState};
+    use apex_core::msg::{CalFault, CalState};
     let t = &dev.selftest;
     l.clear();
     match i {
         0 => {
             l.push(b"firmware version=");
-            l.push(ferrite_core::VERSION.as_bytes());
+            l.push(apex_core::VERSION.as_bytes());
             l.push(b" build=");
-            l.push(ferrite_core::build().as_bytes());
-            kn(l, "official", ferrite_core::OFFICIAL as u32); // SELF-5.1
+            l.push(apex_core::build().as_bytes());
+            kn(l, "official", apex_core::OFFICIAL as u32); // SELF-5.1
             kn(l, "tx", dev.tx_built as u32);
             kn(l, "bench", dev.bench as u32);
             kn(l, "dry", app.dry_tx() as u32);
@@ -1643,7 +1643,7 @@ pub fn radio_line<S: ChannelStore>(app: &App, st: &S, dev: &Device, i: u16, l: &
             let _ = uwrite!(l, "mcu idcode=0x{:x}", t.idcode);
             kn(l, "ok", t.mcu_ok as u32);
             l.push(b" uid=");
-            q(l, &ferrite_core::uid::text(t.uid));
+            q(l, &apex_core::uid::text(t.uid));
             kn(l, "mhz", dev.mcu.mhz as u32);
             if let Some(c) = dev.mcu_temp {
                 let _ = uwrite!(l, " temp={}", c);
@@ -1661,7 +1661,7 @@ pub fn radio_line<S: ChannelStore>(app: &App, st: &S, dev: &Device, i: u16, l: &
                 4 => b" store=other_layout",
                 _ => b" store=unknown",
             });
-            let own = ferrite_core::layout::LAYOUT_VERSION as u32;
+            let own = apex_core::layout::LAYOUT_VERSION as u32;
             kn(l, "layout", own);
             kn(l, "found", match st.data().layout_found() {
                 0 => own,
@@ -1724,7 +1724,7 @@ pub fn radio_line<S: ChannelStore>(app: &App, st: &S, dev: &Device, i: u16, l: &
         }
         9 => {
             // where the flash's time goes (counters since power-on)
-            let [r, rb, p, e, s, w, ps, lf] = ferrite_core::flashstats::all();
+            let [r, rb, p, e, s, w, ps, lf] = apex_core::flashstats::all();
             l.push(b"flashwork");
             kn(l, "reads", r);
             kn(l, "read_kb", rb / 1024);

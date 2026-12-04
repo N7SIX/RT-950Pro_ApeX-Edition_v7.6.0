@@ -1,7 +1,7 @@
 //! A path plan carried out on the hardware (SAFE-11): every path select, the PA drive and the band relay change
 //! only here, in the plan's order, waits included, before anything else reaches the pins.
 
-use ferrite_core::path::{Act, Sel, Steps};
+use apex_core::path::{Act, Sel, Steps};
 
 /// The pins a plan moves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,7 +43,7 @@ pub trait Hw {
     /// The PA drive to this DAC value.
     #[cfg(feature = "tx")]
     fn pa_set(&mut self, v: u8);
-    /// The calibrated PA level for this transmission (`ferrite_core::txcal`).
+    /// The calibrated PA level for this transmission (`apex_core::txcal`).
     #[cfg(feature = "tx")]
     fn pa_level(&mut self) -> u8;
     /// Key chip `n` with its read-back (TX-7): false stops the plan (no PA ramp), the caller goes safe next.

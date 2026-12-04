@@ -10,10 +10,10 @@ use crate::gps::{GpsPower, QUIET_MS};
 use crate::mock::{block_on, Ev, RecBus, RecHw, State};
 use crate::run::{run, Pin, PA_RAMP_STEPS};
 use bk4829::{reg, Bk4829};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::path::{Cause, Path, Rx, Sel, Steps, UNKEY_WAIT_MS, XB_AUDIO_DELAY_MS};
-use ferrite_core::txplan::Region;
-use ferrite_core::txseq::{Cfg, Kind, Req, TxSeq};
+use apex_core::freq::{mhz, Freq10};
+use apex_core::path::{Cause, Path, Rx, Sel, Steps, UNKEY_WAIT_MS, XB_AUDIO_DELAY_MS};
+use apex_core::txplan::Region;
+use apex_core::txseq::{Cfg, Kind, Req, TxSeq};
 use std::vec::Vec;
 
 const VHF: Freq10 = mhz(146) + 52_000;
@@ -172,7 +172,7 @@ fn relay_moves_only_quiet_and_settled() {
     let relay = hw.at(|e| *e == Ev::Pin(Pin::Relay, true)).unwrap();
     let hf = hw.at(|e| *e == Ev::Pin(Pin::Sel(Sel::HfRx), true)).unwrap();
     assert!(mute < relay && off < relay && relay < hf, "{:?}", hw.evs());
-    assert!(hw.time(hf) - hw.time(relay) >= ferrite_core::path::RELAY_SETTLE_MS as u32, "the relay's settle time");
+    assert!(hw.time(hf) - hw.time(relay) >= apex_core::path::RELAY_SETTLE_MS as u32, "the relay's settle time");
 }
 
 /// SAFE-22: the eleventh relay switch inside a minute is refused: the pins see ten moves, not eleven.
@@ -187,7 +187,7 @@ fn relay_guard_on_the_pins() {
         st = go(&mut hw, &s, &st);
         moves += hw.evs().iter().filter(|e| matches!(e, Ev::Pin(Pin::Relay, _))).count();
     }
-    assert_eq!(moves, ferrite_core::path::GUARD_SWITCHES, "the guard's limit reaches the pins");
+    assert_eq!(moves, apex_core::path::GUARD_SWITCHES, "the guard's limit reaches the pins");
     assert!(path.take_alarm(), "the event log's alarm");
 }
 
@@ -198,7 +198,7 @@ fn relay_guard_on_the_pins() {
 fn key_up_across_the_relay_is_refused() {
     let (mut path, mut seq, mut hw, st) = receiving(VHF);
     let mut s = Steps::default();
-    assert_eq!(seq.key(&req(TEN_M, TEN_M), &mut path, 0, &mut s), Err(ferrite_core::txplan::Refusal::RelayMismatch));
+    assert_eq!(seq.key(&req(TEN_M, TEN_M), &mut path, 0, &mut s), Err(apex_core::txplan::Refusal::RelayMismatch));
     go(&mut hw, &s, &st);
     assert!(hw.evs().is_empty(), "{:?}", hw.evs());
     assert!(!seq.keyed() && path.keyed().is_none() && !path.relay());
@@ -475,7 +475,7 @@ fn heard_tone_decodes() {
 /// middle fifth between two tones. Past the ends the inner gap counts.
 #[test]
 fn heard_ctcss_snaps_to_the_nearest_tone() {
-    let ct = &ferrite_app_ctcss();
+    let ct = &apex_app_ctcss();
     let snap = |d: u16| chip::heard_tone(Some(d), None, ct, &[]);
     assert_eq!(snap(873), Some(885));
     assert_eq!(snap(896), Some(885));
@@ -491,7 +491,7 @@ fn heard_ctcss_snaps_to_the_nearest_tone() {
 }
 
 /// The 50 standard CTCSS tones (ferrite-app's `slot::CTCSS`, which this crate doesn't depend on).
-fn ferrite_app_ctcss() -> [u16; 50] {
+fn apex_app_ctcss() -> [u16; 50] {
     [
         670, 693, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148, 1188, 1230, 1273, 1318,
         1365, 1413, 1462, 1514, 1567, 1598, 1622, 1655, 1679, 1713, 1738, 1773, 1799, 1835, 1862, 1899, 1928, 1966, 1995,
@@ -599,7 +599,7 @@ fn key_reads_back_before_the_pa() {
 }
 
 fn setup(freq: Freq10, narrow: bool, tone: u16) -> chip::TxSetup {
-    chip::TxSetup { freq, narrow, tone, tone_dev: 0x46, mic: 0x24, pre: ferrite_core::vox::PRE_STOCK }
+    chip::TxSetup { freq, narrow, tone, tone_dev: 0x46, mic: 0x24, pre: apex_core::vox::PRE_STOCK }
 }
 
 /// TX-45 (TX audit M7): the TX set-up writes stock's REG_43 with every TX frequency (0x3028 wide, 0x4008 narrow), over
@@ -642,7 +642,7 @@ fn tx_setup_writes_stocks_registers() {
     assert!(p0 < bus.first(reg::AF_OUT).unwrap() && p0 < bus.first(reg::FREQ_LO).unwrap(), "REG_30 0 first, as stock");
     let mut b = bk();
     b.write(reg::MIC, 0xE912);
-    chip::tx_setup(&mut b, &chip::TxSetup { tone: 0x8000 | 0o23, tone_dev: 0x3E, mic: ferrite_core::vox::MIC_DATA, ..setup(UHF, false, 0) });
+    chip::tx_setup(&mut b, &chip::TxSetup { tone: 0x8000 | 0o23, tone_dev: 0x3E, mic: apex_core::vox::MIC_DATA, ..setup(UHF, false, 0) });
     let bus = b.release();
     assert_eq!(bus.last(reg::SUBTONE).map(|v| v & 0x7F), Some(0x3E), "the DCS byte");
     assert_eq!(bus.last(reg::MIC), Some(0xE934), "a data key-up: V0.29's 0x34");
@@ -656,7 +656,7 @@ fn mic_gain_past_9_raises_the_pre_emphasis_gain() {
     chip::tx_setup(&mut b, &setup(VHF, false, 0));
     assert_eq!(b.release().last(0x2C), None, "stock's pre-emphasis gain: not written");
     for (gain, want) in [(10, 0x0025), (11, 0x0027), (12, 0x002A)] {
-        let (mic, pre) = ferrite_core::vox::mic_reg_for(gain, false);
+        let (mic, pre) = apex_core::vox::mic_reg_for(gain, false);
         let mut b = bk();
         b.write(reg::MIC, 0xE912);
         chip::tx_setup(&mut b, &chip::TxSetup { mic, pre, ..setup(VHF, false, 0) });
@@ -731,7 +731,7 @@ fn keyed_tone_sequence_lead_in_and_deviation() {
         [(reg::TONE, 0), (reg::DEVIATION, 0x343C), (reg::POWER, 0x0200), (reg::POWER, 0xC3FA)],
         "silent, the tones' REG_40, then tone transmit"
     );
-    assert_eq!(ferrite_core::tonegen::TONE_LEAD_MS, 200, "past the swell's 90 % at about 190 ms");
+    assert_eq!(apex_core::tonegen::TONE_LEAD_MS, 200, "past the swell's 90 % at about 190 ms");
     let mut b = Bk4829::new(bus);
     chip::tones_end(&mut b);
     let bus = b.release();
@@ -745,13 +745,13 @@ fn keyed_tone_sequence_lead_in_and_deviation() {
 /// TX mute (REG_50[15]), touch nothing else, and the unkey's restore puts all four back as they were.
 #[test]
 fn tx_test_filters_and_restore() {
-    use ferrite_core::txfilters::Filters;
+    use apex_core::txfilters::Filters;
     for (f, r2b, want2b) in [(Filters::Flat, 0x0000, 0x0007), (Filters::Data, 0x0000, 0x0004), (Filters::Data, 0x0703, 0x0704), (Filters::Flat, 0x0702, 0x0707)] {
         let mut b = bk();
         for (r, v) in [(reg::AF_FILTERS, r2b), (0x19, 0x1041), (reg::MIC, 0xE912), (0x50, 0xBB18)] {
             b.write(r, v);
         }
-        chip::tx_setup(&mut b, &chip::TxSetup { mic: ferrite_core::vox::MIC_DATA, ..setup(VHF, false, 0) });
+        chip::tx_setup(&mut b, &chip::TxSetup { mic: apex_core::vox::MIC_DATA, ..setup(VHF, false, 0) });
         let n0 = b.release();
         let n = n0.writes.len();
         let mut b = Bk4829::new(n0);
@@ -778,12 +778,12 @@ fn tx_test_filters_and_restore() {
 #[cfg(feature = "bench")]
 #[test]
 fn tx_test_extra_and_restore() {
-    use ferrite_core::txeq::Eq;
+    use apex_core::txeq::Eq;
     for (bypass, eq) in [(true, Eq::Off), (true, Eq::Eq), (false, Eq::Eq), (true, Eq::Eq8)] {
         let mut b = bk();
         b.write(0x2F, 0x9890);
-        chip::tx_setup(&mut b, &chip::TxSetup { mic: ferrite_core::vox::MIC_DATA, ..setup(VHF, false, 0) });
-        chip::tx_test_filters(&mut b, ferrite_core::txfilters::Filters::Data);
+        chip::tx_setup(&mut b, &chip::TxSetup { mic: apex_core::vox::MIC_DATA, ..setup(VHF, false, 0) });
+        chip::tx_test_filters(&mut b, apex_core::txfilters::Filters::Data);
         let bus = b.release();
         let n = bus.writes.len();
         let (r47, r40, r7d) = (bus.last(reg::AF_OUT).unwrap(), bus.last(reg::DEVIATION).unwrap(), bus.last(reg::MIC).unwrap());
@@ -810,12 +810,12 @@ fn tx_test_extra_and_restore() {
 /// (REG_7D[6]), REG_50's TX mute clear; the unkey's restore puts the four back as the key-up found them.
 #[test]
 fn aprs_burst_takes_the_data_set_up() {
-    let f = ferrite_core::txfilters::aprs_filters(true).expect("an APRS burst changes the set-up");
+    let f = apex_core::txfilters::aprs_filters(true).expect("an APRS burst changes the set-up");
     let mut b = bk();
     for (r, v) in [(reg::AF_FILTERS, 0x0000), (0x19, 0x1041), (reg::MIC, 0xE924), (0x50, 0x3B18)] {
         b.write(r, v);
     }
-    chip::tx_setup(&mut b, &chip::TxSetup { mic: ferrite_core::vox::MIC_DATA, ..setup(VHF, false, 0) });
+    chip::tx_setup(&mut b, &chip::TxSetup { mic: apex_core::vox::MIC_DATA, ..setup(VHF, false, 0) });
     let was = chip::tx_test_filters(&mut b, f);
     let bus = b.release();
     assert_eq!((bus.last(reg::AF_FILTERS), bus.last(0x19), bus.last(reg::MIC)), (Some(0x0004), Some(0x9041), Some(0xE974)));
@@ -825,7 +825,7 @@ fn aprs_burst_takes_the_data_set_up() {
     let bus = b.release();
     assert_eq!([bus.last(reg::AF_FILTERS), bus.last(0x19), bus.last(reg::MIC), bus.last(0x50)], [Some(0), Some(0x1041), Some(0xE934), Some(0x3B18)]);
     // A voice key-up changes none of it.
-    assert_eq!(ferrite_core::txfilters::aprs_filters(false), None);
+    assert_eq!(apex_core::txfilters::aprs_filters(false), None);
 }
 
 #[cfg(feature = "bench")]
@@ -836,7 +836,7 @@ fn aprs_burst_takes_the_data_set_up() {
 /// REG_19 are never written.
 #[test]
 fn afsk_bk_registers() {
-    use ferrite_core::txtest::{bk_gain, BK_MARK_HZ, BK_SPACE_HZ};
+    use apex_core::txtest::{bk_gain, BK_MARK_HZ, BK_SPACE_HZ};
     for narrow in [false, true] {
         let mut b = bk();
         chip::afsk_bk_begin(&mut b, BK_SPACE_HZ, bk_gain(100), narrow);
@@ -1036,8 +1036,8 @@ fn bluetooth_pb9() {
 #[test]
 fn spi_flash_guard() {
     use crate::flash::{erase_ok, program_ok, PAGE, SECTOR};
-    use ferrite_core::layout::{CALIBRATION, UPDATE_AREA, WRITABLE};
-    assert_eq!((PAGE as usize, SECTOR as usize), (ferrite_store::PAGE as usize, ferrite_store::SECTOR as usize));
+    use apex_core::layout::{CALIBRATION, UPDATE_AREA, WRITABLE};
+    assert_eq!((PAGE as usize, SECTOR as usize), (apex_store::PAGE as usize, apex_store::SECTOR as usize));
     let ok = &WRITABLE[..];
     for a in [CALIBRATION.start, CALIBRATION.start + 0x800, UPDATE_AREA.start, UPDATE_AREA.end - SECTOR] {
         assert!(!program_ok(ok, a, 16), "program at 0x{a:06X}");
@@ -1139,7 +1139,7 @@ const RX: RxSetup = RxSetup { freq: VHF, narrow: false, am: false, rx_tone: 0, r
 /// wake time is kept.
 #[test]
 fn wake_settles_before_the_receive_setup() {
-    use ferrite_core::settle::Settle;
+    use apex_core::settle::Settle;
     let log = Log::default();
     let (mut bk, mut d) = (Bk4829::new(log.clone()), log.clone());
     let at = block_on(chip::tune_settled(&mut bk, &mut d, &RX, Settle { wake_ms: 2, sleep_ms: 1 }, None, 100));
@@ -1157,7 +1157,7 @@ fn wake_settles_before_the_receive_setup() {
 /// 0 is stock's: no wait at all.
 #[test]
 fn wake_settle_counts_from_the_early_wake() {
-    use ferrite_core::settle::Settle;
+    use apex_core::settle::Settle;
     let s = Settle { wake_ms: 2, sleep_ms: 1 };
     let log = Log::default();
     let (mut bk, mut d) = (Bk4829::new(log.clone()), log.clone());
@@ -1177,7 +1177,7 @@ fn wake_settle_counts_from_the_early_wake() {
 /// writes with no wait (stock's REG_30 0 then REG_37 0x1D00, after the mute).
 #[test]
 fn sleep_mutes_then_settles() {
-    use ferrite_core::settle::Settle;
+    use apex_core::settle::Settle;
     let log = Log::default();
     let (mut bk, mut d) = (Bk4829::new(log.clone()), log.clone());
     block_on(chip::sleep_settled(&mut bk, &mut d, Settle { wake_ms: 2, sleep_ms: 1 }));
@@ -1304,8 +1304,8 @@ fn hop_between_slots_set_up_otherwise_beside_broadcast_is_quiet() {
 /// tune after the unkey writes it).
 #[test]
 fn suite_steps_and_restore() {
-    use ferrite_core::txsuite::{Src, HOLD, REG40_STOCK, STEPS};
-    use ferrite_core::txtest::Filters;
+    use apex_core::txsuite::{Src, HOLD, REG40_STOCK, STEPS};
+    use apex_core::txtest::Filters;
     assert_eq!(REG40_STOCK, bk4829::tx::TX_DEVIATION);
     let (ctcss_dev, dcs_dev) = (0x3C, 0x2E);
     for tone in [0, 885, 0x8000 | 0o152] {
@@ -1313,7 +1313,7 @@ fn suite_steps_and_restore() {
         for (r, v) in [(reg::AF_FILTERS, 0x0700), (0x19, 0x1041), (reg::MIC, 0xE912), (0x50, 0xBB18), (reg::DEVIATION, 0x7123), (reg::CTCSS_THRESH, 0x0292)] {
             b.write(r, v);
         }
-        let s = chip::TxSetup { tone, tone_dev: 0x46, mic: ferrite_core::vox::MIC_DATA, ..setup(VHF, false, 0) };
+        let s = chip::TxSetup { tone, tone_dev: 0x46, mic: apex_core::vox::MIC_DATA, ..setup(VHF, false, 0) };
         chip::tx_setup(&mut b, &s);
         b.tx_on(bk4829::tx::Source::Mic, true);
         let before = b.release();
@@ -1426,7 +1426,7 @@ fn rx_af_override_after_fm_tune() {
 /// no scramble (REG_59 0x0078), then clears the FIFO and turns receive on; `nocrc` clears REG_5C bit 6.
 #[test]
 fn fsk_bench_rx_registers() {
-    use ferrite_core::fskbench::{Cfg, Speed};
+    use apex_core::fskbench::{Cfg, Speed};
     let c = Cfg::new(Speed::parse(b"2400").unwrap(), true);
     let mut b = bk();
     chip::fsk_bench_rx(&mut b, &c);
@@ -1446,7 +1446,7 @@ fn fsk_bench_rx_registers() {
 /// FIFO clear and before transmit on (REG_59 bit 11); the end leaves transmit off in the modem and the modem off.
 #[test]
 fn fsk_bench_tx_registers() {
-    use ferrite_core::fskbench::{payload, words, Cfg, Speed};
+    use apex_core::fskbench::{payload, words, Cfg, Speed};
     let c = Cfg::new(Speed::parse(b"ffsk1800").unwrap(), true);
     let mut b = bk();
     chip::fsk_bench_tx_begin(&mut b, &c, false, 0);

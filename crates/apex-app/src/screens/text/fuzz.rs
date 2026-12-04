@@ -9,9 +9,9 @@ use super::*;
 use crate::sample::Sample;
 use crate::screens::nav::Dest;
 use crate::words;
-use ferrite_core::msg::{Device, LiveAll};
-use ferrite_fuzzkit::Fuzz;
-use ferrite_ui::fb::FrameBuffer;
+use apex_core::msg::{Device, LiveAll};
+use apex_fuzzkit::Fuzz;
+use apex_ui::fb::FrameBuffer;
 use std::vec;
 use std::vec::Vec;
 

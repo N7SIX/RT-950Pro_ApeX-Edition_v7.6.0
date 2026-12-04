@@ -13,7 +13,7 @@
 //! the length (under 0x80) and up to [`CALL_MAX`] bytes. A text field is its length and its bytes.
 
 use core::cell::RefCell;
-use ferrite_ui::text::Buf;
+use apex_ui::text::Buf;
 
 /// The ring's bytes: 128 beacons (8 bytes each), 68 short messages (15 bytes for "6" to TEST), about 32 of 30
 /// characters.

@@ -1,4 +1,4 @@
-//! The channels between the tasks (types in ferrite_core::msg): a command channel per owner and the snapshots the
+//! The channels between the tasks (types in apex_core::msg): a command channel per owner and the snapshots the
 //! UI draws from. All static. A sender to a full channel waits, tries again on its next pass, or, where an old
 //! message is worth less than a late one, drops it (`try_send`: the input sampler's keys and knob steps, the pager's
 //! pages, SAME alerts).
@@ -10,8 +10,8 @@ use embassy_sync::watch::Watch;
 use crate::ring::Ring;
 use core::sync::atomic::{AtomicBool, AtomicI16, AtomicU16, AtomicU32, AtomicU8};
 #[cfg(feature = "bench")]
-use ferrite_core::msg::{DebugAns, DebugReq};
-use ferrite_core::msg::{GGA_MAX, DspCmd, GpsFix, GpsSky, LiveAll, RadioCmd, SameDecoded, StorageCmd};
+use apex_core::msg::{DebugAns, DebugReq};
+use apex_core::msg::{GGA_MAX, DspCmd, GpsFix, GpsSky, LiveAll, RadioCmd, SameDecoded, StorageCmd};
 
 pub static RADIO: Channel<M, RadioCmd, 8> = Channel::new();
 pub static STORAGE: Channel<M, StorageCmd, 8> = Channel::new();
@@ -43,18 +43,18 @@ pub static LIVE: Watch<M, LiveAll, 2> = Watch::new();
 /// SPI flash) for the Radio task: the PA curves (None when blank or implausible: transmit locked, CAL-5, CAL-6)
 /// and the battery gauge (PWR-20).
 #[cfg(feature = "tx")]
-pub static TX_CAL: Signal<M, (Option<ferrite_core::txcal::TxCal>, ferrite_core::txcal::Gauge)> = Signal::new();
+pub static TX_CAL: Signal<M, (Option<apex_core::txcal::TxCal>, apex_core::txcal::Gauge)> = Signal::new();
 /// SQL-1: the calibration's squelch tables, read at boot in every build (the UI task), for the Radio task.
-pub static SQ_CAL: Signal<M, ferrite_core::sqcal::SqCal> = Signal::new();
+pub static SQ_CAL: Signal<M, apex_core::sqcal::SqCal> = Signal::new();
 /// GPS (manual chapter 28): the latest fix for the UI and the APRS task (and one spare reader), and the
 /// satellites in view for the UI's sky plot. The GPS task sends both.
 pub static POSITION: Watch<M, GpsFix, 3> = Watch::new();
 pub static SKY: Watch<M, GpsSky, 1> = Watch::new();
 /// What the GPS should do (0 6 1, 0 6 8), from the UI when the settings change.
-pub static GPS_CFG: Signal<M, ferrite_app::gpsdata::GpsCfg> = Signal::new();
+pub static GPS_CFG: Signal<M, apex_app::gpsdata::GpsCfg> = Signal::new();
 /// Who needs a position (GPS-26 to GPS-28), from the UI when it changes, for the GPS task's power manager; and
-/// what the manager has the module doing ([`ferrite_core::gpspower::GpsPhase::pack`]) for the Status page.
-pub static GPS_DEMAND: Signal<M, ferrite_core::gpspower::GpsDemand> = Signal::new();
+/// what the manager has the module doing ([`apex_core::gpspower::GpsPhase::pack`]) for the Status page.
+pub static GPS_DEMAND: Signal<M, apex_core::gpspower::GpsDemand> = Signal::new();
 pub static GPS_PHASE: AtomicU32 = AtomicU32::new(0);
 /// What the radio is doing, for the GPS task (GPS-4, GPS-22): set by the Radio task with each snapshot.
 pub static RF_STATE: AtomicU8 = AtomicU8::new(0);
@@ -71,24 +71,24 @@ pub static PB10_FORCED: core::sync::atomic::AtomicBool = core::sync::atomic::Ato
 pub static MCU_TEMP: AtomicI16 = AtomicI16::new(i16::MIN);
 /// The last MCU temperature reading's raw ADC counts, sensor << 16 | VREFINT, for the cable log (SBAR-20).
 pub static MCU_TEMP_RAW: AtomicU32 = AtomicU32::new(0);
-/// SND-12: the side connector's speaker mic, debounced by the input task ([`ferrite_core::acc::AccDet::pack`]: bit 0
+/// SND-12: the side connector's speaker mic, debounced by the input task ([`apex_core::acc::AccDet::pack`]: bit 0
 /// connected, bit 1 a change being debounced). The Radio task holds PB8 on while connected and keeps VOX off while
 /// it changes (VOX-3); the UI shows it on the Status page.
 /// PWR-26.17: the panel asleep (the screen dark), for the input task's slower turn.
 pub static SCREEN_DARK: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
-pub static ACCESSORY: AtomicU8 = AtomicU8::new(ferrite_core::acc::CHANGING); // changing until the boot check
+pub static ACCESSORY: AtomicU8 = AtomicU8::new(apex_core::acc::CHANGING); // changing until the boot check
 /// TERM-30: the GPS module's last GGA sentence as received (from `$` to the checksum) and when (ms since boot): the
 /// GPS task writes it, the terminal's `gps` reads it. 88 B.
 pub static GGA: embassy_sync::blocking_mutex::Mutex<M, core::cell::RefCell<GgaCopy>> =
     embassy_sync::blocking_mutex::Mutex::new(core::cell::RefCell::new(GgaCopy { data: [0; GGA_MAX], n: 0, at_ms: 0 }));
 
 /// TERM-36: a CASIC sentence for the GPS task to send (`$PCAS<id>,<arg>` and the quiet flag, already passed by
-/// `ferrite_core::gpspower::casic_refused`), from the UI task's terminal; and the GPS task's answer, which the UI task
+/// `apex_core::gpspower::casic_refused`), from the UI task's terminal; and the GPS task's answer, which the UI task
 /// hands to the terminal.
 #[cfg(feature = "bench")]
 pub static GPS_SEND: Signal<M, (u8, u16, bool)> = Signal::new();
 #[cfg(feature = "bench")]
-pub static GPS_ANS: Signal<M, ferrite_core::msg::DebugAns> = Signal::new();
+pub static GPS_ANS: Signal<M, apex_core::msg::DebugAns> = Signal::new();
 
 /// [`GGA`]'s contents.
 pub struct GgaCopy {
@@ -111,13 +111,13 @@ pub static TERM_WAKE: Signal<M, ()> = Signal::new();
 /// Decision 290: a thread-mode task is writing link frames into `TERM_OUT`; the DSP task, which preempts it, puts
 /// its audio frames in only while this is clear, so a frame never lands inside another.
 pub static TERM_OUT_LOCK: AtomicBool = AtomicBool::new(false);
-/// LINK-13.4, decision 290: what the receive audio carries now (`ferrite_core::rxaudio::source`), set by the Radio
+/// LINK-13.4, decision 290: what the receive audio carries now (`apex_core::rxaudio::source`), set by the Radio
 /// task, read by the DSP task as it frames each block.
 pub static AUDIO_SRC: AtomicU16 = AtomicU16::new(0x00FF);
 
-/// The Radio task: what is heard now, into [`AUDIO_SRC`] (`ferrite_core::rxaudio::source`).
+/// The Radio task: what is heard now, into [`AUDIO_SRC`] (`apex_core::rxaudio::source`).
 pub fn heard_now(open: [bool; 3], bcast: Option<u8>, hf: bool) {
-    AUDIO_SRC.store(ferrite_core::rxaudio::source(open, bcast, hf), core::sync::atomic::Ordering::Relaxed);
+    AUDIO_SRC.store(apex_core::rxaudio::source(open, bcast, hf), core::sync::atomic::Ordering::Relaxed);
 }
 
 /// Runs `f`, which writes into `TERM_OUT`, with [`TERM_OUT_LOCK`] held (thread-mode writers only).
@@ -138,7 +138,7 @@ pub static CABLE_BAUD: AtomicU32 = AtomicU32::new(115_200);
 pub static LINK_ON: AtomicBool = AtomicBool::new(false);
 
 /// Bluetooth (manual chapter 29, roadmap 3d): the Link task moves USART1's bytes into `BT_IN` and sends `BT_OUT`,
-/// as it does the cable's; the UI task runs the terminal, the link or KISS on them ([`ferrite_app::ports`]).
+/// as it does the cable's; the UI task runs the terminal, the link or KISS on them ([`apex_app::ports`]).
 /// 64 B in (the UART's own 256 B ring is behind it), 512 B out (a terminal page in a few turns, a link answer,
 /// a KISS frame). `BT_ON` is 0 9 2 1 (the module's power, PB9), `BT_LINK_ON` the link or KISS holding Bluetooth (no
 /// XON/XOFF then).
@@ -148,17 +148,17 @@ pub static BT_IN: Ring<'static> = Ring::new(&BT_IN_BUF);
 pub static BT_OUT: Ring<'static> = Ring::new(&BT_OUT_BUF);
 pub static BT_ON: AtomicBool = AtomicBool::new(false);
 pub static BT_LINK_ON: AtomicBool = AtomicBool::new(false);
-/// USART1's rate (LINK-25): the module's resting 9600 ([`ferrite_core::link::BT_BAUD`]), back to it whenever the
+/// USART1's rate (LINK-25): the module's resting 9600 ([`apex_core::link::BT_BAUD`]), back to it whenever the
 /// module is powered; 115200 once Bluetooth's `BAUD` has agreed it and a `HELLO` arrived at it (LINK-15.1: the host
 /// unlocks the module, the MCU never writes to it); the other rate after a framing error (LINK-25.2). A bench
 /// build's `bt baud N` sets it too. The Link task restarts USART1 when it differs from the running one.
-pub static BT_RATE: AtomicU32 = AtomicU32::new(ferrite_core::link::BT_BAUD);
+pub static BT_RATE: AtomicU32 = AtomicU32::new(apex_core::link::BT_BAUD);
 /// LINK-15.1: a rate agreed by Bluetooth's `BAUD`, to switch to once the answer has gone; Bluetooth's `HELLO`s.
 pub static BT_LINK_BAUD: Signal<M, u32> = Signal::new();
 pub static BT_HELLOS: AtomicU16 = AtomicU16::new(0);
-/// LINK-36.1: the bursts and gaps at 115200 ([`ferrite_core::link::BtPace::FAST`] packed); `bt pace B G` sets
+/// LINK-36.1: the bursts and gaps at 115200 ([`apex_core::link::BtPace::FAST`] packed); `bt pace B G` sets
 /// them while USART1 runs fast.
-pub static BT_PACE_FAST: AtomicU32 = AtomicU32::new(ferrite_core::link::BtPace::FAST.pack());
-/// LINK-36's Bluetooth pacing ([`ferrite_core::link::BtPace`] packed): bursts and gaps for the BT513. A bench
+pub static BT_PACE_FAST: AtomicU32 = AtomicU32::new(apex_core::link::BtPace::FAST.pack());
+/// LINK-36's Bluetooth pacing ([`apex_core::link::BtPace`] packed): bursts and gaps for the BT513. A bench
 /// build's `bt pace B G` changes it in RAM; the Link task reads it every turn.
-pub static BT_PACE: AtomicU32 = AtomicU32::new(ferrite_core::link::BtPace::DEFAULT.pack());
+pub static BT_PACE: AtomicU32 = AtomicU32::new(apex_core::link::BtPace::DEFAULT.pack());

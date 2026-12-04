@@ -17,7 +17,7 @@ use crate::aprs::Holder;
 use crate::data::{Data, MsgState, Station};
 use crate::screens::lists::{age_text, compass_name, dist_bearing, dist_short, Txt};
 use crate::App;
-use ferrite_ui::text::Buf;
+use apex_ui::text::Buf;
 use ufmt::uwrite;
 
 /// DEC-20.1: the small card's line width with no power at its right (home's `211 - 8`), in pixels.
@@ -359,7 +359,7 @@ impl App {
         if hidden > 0 {
             let mut l = *line;
             let _ = uwrite!(l, " \u{b7} {} hidden", hidden);
-            if ferrite_ui::gfx::text4_width(l.as_bytes(), &ferrite_ui::assets::UI_12) <= PAGER_LINE_W {
+            if apex_ui::gfx::text4_width(l.as_bytes(), &apex_ui::assets::UI_12) <= PAGER_LINE_W {
                 *line = l;
             }
         }

@@ -1,8 +1,8 @@
 //! The ST7789 as ferrite-ui's panel (as firmware/src/display.rs), and the backlight on.
 use crate::bus::{BusyDelay, Lcd};
 use crate::hal::backlight;
-use ferrite_ui::gfx::BG;
-use ferrite_ui::panel::{Panel, H, W};
+use apex_ui::gfx::BG;
+use apex_ui::panel::{Panel, H, W};
 use st7789::St7789;
 
 pub struct Screen(St7789<Lcd>);

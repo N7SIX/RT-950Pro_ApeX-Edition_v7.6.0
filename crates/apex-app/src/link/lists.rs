@@ -9,9 +9,9 @@ use crate::chan::ChannelStore;
 use crate::data::{Dtmf, Op, Pos, Waypoint, WpSrc, DTMF_MEMS, SKIP_CHUNK};
 use crate::persist::Sink as PSink;
 use crate::words::QUICK;
-use ferrite_core::link::{what, Status, ADD, PRESET_SKIPS_MAX, QUICK_OWN, SATS_MAX, SAT_INFO_LEN, SAT_LEN, WAYPOINT_LEN};
-use ferrite_core::sat::wire;
-use ferrite_ui::text::Buf;
+use apex_core::link::{what, Status, ADD, PRESET_SKIPS_MAX, QUICK_OWN, SATS_MAX, SAT_INFO_LEN, SAT_LEN, WAYPOINT_LEN};
+use apex_core::sat::wire;
+use apex_ui::text::Buf;
 
 /// GPS-10's store (decision 333: 16 sectors of 127).
 pub const WAYPOINTS_MAX: u16 = 2032;
@@ -198,7 +198,7 @@ pub(super) fn apply<S: ChannelStore>(st: &S, w: u8, idx: u16, rec: &[u8], o: &mu
             if rec.is_empty() {
                 return if d.pager_name(i).is_some() { request(st, Op::PagerName(i, None)) } else { Status::Ok };
             }
-            if rec.len() < ferrite_core::link::PAGER_NAME_LEN {
+            if rec.len() < apex_core::link::PAGER_NAME_LEN {
                 return Status::BadArg;
             }
             let cap = u32::from_le_bytes([rec[0], rec[1], rec[2], rec[3]]);

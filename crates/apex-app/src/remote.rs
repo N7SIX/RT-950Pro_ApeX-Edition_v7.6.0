@@ -18,10 +18,10 @@
 use crate::chan::ChannelStore;
 use crate::screens::transmit::{self, short};
 use crate::{App, Screen};
-use ferrite_core::keys::{Key, PTT_A, PTT_ACTIVE, PTT_B};
-use ferrite_core::link::key;
-use ferrite_core::msg::SLOTS;
-use ferrite_core::txplan::{self, Refusal};
+use apex_core::keys::{Key, PTT_A, PTT_ACTIVE, PTT_B};
+use apex_core::link::key;
+use apex_core::msg::SLOTS;
+use apex_core::txplan::{self, Refusal};
 
 /// Who presses remote keys or keys remotely (LINK-28: a link session on each port at once): the cable's session,
 /// Bluetooth's, or the terminal's `key` command.
@@ -304,7 +304,7 @@ impl KeyRefusal {
 
 /// A keypad or side key's stock code (0-21), the way back from [`Key`]. None for the PTTs.
 pub fn code_of(k: Key) -> Option<u8> {
-    (0..=key::LAST_CODE).find(|&c| ferrite_core::keys::key(c) == Some(k))
+    (0..=key::LAST_CODE).find(|&c| apex_core::keys::key(c) == Some(k))
 }
 
 /// The remote keys held now and the long press in progress (LINK-19). Kept by the App, so the long press is let go
@@ -330,7 +330,7 @@ impl App {
     ///
     /// `by` is who presses: while another holds keys, a press is `busy` (LINK-28).
     pub fn remote_press(&mut self, code: u8, how: Press, by: u8, now: u32, store: &impl ChannelStore) -> Result<(), KeyRefusal> {
-        let k = match ferrite_core::keys::key(code) {
+        let k = match apex_core::keys::key(code) {
             Some(k) if code <= key::LAST_CODE && !matches!(k, Key::Ptt(_)) => k,
             _ => return Err(KeyRefusal::Invalid("no such key: stock key codes 0-21")),
         };
@@ -426,7 +426,7 @@ impl App {
         if self.rkeys.long.is_some_and(|(c, _)| c == code) {
             self.rkeys.long = None;
         }
-        if let Some(k) = ferrite_core::keys::key(code) {
+        if let Some(k) = apex_core::keys::key(code) {
             self.remote_in = true;
             self.key_up(k, now, store);
             self.remote_in = false;

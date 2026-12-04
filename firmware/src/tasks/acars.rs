@@ -1,12 +1,12 @@
 //! ACARS's side of the UI task (chapter 27b, ACARS-11), beside the SSTV and decode tasks: the DSP task's decoder slot
-//! is ACARS's while the Radio task listens for it ([`ferrite_app::App::acars_decoding`], [`DspCmd::Acars`]); each
+//! is ACARS's while the Radio task listens for it ([`apex_app::App::acars_decoding`], [`DspCmd::Acars`]); each
 //! frame it decodes comes back on [`ACARS_RX`] and goes into the list.
 
 use super::dsp::ACARS_RX;
 use crate::chan::DSP;
 use crate::store::Store;
-use ferrite_app::App;
-use ferrite_core::msg::{DspCmd, LiveAll};
+use apex_app::App;
+use apex_core::msg::{DspCmd, LiveAll};
 
 pub struct Acars {
     /// What the DSP task was last told (None: not yet).

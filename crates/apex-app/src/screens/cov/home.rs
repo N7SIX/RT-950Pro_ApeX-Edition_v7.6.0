@@ -3,10 +3,10 @@
 
 use super::*;
 use crate::aprs::{AprsCfg, APRS_SLOT};
-use ferrite_core::freq::mhz;
-use ferrite_core::msg::ModeLive;
+use apex_core::freq::mhz;
+use apex_core::msg::ModeLive;
 
-const FM1005: ferrite_core::freq::Freq10 = mhz(100) + 50_000;
+const FM1005: apex_core::freq::Freq10 = mhz(100) + 50_000;
 
 fn live_fm(t: &mut T, rt: &[u8], ps: &[u8; 8], rssi: u8) {
     let mut r = [0u8; 64];
@@ -35,7 +35,7 @@ fn broadcast_card_large() {
     t.shows("STEREO");
     t.shows("SNR 20 dB");
     t.shows("Some radio text");
-    assert!(t.px(0, 300, ferrite_ui::gfx::GREEN) > 0, "the signal green while it plays");
+    assert!(t.px(0, 300, apex_ui::gfx::GREEN) > 0, "the signal green while it plays");
     live_fm(&mut t, b"", b"STATION ", 40);
     t.wait(100);
     t.shows("STATION");
@@ -93,7 +93,7 @@ fn broadcast_channel_shows_its_name() {
 fn scanning_small_card() {
     let mut t = T::ready();
     let f = t.app.slot(1).freq();
-    t.live.slots[1] = ferrite_core::msg::SlotLive { freq: f, scanning: true, hits: 3, last_hit: mhz(146) + 52_000, ..Default::default() };
+    t.live.slots[1] = apex_core::msg::SlotLive { freq: f, scanning: true, hits: 3, last_hit: mhz(146) + 52_000, ..Default::default() };
     t.wait(100);
     t.shows("3 hits");
     t.shows("last 146.520");
@@ -128,7 +128,7 @@ fn clarifier_on_the_card() {
     t.wait(100);
     assert_ne!(t.app.slot(t.app.active).clar, 0);
     t.shows("CLR +0.2");
-    assert!(t.px(25, 50, ferrite_ui::gfx::AMBER) > 0, "the clarifier in amber");
+    assert!(t.px(25, 50, apex_ui::gfx::AMBER) > 0, "the clarifier in amber");
 }
 
 /// NAV-3: SIDE2 held, \u{25b2} steps 1 MHz.
@@ -263,7 +263,7 @@ fn peak_held(layout: u8) -> (T, i32, i32) {
     t.app.set_layout(layout);
     let a = t.app.active;
     t.tune(mhz(145));
-    t.live.slots[a as usize] = ferrite_core::msg::SlotLive { freq: mhz(145), squelch_open: true, carrier: true, rssi: -100, ..Default::default() };
+    t.live.slots[a as usize] = apex_core::msg::SlotLive { freq: mhz(145), squelch_open: true, carrier: true, rssi: -100, ..Default::default() };
     t.wait(300);
     t.live.slots[a as usize].rssi = -73;
     t.wait(100);
@@ -275,7 +275,7 @@ fn peak_held(layout: u8) -> (T, i32, i32) {
 
 /// Segment `i`'s look on the meter at (x, y): 0 empty, 1 lit (open), 2 the held peak.
 fn seg(t: &T, x: i32, y: i32, i: i32) -> u8 {
-    use ferrite_ui::gfx::{AMBER, GREEN};
+    use apex_ui::gfx::{AMBER, GREEN};
     match t.fb.at(x + 10 * i + 4, y + 4) {
         GREEN => 1,
         AMBER => 2,
@@ -289,7 +289,7 @@ fn segs(t: &T, x: i32, y: i32) -> std::vec::Vec<u8> {
 }
 
 /// A memory channel numbered `num` on `rx`, on the active slot (shown, not tuned through the store).
-fn on_channel(t: &mut T, num: u16, rx: ferrite_core::freq::Freq10) {
+fn on_channel(t: &mut T, num: u16, rx: apex_core::freq::Freq10) {
     let a = t.app.active as usize;
     use crate::chan::ChannelStore;
     t.app.slots[a].ch = Some(crate::chan::Channel { num, rx, ..t.s.get(9).unwrap() });
@@ -470,7 +470,7 @@ fn meter_peak_only_from_an_open_squelch() {
     t.wait(100);
     assert_eq!(t.app.meter_peak(a as u8, &t.live, 8), 0, "asleep: no peak");
     // a running scan: a new position every 70 ms, strong on each, never settles
-    t.live.slots[a] = ferrite_core::msg::SlotLive { freq: mhz(145), squelch_open: true, scanning: true, chan: 1, rssi: -73, ..Default::default() };
+    t.live.slots[a] = apex_core::msg::SlotLive { freq: mhz(145), squelch_open: true, scanning: true, chan: 1, rssi: -73, ..Default::default() };
     for k in 2..10 {
         t.wait(100);
         (t.live.slots[a].chan, t.live.slots[a].freq) = (k, mhz(145) + 2_500 * k as u32);

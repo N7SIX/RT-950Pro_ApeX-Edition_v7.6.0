@@ -4,17 +4,17 @@
 //! and once the chip answers again a fresh mount finds every record either as it was before the change or as it
 //! would be after it. A failure at every call of a mount and of each kind of change is tried.
 
-use ferrite_app::aprs::AprsCfg;
-use ferrite_app::chan::{channel, ChanWrite, Channel, ChannelStore, Name, MAX_CHANNELS, NO_ZONE};
-use ferrite_app::data::{Contact, Data, Draft, Dtmf, Event, Fix, MsgState, Op, Pos, RangePreset, Src, Station, Sym, Waypoint, WpSrc, ZoneCfg};
-use ferrite_app::screens::alert::AlertInfo;
-use ferrite_app::settings::Settings;
-use ferrite_app::slot::DEFAULT_CFG;
-use ferrite_app::App;
-use ferrite_store::sim::SimFlash;
-use ferrite_store::store::{Job, Mounted};
-use ferrite_store::{block, FlashStore, Nor, NorError};
-use ferrite_ui::text::Buf;
+use apex_app::aprs::AprsCfg;
+use apex_app::chan::{channel, ChanWrite, Channel, ChannelStore, Name, MAX_CHANNELS, NO_ZONE};
+use apex_app::data::{Contact, Data, Draft, Dtmf, Event, Fix, MsgState, Op, Pos, RangePreset, Src, Station, Sym, Waypoint, WpSrc, ZoneCfg};
+use apex_app::screens::alert::AlertInfo;
+use apex_app::settings::Settings;
+use apex_app::slot::DEFAULT_CFG;
+use apex_app::App;
+use apex_store::sim::SimFlash;
+use apex_store::store::{Job, Mounted};
+use apex_store::{block, FlashStore, Nor, NorError};
+use apex_ui::text::Buf;
 
 /// [`SimFlash`] behind a bus that fails every call once `fail_at` calls have gone through.
 struct Flaky {
@@ -37,27 +37,27 @@ impl Flaky {
 }
 
 impl Nor for Flaky {
-    fn read(&mut self, addr: u32, buf: &mut [u8]) -> ferrite_store::Result {
+    fn read(&mut self, addr: u32, buf: &mut [u8]) -> apex_store::Result {
         if !self.call() {
             return Err(NorError);
         }
         self.f.read(addr, buf)
     }
-    fn start_program(&mut self, addr: u32, data: &[u8]) -> ferrite_store::Result {
+    fn start_program(&mut self, addr: u32, data: &[u8]) -> apex_store::Result {
         self.writes.push(self.calls + 1);
         if !self.call() {
             return Err(NorError);
         }
         self.f.start_program(addr, data)
     }
-    fn start_erase(&mut self, addr: u32) -> ferrite_store::Result {
+    fn start_erase(&mut self, addr: u32) -> apex_store::Result {
         self.writes.push(self.calls + 1);
         if !self.call() {
             return Err(NorError);
         }
         self.f.start_erase(addr)
     }
-    fn busy(&mut self) -> ferrite_store::Result<bool> {
+    fn busy(&mut self) -> apex_store::Result<bool> {
         self.writes.push(self.calls + 1);
         if !self.call() {
             return Err(NorError);
@@ -128,7 +128,7 @@ fn ev(n: u32) -> Event {
     Event { src: Src::Aprs, ago_s: 0, freq: 14_439_000, slot: 0, unread: true, id: n, x: 0, y: 0, pos: None, name: Buf::from(b"VE3KPW-9"), text: Buf::from(b"QSL?") }
 }
 
-fn ch(num: u16, zone: ferrite_app::chan::ZoneId, name: &str) -> Channel {
+fn ch(num: u16, zone: apex_app::chan::ZoneId, name: &str) -> Channel {
     channel(num, zone, 14_652_000 + num as u32 * 100, name, DEFAULT_CFG)
 }
 
@@ -145,7 +145,7 @@ fn populated() -> SimFlash {
     assert!(s.add_preset(&RangePreset { name: Buf::from(b"2 m"), start: 14_400_000, end: 14_800_000, step: 10, mode: 0, narrow: true, skips: 0, resume: 0 }));
     assert!(s.request(Op::Dtmf(3, Some(Dtmf { len: 4, d: [0x12, 0x34, 0, 0, 0, 0, 0, 0] }))));
     assert!(s.request(Op::DtmfName(3, Buf::from(b"Gate"))));
-    assert!(s.request(Op::PagerName(2, ferrite_app::pager::PagerName::check(42, b"Gate").ok())));
+    assert!(s.request(Op::PagerName(2, apex_app::pager::PagerName::check(42, b"Gate").ok())));
     let mut cfg = AprsCfg { f5k: 28_878, beacon: 3, power: 1, ssid: 9, ..AprsCfg::DEFAULT };
     cfg.comment[..3].copy_from_slice(b"Hi!");
     assert!(s.request(Op::AprsCfg(cfg)));
@@ -188,9 +188,9 @@ fn snap(s: &Store) -> Snap {
         presets: (0..s.presets()).filter_map(|i| s.preset(i)).collect(),
         dtmf: (0..10).map(|i| s.dtmf(i)).collect(),
         dtmf_names: (0..10).map(|i| s.dtmf_name(i)).collect(),
-        pager_names: (0..ferrite_app::pager::NAMES).map(|i| s.pager_name(i).map(|n| (n.capcode, n.name.as_bytes().to_vec()))).collect(),
+        pager_names: (0..apex_app::pager::NAMES).map(|i| s.pager_name(i).map(|n| (n.capcode, n.name.as_bytes().to_vec()))).collect(),
         aprs: s.aprs_cfg(),
-        quick: (0..ferrite_app::words::QUICK).map(|i| s.quick(i)).collect(),
+        quick: (0..apex_app::words::QUICK).map(|i| s.quick(i)).collect(),
         events: (0..s.events()).filter_map(|i| s.event(i)).map(|e| (e.id, e.unread)).collect(),
         msgs: (0..s.messages()).filter_map(|i| s.message(i)).map(|m| (m.peer, m.text, m.state)).collect(),
         heard,
@@ -237,7 +237,7 @@ fn a_dead_chip_mounts_as_failed() {
     let s = FlashStore::mount(f, Tasks);
     assert_eq!(s.mounted(), Mounted::Failed);
     assert!(!s.first_boot());
-    assert_eq!(block(s.check_cal()), ferrite_core::txcal::CalCrc::Unknown);
+    assert_eq!(block(s.check_cal()), apex_core::txcal::CalCrc::Unknown);
     let mut set = Settings::DEFAULT;
     assert!(!s.load_settings(&mut set));
     let mut a = app();
@@ -337,7 +337,7 @@ fn zone_and_preset_changes_with_the_chip_gone() {
     sweep("dtmf clear", true, &|s| s.request(Op::Dtmf(3, None)));
     sweep("dtmf name clear", true, &|s| s.request(Op::DtmfName(3, Buf::new())));
     // DEC-24: a pager name set and cleared
-    sweep("pager name", true, &|s| s.request(Op::PagerName(2, ferrite_app::pager::PagerName::check(1_234_567, b"Fire").ok())));
+    sweep("pager name", true, &|s| s.request(Op::PagerName(2, apex_app::pager::PagerName::check(1_234_567, b"Fire").ok())));
     sweep("pager name clear", true, &|s| s.request(Op::PagerName(2, None)));
 }
 
@@ -376,7 +376,7 @@ fn points(writes: &[u64], from: u64, calls: u64) -> Vec<u64> {
 /// the next mount formats again, a first boot with nothing stored.
 #[test]
 fn a_format_with_the_chip_gone() {
-    use ferrite_core::layout::{CHANNELS, EVENT_LOG, LAYOUT_HEADER};
+    use apex_core::layout::{CHANNELS, EVENT_LOG, LAYOUT_HEADER};
     let mut f = SimFlash::new();
     for a in [CHANNELS.start, EVENT_LOG.start + 4096, LAYOUT_HEADER.start] {
         let a = SimFlash::at(a);
@@ -399,7 +399,7 @@ fn a_format_with_the_chip_gone() {
 /// it records the CRC, or finds the one it recorded the same.
 #[test]
 fn the_calibration_check_with_the_chip_gone() {
-    use ferrite_core::txcal::CalCrc;
+    use apex_core::txcal::CalCrc;
     let f = populated();
     let s = mount(f.clone());
     let n0 = s.nor().calls;
@@ -416,9 +416,9 @@ fn the_calibration_check_with_the_chip_gone() {
     }
 }
 
-fn fake_patch() -> (ferrite_core::ssb::Patch, Vec<u8>) {
+fn fake_patch() -> (apex_core::ssb::Patch, Vec<u8>) {
     let p: Vec<u8> = (0..1979 * 8).map(|i| if i % 8 == 0 { if i % 80 == 0 { 0x15 } else { 0x16 } } else { (i * 13 + 5) as u8 }).collect();
-    (ferrite_core::ssb::Patch { len: p.len() as u32, sha: ferrite_core::sha256::sha256(&p) }, p)
+    (apex_core::ssb::Patch { len: p.len() as u32, sha: apex_core::sha256::sha256(&p) }, p)
 }
 
 /// HF-18, HF-20: an install with the chip gone at any write (or a read now and then) is refused and never leaves a
@@ -426,8 +426,8 @@ fn fake_patch() -> (ferrite_core::ssb::Patch, Vec<u8>) {
 /// look like a patch download doesn't check.
 #[test]
 fn ssb_patch_with_the_chip_gone() {
-    use ferrite_core::layout::SSB_PATCH;
-    use ferrite_core::ssb::HEADER;
+    use apex_core::layout::SSB_PATCH;
+    use apex_core::ssb::HEADER;
     let (p, patch) = fake_patch();
     let base = unmount(mount(SimFlash::new()));
     let s = mount(base.clone());
@@ -459,8 +459,8 @@ fn ssb_patch_with_the_chip_gone() {
 /// change locks again and can be accepted again; a format clears the list with the header.
 #[test]
 fn accepting_a_changed_calibration() {
-    use ferrite_core::layout::CALIBRATION;
-    use ferrite_core::txcal::{testing::sector, CalCrc};
+    use apex_core::layout::CALIBRATION;
+    use apex_core::txcal::{testing::sector, CalCrc};
     let mut f = populated();
     let put = |f: &mut SimFlash, b: &[u8]| {
         let at = SimFlash::at(CALIBRATION.start);

@@ -2,7 +2,7 @@
 //! TMR4 the ADC trigger, TMR6 the DAC trigger, TMR7 the microsecond counter, TMR8 the screen light). It counts at
 //! [`TICK_HZ`], 1.2 MHz (the 120 MHz timer clock / 100): exactly 1000 ticks a bit at 1200 Bd. The counter runs free
 //! over 16 bits (54.6 ms a turn) and channel 1's compare interrupt marks each tone change; the caller adds each
-//! change's ticks from its schedule (`ferrite_core::txtest::BkFlags`), so the changes never drift from the start,
+//! change's ticks from its schedule (`apex_core::txtest::BkFlags`), so the changes never drift from the start,
 //! whenever the interrupt is served. Only the tx-bench build has it (TERM-38), and only while an `afsk-bk`
 //! test plays.
 use super::regs::*;
@@ -65,7 +65,7 @@ pub fn stop() {
 }
 
 /// PWR-24.9: running across a speed switch, it keeps counting at [`TICK_HZ`] (its count kept).
-pub(super) fn retime(t: ferrite_core::clocktree::Tree) {
+pub(super) fn retime(t: apex_core::clocktree::Tree) {
     if rd(CRM_APB1EN) & CRM_APB1_TMR5 != 0 {
         super::time::retime_counter(TMR5, t.tmr_div(TICK_HZ));
     }

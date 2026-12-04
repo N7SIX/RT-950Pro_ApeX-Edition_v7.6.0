@@ -1,12 +1,12 @@
 //! TERM-34 `txtest suite` (decision 139): every transmit baseband test in one PTT key-up, run step by step from
-//! `ferrite_core::txsuite::STEPS`. The Radio task owns the chips, so it runs the list: at each step's time (counted
+//! `apex_core::txsuite::STEPS`. The Radio task owns the chips, so it runs the list: at each step's time (counted
 //! from the key-up: each deadline is the last one plus the step's length, so nothing drifts) it writes what differs
-//! from the step before (`ferrite_radio::chip::suite_step`), starts or stops TMR5 for the generator's flags
+//! from the step before (`apex_radio::chip::suite_step`), starts or stops TMR5 for the generator's flags
 //! (`afskbk`), and hands DAC1's part to the DSP task (`dsp::TXTEST`, a new generator taking over while DAC1 runs).
 //! After the last step it holds the 1 kHz `HOLD` until the release; the release (or any unkey) ends it and puts
 //! every register back (`suite_end`) before the unkey's steps. The main loop waits on [`Radio::suite_due`].
 use super::*;
-use ferrite_core::txsuite::{self, Src, Step, HOLD, LEN, STEPS};
+use apex_core::txsuite::{self, Src, Step, HOLD, LEN, STEPS};
 
 /// The suite while it runs: the keyed chip, the next step (LEN: the hold next; past it, holding), when it starts
 /// (ms since boot; None while holding), and what the key-up left on the chip.
@@ -67,7 +67,7 @@ impl Radio {
         }
         let dac = next.src.dac();
         if prev.map(|p| p.src.dac()) != Some(dac) {
-            crate::tasks::dsp::TXTEST.signal(Some((dac.gen(), ferrite_core::txeq::Eq::Off)));
+            crate::tasks::dsp::TXTEST.signal(Some((dac.gen(), apex_core::txeq::Eq::Off)));
         }
         if txsuite::SECTION_START.contains(&(i as u8)) {
             log(b"txtest suite section ", txsuite::section(i) as u32);

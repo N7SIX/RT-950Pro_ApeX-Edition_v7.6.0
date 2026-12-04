@@ -1,7 +1,7 @@
 //! The link protocol over the simulator's cable, as a PC tool sees it (manual chapter 29, TERM-2).
 
-use ferrite_core::link::{self as wire, msg, what, MAX_WIRE, PROTOCOL};
-use ferrite_sim::simcore::SimCore;
+use apex_core::link::{self as wire, msg, what, MAX_WIRE, PROTOCOL};
+use apex_sim::simcore::SimCore;
 
 fn ask(sim: &mut SimCore, t: &mut u32, ty: u8, seq: u8, payload: &[u8]) -> Vec<u8> {
     let mut w = [0u8; MAX_WIRE];
@@ -88,14 +88,14 @@ fn reboot_restarts_the_simulator() {
 /// radio restarts on layout 3 with what was written. UPD-16.1: the page says "Updating..." while the writes come.
 #[test]
 fn a_layout_2_chip_waits_for_console() {
-    use ferrite_core::link::data::{CRC, ERASE, PROGRAM, READ, STAMP};
-    use ferrite_sim::simcore::Stored;
-    use ferrite_store::sim::SimFlash;
+    use apex_core::link::data::{CRC, ERASE, PROGRAM, READ, STAMP};
+    use apex_sim::simcore::Stored;
+    use apex_store::sim::SimFlash;
     let mut f = SimFlash::new();
     let mut h = [0xFFu8; 20];
-    h[..4].copy_from_slice(&ferrite_store::store::HEADER_MAGIC.to_le_bytes());
+    h[..4].copy_from_slice(&apex_store::store::HEADER_MAGIC.to_le_bytes());
     h[4..6].copy_from_slice(&2u16.to_le_bytes());
-    let mut c = ferrite_store::Crc32::new();
+    let mut c = apex_store::Crc32::new();
     c.update(&h[..16]);
     h[16..20].copy_from_slice(&c.get().to_le_bytes());
     f.mem[0x2_C000..0x2_C014].copy_from_slice(&h);
@@ -152,7 +152,7 @@ fn a_layout_2_chip_waits_for_console() {
     let mut crc = vec![CRC];
     crc.extend_from_slice(&0x1_0000u32.to_le_bytes());
     crc.extend_from_slice(&64u32.to_le_bytes());
-    let mut want = ferrite_store::Crc32::new();
+    let mut want = apex_store::Crc32::new();
     want.update(&rec);
     assert_eq!(ask(&mut sim, &mut t, msg::DATA_READ, 10, &crc), [&[0u8][..], &want.get().to_le_bytes()].concat());
     // layout 2's header sector goes last before the stamp (an interrupted update keeps the radio waiting)
@@ -179,14 +179,14 @@ fn a_layout_2_chip_waits_for_console() {
 /// finishes the move.
 #[test]
 fn a_power_cut_right_after_the_stamp_loses_nothing() {
-    use ferrite_core::link::data::{ERASE, PROGRAM, READ, STAMP};
-    use ferrite_sim::simcore::Stored;
-    use ferrite_store::sim::SimFlash;
+    use apex_core::link::data::{ERASE, PROGRAM, READ, STAMP};
+    use apex_sim::simcore::Stored;
+    use apex_store::sim::SimFlash;
     let mut f = SimFlash::new();
     let mut h = [0xFFu8; 20];
-    h[..4].copy_from_slice(&ferrite_store::store::HEADER_MAGIC.to_le_bytes());
+    h[..4].copy_from_slice(&apex_store::store::HEADER_MAGIC.to_le_bytes());
     h[4..6].copy_from_slice(&2u16.to_le_bytes());
-    let mut c = ferrite_store::Crc32::new();
+    let mut c = apex_store::Crc32::new();
     c.update(&h[..16]);
     h[16..20].copy_from_slice(&c.get().to_le_bytes());
     f.mem[0x2_C000..0x2_C014].copy_from_slice(&h);
@@ -335,8 +335,8 @@ fn windowed_bulk_writes_answer_every_frame() {
 /// failure is told once, so the next write goes. The simulated chip has no dictionary sectors: a write there fails.
 #[test]
 fn a_failed_raw_write_says_so() {
-    use ferrite_core::layout::DICTIONARY;
-    use ferrite_core::link::data::ERASE;
+    use apex_core::layout::DICTIONARY;
+    use apex_core::link::data::ERASE;
     let mut sim = SimCore::new(1, false);
     let mut t = 0;
     while t < 6000 {

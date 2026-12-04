@@ -4,8 +4,8 @@
 mod common;
 
 use common::Radio;
-use ferrite_core::keys::Key;
-use ferrite_sim::simcore::Event;
+use apex_core::keys::Key;
+use apex_sim::simcore::Event;
 
 /// Each key press beeps on the radio (SND-3, SND-11: the fake radio counts the beeps the Radio task would play).
 #[test]
@@ -37,6 +37,6 @@ fn alert_sounds_until_ok() {
 fn about_shows_version_and_build() {
     let mut r = Radio::new();
     r.run("menu 0 9 8; wait 300ms; expect screen \"About\"");
-    r.expect_text(ferrite_core::VERSION).expect_text("0000000");
-    r.expect_text(if ferrite_core::OFFICIAL { "Version" } else { "Unofficial" });
+    r.expect_text(apex_core::VERSION).expect_text("0000000");
+    r.expect_text(if apex_core::OFFICIAL { "Version" } else { "Unofficial" });
 }

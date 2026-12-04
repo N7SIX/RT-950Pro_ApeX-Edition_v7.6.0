@@ -7,7 +7,7 @@ use core::ops::Range;
 pub const PAGE: u32 = 256;
 pub const SECTOR: u32 = 4096;
 
-/// Wholly inside one of the writable ranges (`ferrite_core::layout::WRITABLE`, or none in the bring-up build).
+/// Wholly inside one of the writable ranges (`apex_core::layout::WRITABLE`, or none in the bring-up build).
 pub fn writable(ok: &[Range<u32>], addr: u32, len: u32) -> bool {
     addr.checked_add(len).is_some_and(|end| ok.iter().any(|r| r.start <= addr && end <= r.end))
 }

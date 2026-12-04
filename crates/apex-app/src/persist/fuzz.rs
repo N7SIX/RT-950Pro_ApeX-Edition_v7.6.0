@@ -9,9 +9,9 @@
 use super::*;
 use crate::screens::groups::{all_values, change, settable, wired};
 use crate::sample::Sample;
-use ferrite_core::msg::{Device, LiveAll};
-use ferrite_fuzzkit::{mutate, Fuzz, Rng};
-use ferrite_ui::text::Buf;
+use apex_core::msg::{Device, LiveAll};
+use apex_fuzzkit::{mutate, Fuzz, Rng};
+use apex_ui::text::Buf;
 use std::string::String;
 use std::sync::OnceLock;
 use std::vec::Vec;
@@ -166,7 +166,7 @@ fn fuzz_slot_state() {
             assert_eq!(restore(&once), once, "restored, saved and restored again differs");
             let live = LiveAll::default();
             app.tick(2000, &live, &st);
-            let mut fb = ferrite_ui::fb::FrameBuffer::new();
+            let mut fb = apex_ui::fb::FrameBuffer::new();
             app.render(&mut fb, &live, &Device::default(), &st);
         },
     );

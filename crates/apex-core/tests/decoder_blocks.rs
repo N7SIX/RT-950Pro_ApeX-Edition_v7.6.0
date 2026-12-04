@@ -1,7 +1,7 @@
 //! APRS-56.4: the DSP task's per-block work on noise, timed on the host (the radio's `work_max_us` measured
 //! 6.9 ms on a 2 ms block). Run by hand: `cargo test -p ferrite-core --release --test decoder_blocks -- --ignored
 //! --nocapture`.
-use ferrite_core::decoders::{Decoder, Found, RATE_HZ};
+use apex_core::decoders::{Decoder, Found, RATE_HZ};
 use std::time::Instant;
 
 #[test]
@@ -60,7 +60,7 @@ fn afsk_decodes_wav_dir() {
 
 /// The frames the radio's arithmetic decodes from ADC samples at 48 kHz.
 fn frames(adc: &[u16]) -> usize {
-    use ferrite_core::audio::{Decim, BLOCK_IN, BLOCK_OUT};
+    use apex_core::audio::{Decim, BLOCK_IN, BLOCK_OUT};
     {
         let (mut dec, mut d, mut n) = (Decim::new(), Decoder::afsk(), 0);
         for blk in adc.chunks(BLOCK_IN) {

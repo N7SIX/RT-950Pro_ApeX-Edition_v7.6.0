@@ -7,8 +7,8 @@ use crate::data::{Data, Fix};
 use crate::sample::{Sample, HERE};
 use crate::screens::nav::Dest;
 use crate::slot::DEFAULT_CFG;
-use ferrite_core::msg::{Device, GpsState, LiveAll};
-use ferrite_ui::fb::FrameBuffer;
+use apex_core::msg::{Device, GpsState, LiveAll};
+use apex_ui::fb::FrameBuffer;
 use std::string::{String, ToString};
 use std::vec::Vec;
 
@@ -597,7 +597,7 @@ fn local_without_a_position() {
     t.app.go_home();
     while t.app.pop_cmd().is_some() {}
     crate::screens::scan::side2(&mut t.app, &t.s);
-    assert!(!core::iter::from_fn(|| t.app.pop_cmd()).any(|c| matches!(c, ferrite_core::msg::RadioCmd::ScanChans { .. } | ferrite_core::msg::RadioCmd::Scan { .. })), "no scan");
+    assert!(!core::iter::from_fn(|| t.app.pop_cmd()).any(|c| matches!(c, apex_core::msg::RadioCmd::ScanChans { .. } | apex_core::msg::RadioCmd::Scan { .. })), "no scan");
     assert_eq!(toast(&t).as_deref(), Some("toast \"Local\" \"no position\""));
 }
 

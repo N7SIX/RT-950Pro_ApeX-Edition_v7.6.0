@@ -500,7 +500,7 @@ mod tests {
     /// HOLD_BITS. Each case's work is bounded by its samples (no loop over the input but the per-sample one).
     #[test]
     fn fuzz_recovers_after_garbage() {
-        use ferrite_fuzzkit::{bytes_to_samples, samples_to_bytes, Fuzz};
+        use apex_fuzzkit::{bytes_to_samples, samples_to_bytes, Fuzz};
         let mut b = [0u8; FRAME_MAX + 1];
         let n = sample(b"FERRITE AFTER GARBAGE", &mut b);
         let good = b[..n].to_vec();

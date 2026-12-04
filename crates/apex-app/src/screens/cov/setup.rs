@@ -87,7 +87,7 @@ fn callsign_tips() {
     }
     assert_eq!(t.app.callsign(), b"1234567");
     t.shows("over 6 characters: no APRS");
-    assert!(t.px(170, 190, ferrite_ui::gfx::AMBER) > 20, "the warning is amber");
+    assert!(t.px(170, 190, apex_ui::gfx::AMBER) > 20, "the warning is amber");
     t.tap(Key::Hash); // letters again
     t.tap(Key::Left);
     assert_eq!(t.app.callsign(), b"123456");

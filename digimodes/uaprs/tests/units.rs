@@ -219,8 +219,8 @@ fn hostile_packets_do_not_panic() {
     // overflow checks in debug builds, so arithmetic overflow fails here too.
     let mut seeds: Vec<Vec<u8>> = Vec::new();
     for set in ["wa8lmf", "suite", "spec"] {
-        // the test data's vectors when present (ferrite_fuzzkit::testdata_dir's rule); the spec packets below always
-        if let Ok(t) = std::fs::read_to_string(ferrite_fuzzkit::testdata_dir().join(format!("aprs/{set}.hex"))) {
+        // the test data's vectors when present (apex_fuzzkit::testdata_dir's rule); the spec packets below always
+        if let Ok(t) = std::fs::read_to_string(apex_fuzzkit::testdata_dir().join(format!("aprs/{set}.hex"))) {
             seeds.extend(t.lines().map(|l| (0..l.len() / 2).map(|i| u8::from_str_radix(&l[2 * i..2 * i + 2], 16).unwrap()).collect()));
         }
     }

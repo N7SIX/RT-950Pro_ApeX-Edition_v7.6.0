@@ -10,10 +10,10 @@
 mod common;
 
 use common::Radio;
-use ferrite_app::chan::{Channel, ChannelStore, MAX_CHANNELS, MAX_ZONES, ZONE_CAP};
-use ferrite_app::data::{Pos, ZoneCfg};
-use ferrite_core::keys::Key;
-use ferrite_sim::simcore::Stored;
+use apex_app::chan::{Channel, ChannelStore, MAX_CHANNELS, MAX_ZONES, ZONE_CAP};
+use apex_app::data::{Pos, ZoneCfg};
+use apex_core::keys::Key;
+use apex_sim::simcore::Stored;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::OnceLock;
@@ -54,7 +54,7 @@ fn full_image() -> Vec<u8> {
             let mut name = [0u8; 16];
             let n = format!("Ch {num:04} far");
             name[..n.len()].copy_from_slice(n.as_bytes());
-            let c = Channel { num, zone: z, rx: 14_400_000 + (num as u32 % 160) * 1_250, name, cfg: ferrite_app::slot::DEFAULT_CFG, flags: 0, tones: 0 };
+            let c = Channel { num, zone: z, rx: 14_400_000 + (num as u32 % 160) * 1_250, name, cfg: apex_app::slot::DEFAULT_CFG, flags: 0, tones: 0 };
             // a scattered order of distance: k * 7919 mod 4000 steps of about 25 m
             let d = ((k * 7919) % 4000) as i32;
             let pos = Pos { lat: here.lat + d * 2_250 * if k.is_multiple_of(2) { 1 } else { -1 }, lon: here.lon + (d % 97) * 3_000 };
@@ -138,7 +138,7 @@ fn judge(costs: &[(String, String, f64)]) {
 
 /// Text cut off is the journeys' check (clipcheck); here it is listed, not failed, so the costs are judged.
 fn quiet(r: Radio) {
-    for c in ferrite_ui::clipcheck::take() {
+    for c in apex_ui::clipcheck::take() {
         eprintln!("text cut off: {c:?}");
     }
     drop(r);
@@ -171,7 +171,7 @@ fn full_screens_50_to_59() {
 }
 #[test]
 fn full_screens_60_on() {
-    drive(60..ferrite_app::screens::nav::ALL.len() + 1);
+    drive(60..apex_app::screens::nav::ALL.len() + 1);
 }
 
 /// The channel browser's every view on a full radio: its picker's rows in turn (each zone view is alike, so the

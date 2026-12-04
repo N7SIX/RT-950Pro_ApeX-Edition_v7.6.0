@@ -8,12 +8,12 @@ use super::{Cx, Hints, View};
 use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::keys::{self as k, Key};
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::{self as k, Key};
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// What happened last.
@@ -216,7 +216,7 @@ fn draw_key(lcd: &mut impl Panel, i: usize, label: &str, seen: bool, lit: bool) 
     let y = 96 + 30 * row as i32;
     let (bg, edge, fg) = if lit { (BLUE, BLUE, BLUE_FG) } else if seen { (BG, GREEN, TEXT) } else { (BG, LINE, SUB) };
     // 25 px tall: the 9 px label and the arrows centre (DISP-19)
-    ferrite_ui::canvas::banded(lcd, x, y, 34, 26, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, x, y, 34, 26, BG, |lcd| {
         lcd.fill_r(x, y, 34, 25, 1, bg);
         lcd.frame_r(x, y, 34, 25, 1, edge);
         let b = label.as_bytes();

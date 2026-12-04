@@ -14,14 +14,14 @@ use super::{Cx, Hints, View};
 use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{CalState, Device};
-use ferrite_core::VERSION;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::{Buf, Zero};
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_core::msg::{CalState, Device};
+use apex_core::VERSION;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::{Buf, Zero};
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -111,13 +111,13 @@ fn volts(b: &mut Buf<40>, mv: u16) {
 
 /// SELF-5.1 (decisions 466, 518): the version row's label, "Unofficial" on any build but an official release's
 /// (short, so a dirty build's long version fits beside it: #309).
-const VERSION_LABEL: &str = if ferrite_core::OFFICIAL { "Version" } else { "Unofficial" };
+const VERSION_LABEL: &str = if apex_core::OFFICIAL { "Version" } else { "Unofficial" };
 
 const ABOUT: [InfoRow; 9] = [
     // SELF-5: version and build (the git commit; "+" built from uncommitted changes); SELF-5.1: amber when unofficial.
     (VERSION_LABEL, |_, b| {
-        let _ = uwrite!(b, "{} {}", VERSION, ferrite_core::build());
-        if ferrite_core::OFFICIAL { TEXT } else { AMBER }
+        let _ = uwrite!(b, "{} {}", VERSION, apex_core::build());
+        if apex_core::OFFICIAL { TEXT } else { AMBER }
     }),
     ("MCU", |Ctx { dev: d, .. }, b| {
         let t = &d.selftest;
@@ -171,13 +171,13 @@ const ABOUT: [InfoRow; 9] = [
 ];
 
 /// The unique ID (SELF-8): "R28JM FRR1S 27V4T WPTH0", its 20 base32 digits in four groups of five
-/// (`ferrite_core::uid::text`), "Not read" while all zero.
+/// (`apex_core::uid::text`), "Not read" while all zero.
 fn uid_text(b: &mut Buf<40>, d: &Device) -> u16 {
     let u = d.selftest.uid;
     if u == [0; 3] {
         return fixed(b, "Not read", SUB);
     }
-    let t = ferrite_core::uid::text(u);
+    let t = apex_core::uid::text(u);
     for (i, g) in t.chunks(5).enumerate() {
         if i > 0 {
             b.push(b" ");
@@ -266,7 +266,7 @@ const CHECKS: [InfoRow; 7] = [
     ("Calibration", |Ctx { dev: d, .. }, b| check_row(5, d, b)),
     // UPD-21: the text pack, logo and terminal templates for this build (not a transmit lock)
     ("SPI parts", |_, b| {
-        let (ok, all) = ferrite_core::part::count();
+        let (ok, all) = apex_core::part::count();
         let _ = ufmt::uwrite!(b, "{} of {}", ok, all);
         if ok == all { GREEN } else { AMBER }
     }),
@@ -280,12 +280,12 @@ const CALIBRATION: [InfoRow; 4] = [
         if t.cal == CalState::Unknown {
             return fixed(b, "Not checked", SUB);
         }
-        let f = if t.cal == CalState::CrcMismatch && t.cal_fault != ferrite_core::msg::CalFault::Unchecked { ferrite_core::msg::CalFault::None } else { t.cal_fault };
+        let f = if t.cal == CalState::CrcMismatch && t.cal_fault != apex_core::msg::CalFault::Unchecked { apex_core::msg::CalFault::None } else { t.cal_fault };
         super::groups::cal_fault_text(f, t.cal_at, b);
-        if f == ferrite_core::msg::CalFault::None && t.cal != CalState::Blank { GREEN } else { AMBER }
+        if f == apex_core::msg::CalFault::None && t.cal != CalState::Blank { GREEN } else { AMBER }
     }),
     ("CRC at install", |Ctx { dev: d, .. }, b| match d.selftest.cal {
-        CalState::CrcMismatch if d.selftest.cal_fault == ferrite_core::msg::CalFault::Unchecked => fixed(b, "Not checked", AMBER),
+        CalState::CrcMismatch if d.selftest.cal_fault == apex_core::msg::CalFault::Unchecked => fixed(b, "Not checked", AMBER),
         CalState::CrcMismatch => fixed(b, "Changed", RED),
         CalState::Unknown => fixed(b, "Not checked", SUB),
         _ => fixed(b, "Matches", GREEN),
@@ -515,7 +515,7 @@ impl View for Info {
         let d = def(self.page);
         // CAL-20: OK's action; not while the store couldn't check it (accepting needs the store)
         let t = &cx.dev.selftest;
-        app.cal_changed = t.cal == ferrite_core::msg::CalState::CrcMismatch && t.cal_fault != ferrite_core::msg::CalFault::Unchecked;
+        app.cal_changed = t.cal == apex_core::msg::CalState::CrcMismatch && t.cal_fault != apex_core::msg::CalFault::Unchecked;
         app.new_page(lcd, Mix::new().any(&self.page).get());
         if let Page::Help(h) = self.page {
             return help::render(app, lcd, h);
@@ -544,7 +544,7 @@ impl View for Info {
             let y = 30 + 20 * d.rows.len() as i32;
             let h = (292 - y).min(110);
             let note = note_text(self.page, d.note);
-            ferrite_ui::canvas::banded(lcd, 0, y - 6, 240, 300 - y + 6, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, y - 6, 240, 300 - y + 6, BG, |lcd| {
                 lcd.fill_r(8, y, 224, h, 2, SURFACE);
                 w::wrap(lcd, 16, 208, y + 3, y + h - 3, y + 16, 15, note.as_bytes(), &UI_12, TEXT, SURFACE);
             });

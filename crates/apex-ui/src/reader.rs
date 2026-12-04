@@ -62,7 +62,7 @@ pub fn progress(lcd: &mut impl Gfx, phase: Phase, done: u32, total: u32) {
     if total == 0 {
         return;
     }
-    let pct = ferrite_core::reader::percent(done, total);
+    let pct = apex_core::reader::percent(done, total);
     let w = BAR_W * pct as i32 / 100;
     let end = pct == 100 && phase == Phase::Checking;
     lcd.fill(BAR_X, BAR_Y, w, BAR_H, if end { GREEN } else { BLUE });

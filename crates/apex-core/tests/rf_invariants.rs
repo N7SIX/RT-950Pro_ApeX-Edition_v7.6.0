@@ -10,10 +10,10 @@
 //! - two RX selects only for the bench test's hold (VHF and UHF, SAFE-24), never with a TX select on;
 //! - a TX select only between key-up and unkey, the PA ramp only on a TX path with its chip transmitting.
 
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::path::{Act, Cause, Path, Rx, Sel, Steps};
-use ferrite_core::txplan::Region;
-use ferrite_core::txseq::{Cfg, Kind, Req, TxSeq};
+use apex_core::freq::{mhz, Freq10};
+use apex_core::path::{Act, Cause, Path, Rx, Sel, Steps};
+use apex_core::txplan::Region;
+use apex_core::txseq::{Cfg, Kind, Req, TxSeq};
 
 #[derive(Default)]
 struct Pins {
@@ -219,8 +219,8 @@ fn random_sequences_keep_the_rules() {
 /// never moves, the receiving chip never transmits, and the audio switching is stock's (decision 95).
 #[test]
 fn crossband_sequences_keep_the_rules() {
-    use ferrite_core::msg::XbCfg;
-    use ferrite_core::xb::{Cmd, Repeater};
+    use apex_core::msg::XbCfg;
+    use apex_core::xb::{Cmd, Repeater};
     let pairs = [(mhz(146) + 52_000, mhz(446)), (mhz(145) + 50_000, mhz(433) + 50_000), (mhz(147), mhz(442))];
     let mut rng = Rng(93);
     let (mut keys, mut refused) = (0, 0);
@@ -295,7 +295,7 @@ fn crossband_sequences_keep_the_rules() {
                         // XB-5 (decision 163): the receive path may be on the other side's chip after a hop; the
                         // key-up moves it to the receiving side, never refusing for that.
                         Err(e) => {
-                            assert_ne!(e, ferrite_core::txplan::Refusal::RelayMismatch, "{what}: a pass refused for the hop");
+                            assert_ne!(e, apex_core::txplan::Refusal::RelayMismatch, "{what}: a pass refused for the hop");
                             refused += 1;
                             rep.refused(now);
                         }
@@ -306,7 +306,7 @@ fn crossband_sequences_keep_the_rules() {
                 Some(Cmd::Reopen) => path.xb_reopen(&mut s),
                 None => {
                     if let Some(e) = seq.tick(&cfg, true, &mut path, now, &mut s) {
-                        if e != ferrite_core::txseq::Event::PreAlert {
+                        if e != apex_core::txseq::Event::PreAlert {
                             rep.cut(now);
                         }
                     }
@@ -337,9 +337,9 @@ fn sizes() {
     assert_eq!(size_of::<Path>(), 48);
     assert_eq!(size_of::<Steps>(), 33);
     assert_eq!(size_of::<TxSeq>(), 36);
-    assert_eq!(size_of::<ferrite_core::watch::Watch>(), 56); // 46 + padding: WATCH-17.3's last look per chip; APRS-21.4's 8
-    assert_eq!(size_of::<ferrite_core::scan::Scan>(), 60);
+    assert_eq!(size_of::<apex_core::watch::Watch>(), 56); // 46 + padding: WATCH-17.3's last look per chip; APRS-21.4's 8
+    assert_eq!(size_of::<apex_core::scan::Scan>(), 60);
     // The repeater: 168 bytes, 100 of them the running screen's XbLive (the 60-column strip); held only while
     // the repeater runs, in the Radio task's state.
-    assert_eq!(size_of::<ferrite_core::xb::Repeater>(), 168);
+    assert_eq!(size_of::<apex_core::xb::Repeater>(), 168);
 }

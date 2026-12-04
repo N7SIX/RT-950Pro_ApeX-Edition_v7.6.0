@@ -43,7 +43,7 @@ static TX_BYTES: [AtomicU32; UART_COUNT] = [const { AtomicU32::new(0) }; UART_CO
 static FRAMING: [AtomicU32; UART_COUNT] = [const { AtomicU32::new(0) }; UART_COUNT];
 static OVERRUN: [AtomicU32; UART_COUNT] = [const { AtomicU32::new(0) }; UART_COUNT];
 /// TERM-13.1 (issue #236): bytes were lost on this port (its ring full, or an overrun) and the gap isn't marked
-/// yet: the next byte that finds room for two goes in behind [`ferrite_core::link::LOST`]. The cable and Bluetooth
+/// yet: the next byte that finds room for two goes in behind [`apex_core::link::LOST`]. The cable and Bluetooth
 /// only ([`MARKS`]); the GPS's NMEA has its own checksums.
 static LOST: [AtomicBool; UART_COUNT] = [const { AtomicBool::new(false) }; UART_COUNT];
 static MARKS: [bool; UART_COUNT] = [true, false, true];
@@ -127,11 +127,11 @@ pub(super) fn poll_rx() {
 /// byte arriving while the PLL locks comes in whole; a rate the crystal can't reach (the cable's 921600) keeps
 /// its divisor, and a byte then may be lost.
 ///
-/// [`CRYSTAL`]: ferrite_core::clocktree::CRYSTAL
-pub(super) fn retime(t: ferrite_core::clocktree::Tree) {
+/// [`CRYSTAL`]: apex_core::clocktree::CRYSTAL
+pub(super) fn retime(t: apex_core::clocktree::Tree) {
     for (id, u) in HW.iter().enumerate() {
         let baud = RATE[id].load(Relaxed);
-        if baud != 0 && (t != ferrite_core::clocktree::CRYSTAL || t.baud_ok(baud)) && rd(u.base + USART_CTRL1) & USART_CTRL1_UEN != 0 {
+        if baud != 0 && (t != apex_core::clocktree::CRYSTAL || t.baud_ok(baud)) && rd(u.base + USART_CTRL1) & USART_CTRL1_UEN != 0 {
             // Written with the port on: turning it off for this could pull the TX pin low (a break on the cable).
             wr(u.base + USART_BAUDR, t.baudr(baud));
         }
@@ -326,7 +326,7 @@ fn take_rx(id: usize, base: u32, sts: u32) {
                     LOST[id].store(true, Relaxed);
                 }
             } else if r.room() >= 2 {
-                r.put(ferrite_core::link::LOST);
+                r.put(apex_core::link::LOST);
                 r.put(b);
                 LOST[id].store(false, Relaxed);
             } else {

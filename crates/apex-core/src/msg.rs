@@ -136,7 +136,7 @@ pub enum RadioCmd {
     /// looking at the active slot's own frequency and holds there on a carrier (MODE-5, decision 115).
     ScopeCfg { bars: u8, dwell: u8, strip: bool },
     /// A key or knob step while the scope or home's strip sweeps: the sweep waits and its pass starts again, so the
-    /// UI handles the input first (SCOPE-14, `ferrite_core::sweephold`).
+    /// UI handles the input first (SCOPE-14, `apex_core::sweephold`).
     SweepHold,
     /// Band scope: listen on a frequency with the scope's mode (0 FM, 1 NFM, 2 AM), the path set first
     /// (SCOPE-11); `freq` 0 goes back to sweeping.
@@ -433,7 +433,7 @@ pub struct TxLive {
     pub dtmf_sent: u8,
     /// VOX hears speech (the tail included): the UI keys the active slot while it is set (VOX-13).
     pub voice: bool,
-    /// SAFE-14: the PTT inputs held since boot for over 1 s and not let go (`ferrite_radio::ptt` bits: 1 PTT A,
+    /// SAFE-14: the PTT inputs held since boot for over 1 s and not let go (`apex_radio::ptt` bits: 1 PTT A,
     /// 2 PTT B, 4 the side connector's), and in the high nibble those stuck at some time since boot
     /// ([`crate::stuck::latch`]): the UI shows "PTT stuck" with the names while held and 2 s after.
     pub ptt_stuck: u8,

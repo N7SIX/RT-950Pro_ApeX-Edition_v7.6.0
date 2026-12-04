@@ -527,8 +527,8 @@ mod tests {
         let d: [u32; 7] = core::array::from_fn(|i| b"146.520"[i] as u32);
         text_like_reference(b"146.520", &d, &DIG_46, 1);
         text_like_reference(b"146.520", &d, &DIG_28, 5);
-        let wm: [u32; 7] = core::array::from_fn(|i| b"FERRITE"[i] as u32);
-        text_like_reference(b"FERRITE", &wm, &WORD_40, 30);
+        let wm: [u32; 7] = core::array::from_fn(|i| b"APEX ED"[i] as u32);
+        text_like_reference(b"APEX ED", &wm, &WORD_40, 30);
         // past the characters that keep their place: same pixels, decoded from the top
         let long = [b'8'; RLE_CHARS + 3];
         let lc = [b'8' as u32; RLE_CHARS + 3];
@@ -595,7 +595,7 @@ mod tests {
         assert_eq!(text4_width(b"1", &DIG_46), text4_width(b"8", &DIG_46), "digits not tabular");
         fb.text4(-30, 10, b"146.520", &DIG_46, TEXT, BG); // off the left and top edges
         fb.text4(200, 330, b"146.520", &DIG_46, TEXT, BG); // off the right and bottom edges
-        fb.text4_aligned(120, 160, Align::Center, b"FERRITE", &WORD_40, TEXT, BG);
+        fb.text4_aligned(120, 160, Align::Center, b"APEX ED", &WORD_40, TEXT, BG);
         let (mut l, mut r) = (W, 0);
         let top = 160 - WORD_40.ascent as i32;
         for py in top..top + WORD_40.line_h as i32 {

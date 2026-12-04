@@ -11,7 +11,7 @@ use super::{modify, wr};
 /// makes PA5 analog.
 pub fn set(v: u8) {
     let dry = crate::chan::DRY_TX.load(core::sync::atomic::Ordering::SeqCst);
-    let v = ferrite_core::txseq::pa_drive(v, dry);
+    let v = apex_core::txseq::pa_drive(v, dry);
     if v == 0 {
         return zero();
     }

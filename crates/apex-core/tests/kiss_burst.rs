@@ -1,7 +1,7 @@
 //! KISS-14 (decision 516): a KISS client's queued frames go out in one key-up, back to back: what the DSP task
 //! transmits for a burst, decoded again.
 
-use ferrite_core::audio::{afsk_tx, burst_bits, burst_push, tx_bits, uafsk, TxBits, BURST_MAX, DAC_HZ};
+use apex_core::audio::{afsk_tx, burst_bits, burst_push, tx_bits, uafsk, TxBits, BURST_MAX, DAC_HZ};
 use uafsk::demod::Config;
 use uafsk::Demodulator;
 

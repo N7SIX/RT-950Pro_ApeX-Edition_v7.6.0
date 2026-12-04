@@ -3,7 +3,7 @@
 //! wrote (as the radio reads them from its SPI flash, each checked by its header, build ID and CRC);
 //! `--no-parts` gives a chip without them, so every user of a part shows its fallback.
 
-use ferrite_core::part::{self, Kind};
+use apex_core::part::{self, Kind};
 use std::sync::OnceLock;
 
 /// Every part's body as built into this crate's host build, in `part::KINDS` order.
@@ -12,10 +12,10 @@ pub fn bodies() -> Vec<(Kind, Vec<u8>)> {
         .iter()
         .map(|k| {
             let body = match &k.magic {
-                b"FTXT" => ferrite_app::text::BODY.to_vec(),
-                b"FLGO" => ferrite_ui::logo::body(),
-                b"FVTP" => ferrite_app::term::template_pack().to_vec(),
-                b"FDIC" => ferrite_app::words::BODY.to_vec(),
+                b"FTXT" => apex_app::text::BODY.to_vec(),
+                b"FLGO" => apex_ui::logo::body(),
+                b"FVTP" => apex_app::term::template_pack().to_vec(),
+                b"FDIC" => apex_app::words::BODY.to_vec(),
                 m => panic!("no body for part {m:?}"),
             };
             (k.clone(), body)
@@ -46,11 +46,11 @@ pub fn write_all(dir: &std::path::Path, build: &str) -> Vec<(Kind, usize, usize)
 }
 
 /// The airline table (ACARS-6, decision 495): `tools/airlines.csv` packed, the `.ffw`'s `airlines.bin` at
-/// [`ferrite_core::layout::AIRLINES`]. Unlike the other parts it has no build header: its own (magic `FAIR`, count,
+/// [`apex_core::layout::AIRLINES`]. Unlike the other parts it has no build header: its own (magic `FAIR`, count,
 /// CRC) is checked, so Console can write a newer list to any build.
 pub fn airlines() -> Vec<u8> {
-    let mut out = vec![0u8; ferrite_core::layout::AIRLINES.len()];
-    let p = ferrite_core::airlines::pack_csv(include_str!("../../tools/airlines.csv"), &mut out).expect("tools/airlines.csv packs");
+    let mut out = vec![0u8; apex_core::layout::AIRLINES.len()];
+    let p = apex_core::airlines::pack_csv(include_str!("../../tools/airlines.csv"), &mut out).expect("tools/airlines.csv packs");
     out.truncate(p.len);
     out
 }

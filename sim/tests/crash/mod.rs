@@ -9,9 +9,9 @@
 #![allow(dead_code)]
 
 use crate::common::Radio;
-use ferrite_core::keys::{Key, PTT_A, PTT_B};
-use ferrite_core::txplan::Refusal;
-use ferrite_sim::simcore::{Event, RepaintMiss};
+use apex_core::keys::{Key, PTT_A, PTT_B};
+use apex_core::txplan::Refusal;
+use apex_sim::simcore::{Event, RepaintMiss};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 /// `FERRITE_FUZZ_SCALE` (default 1, at least 1).
@@ -399,7 +399,7 @@ fn repaint_known(m: &RepaintMiss) -> bool {
 /// Low Power Mode's mode line, the satellite pass page with HD).
 pub const CLIPS_KNOWN: &[(&str, &str, &str)] = &[];
 
-fn clip_known(c: &ferrite_ui::clipcheck::Clip) -> bool {
+fn clip_known(c: &apex_ui::clipcheck::Clip) -> bool {
     CLIPS_KNOWN.iter().any(|&(t, f, _)| c.text.contains(t) && c.at.map_or(f.is_empty(), |a| !f.is_empty() && a.file().ends_with(f)))
 }
 
@@ -407,7 +407,7 @@ fn clip_known(c: &ferrite_ui::clipcheck::Clip) -> bool {
 /// the App wants is the one running (MODE-2), no text was cut off (clipcheck) and, when `repaint` is on for this
 /// input, each frame matched a fresh repaint (DISP-31). A panic anywhere is caught by [`attempt`].
 pub fn check(r: &mut Radio) -> Result<(), String> {
-    let clips: Vec<_> = ferrite_ui::clipcheck::take().into_iter().filter(|c| !clip_known(c)).collect();
+    let clips: Vec<_> = apex_ui::clipcheck::take().into_iter().filter(|c| !clip_known(c)).collect();
     if let Some(c) = clips.first() {
         return Err(format!("text cut off: {} {:?} at {} ({})", c.kind, c.text, c.at.map_or(String::new(), |a| a.file().to_string()), c.context));
     }
@@ -416,14 +416,14 @@ pub fn check(r: &mut Radio) -> Result<(), String> {
     }
     let rt = r.sim.readback_texts();
     let n = rt.lines().count();
-    if n > ferrite_core::liveview::LINES {
-        return Err(format!("{n} readback lines, Live View carries {}", ferrite_core::liveview::LINES));
+    if n > apex_core::liveview::LINES {
+        return Err(format!("{n} readback lines, Live View carries {}", apex_core::liveview::LINES));
     }
     for l in rt.lines() {
         let mut c = [0u8; 256];
-        let k = ferrite_core::liveview::compact(l.as_bytes(), &mut c);
-        let e = ferrite_core::liveview::encoded_len(&c[..k]);
-        if !(k == l.len() || l.starts_with("state")) || e > ferrite_core::liveview::LINE_ROOM {
+        let k = apex_core::liveview::compact(l.as_bytes(), &mut c);
+        let e = apex_core::liveview::encoded_len(&c[..k]);
+        if !(k == l.len() || l.starts_with("state")) || e > apex_core::liveview::LINE_ROOM {
             return Err(format!("a readback line Live View would cut ({e} coded bytes): {l}"));
         }
     }

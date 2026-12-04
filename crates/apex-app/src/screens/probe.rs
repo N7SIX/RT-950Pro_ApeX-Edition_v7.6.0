@@ -19,14 +19,14 @@ use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::slot::tone_text;
 use crate::{App, Screen};
-use ferrite_core::freq::Freq10;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{LiveAll, ModeLive, Param, RadioCmd};
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::Freq10;
+use apex_core::keys::Key;
+use apex_core::msg::{LiveAll, ModeLive, Param, RadioCmd};
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// The slot card both screens open with: letter, VFO/channel and band, S-meter text; the frequency.
@@ -192,7 +192,7 @@ impl View for ToneSearch {
             kind.push(m.as_bytes());
         }
         if app.dirty(4, Mix::new().h(&d).h(&kind).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 100, 240, 60, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 100, 240, 60, BG, |lcd| {
                 if t != 0 {
                     w::field(lcd, 8, 224, 102, 118, 114, b"Found", const { &w::st(&UI_12, SUB, BG, Align::Left) });
                     lcd.text4_rows(8, 152, d.as_bytes(), &DIG_46, GREEN, BG, 118, 154);
@@ -279,7 +279,7 @@ pub struct Counter {
 /// TSRCH-10: what the counter reports: 64–1300 MHz, outside chip 1's 630–756 MHz gap. 18–64 MHz would need the
 /// band relay, which the counter never moves (SAFE-20).
 pub fn countable(f: Freq10) -> bool {
-    use ferrite_core::freq::mhz;
+    use apex_core::freq::mhz;
     (mhz(64)..=mhz(1300)).contains(&f) && !(mhz(630) + 1..mhz(756)).contains(&f)
 }
 
@@ -354,7 +354,7 @@ impl View for Counter {
         let (f, rssi, live) = self.shown(app, cx.live);
         if app.dirty(1, Mix::new().h(&self.hold).get()) {
             w::field(lcd, 8, 170, 22, 40, 35, b"Strongest nearby signal", const { &w::st(&UI_12, SUB, BG, Align::Left) });
-            ferrite_ui::canvas::banded(lcd, 178, 22, 62, 18, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 178, 22, 62, 18, BG, |lcd| {
                 if self.hold {
                     w::tag(lcd, 232, 23, b"HOLD", AMBER, BG);
                 }
@@ -362,7 +362,7 @@ impl View for Counter {
         }
         // DISP-31: and whether it is live (white) or the last reading (grey): it stayed white once stale
         if app.dirty(2, Mix::new().h(&f).h(&(live || self.hold)).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 42, 240, 52, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 42, 240, 52, BG, |lcd| {
                 if f == 0 {
                     w::field(lcd, 8, 224, 56, 76, 70, b"Listening...", const { &w::st(&UI_12B, AMBER, BG, Align::Left) });
                 } else {

@@ -1,7 +1,7 @@
 //! The tone hint (manual chapter 22, TSRCH-12 to TSRCH-15): a carrier keeps a slot's noise squelch open but its
 //! CTCSS or DCS tone squelch keeps the audio shut, so the Radio task measures the tone on air and the card says
 //! what it heard. This is the decision, per slot: when to switch the chip's sub-tone detectors to scan, when to put
-//! the slot's own detector back, and what to show. The registers are `ferrite_radio::chip`'s.
+//! the slot's own detector back, and what to show. The registers are `apex_radio::chip`'s.
 
 use crate::freq::Freq10;
 

@@ -2,8 +2,8 @@
 //! hits, the TX question, on a channel; the counter's hold and its hits.
 
 use super::*;
-use ferrite_core::freq::mhz;
-use ferrite_core::msg::ModeLive;
+use apex_core::freq::mhz;
+use apex_core::msg::ModeLive;
 
 fn tone_live(t: &mut T, tone: u16) {
     t.live.mode = ModeLive::Probe { freq: 0, rssi: -80, tone };

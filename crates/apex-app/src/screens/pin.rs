@@ -9,12 +9,12 @@ use super::{Cx, Hints, View};
 use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// Misses before the wait, and the wait (PIN-3).
@@ -405,7 +405,7 @@ impl View for Pin {
             }
             for i in 0..MAX as i32 {
                 let (bx, filled) = (36 + 29 * i, i < n as i32);
-                ferrite_ui::canvas::banded(lcd, bx, 110, 24, 32, BG, |lcd| {
+                apex_ui::canvas::banded(lcd, bx, 110, 24, 32, BG, |lcd| {
                     lcd.frame_r(bx, 110, 24, 32, 2, if i == n as i32 { BLUE } else { LINE });
                     if filled && set {
                         lcd.text4_aligned(bx + 12, 132, Align::Center, &digits[i as usize..i as usize + 1], &UI_15B, TEXT, BG);

@@ -8,7 +8,7 @@ use crate::aprs::{beacon_due, retry_wait, AprsCfg, LastBeacon, TRIES};
 use crate::aprs_live::SentLog;
 use crate::data::{Beacon, Fix, Message, MsgState, Pos, SentBeacon, Station, Sym};
 use core::cell::Cell;
-use ferrite_ui::text::Buf;
+use apex_ui::text::Buf;
 
 /// Messages sent or received since start, newest first; older ones drop off.
 const LIVE: usize = 6;

@@ -2,14 +2,14 @@
 //!
 //! Back to stock for a radio that isn't running Ferrite (BACKUP-13, decision 405): Ferrite Console loads this
 //! through the stock bootloader, writes the owner's backup back into Ferrite's ranges with the same requests and
-//! the same code as Ferrite's own way back (`STOCK_RESTORE`, BACKUP-7, LINK-8; `ferrite_store::restore`), then
+//! the same code as Ferrite's own way back (`STOCK_RESTORE`, BACKUP-7, LINK-8; `apex_store::restore`), then
 //! `FINISH` restarts into the bootloader and Console sends the stock firmware. If the bootloader's window is missed,
 //! the restorer simply starts again (Ferrite would set up its storage over the restored data; this never does).
 //!
-//! Writes go only inside `ferrite_core::layout::WRITABLE` ([`nor`], the firmware's guard): never calibration, the
+//! Writes go only inside `apex_core::layout::WRITABLE` ([`nor`], the firmware's guard): never calibration, the
 //! bootloader's fonts or its update area. It answers only `STOCK_RESTORE`, plain frames only (no compression,
 //! as the firmware's restore loop); anything else is `busy`. One thread, no executor: the restore's futures run
-//! with `ferrite_store::block`, the chip waited for by a busy wait. The HAL, the board's pins and safe state and
+//! with `apex_store::block`, the chip waited for by a busy wait. The HAL, the board's pins and safe state and
 //! the panel bus are the firmware's own files (`#[path]` below), as the reader's.
 #![no_std]
 #![no_main]
@@ -44,9 +44,9 @@ mod screen;
 use board::{POWER_HOLD, POWER_SW};
 use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use cortex_m_rt::{entry, exception, ExceptionFrame};
-use ferrite_core::link::{self as wire, msg, Status, MAX_PAYLOAD, MAX_WIRE};
-use ferrite_store::restore::{serve, After};
-use ferrite_ui::boot::{self, BootInfo};
+use apex_core::link::{self as wire, msg, Status, MAX_PAYLOAD, MAX_WIRE};
+use apex_store::restore::{serve, After};
+use apex_ui::boot::{self, BootInfo};
 use hal::{clock, sys, time, uart};
 use report::UART_CPS;
 
@@ -176,7 +176,7 @@ fn power_off(why: &[u8]) -> ! {
 // ---- the restore ----
 
 fn screen(lcd: &mut screen::Screen, note: &[u8]) {
-    let b = BootInfo { version: ferrite_core::VERSION, callsign: None, line: Some(b"Back to stock"), owner: None, checks: &[], note: Some(note) };
+    let b = BootInfo { version: apex_core::VERSION, callsign: None, line: Some(b"Back to stock"), owner: None, checks: &[], note: Some(note) };
     boot::draw(lcd, &b);
 }
 
@@ -238,7 +238,7 @@ fn main() -> ! {
                     started = true;
                     screen(&mut lcd, b"Restoring: keep the cable in");
                 }
-                let (n, after) = ferrite_store::block(serve(&mut chip, size, ranges, uid, &p[..pl], &mut ans));
+                let (n, after) = apex_store::block(serve(&mut chip, size, ranges, uid, &p[..pl], &mut ans));
                 (ty, seq, n, after)
             }
         };

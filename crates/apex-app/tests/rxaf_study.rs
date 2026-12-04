@@ -10,13 +10,13 @@
 //! `cargo test --release -p ferrite-app --test rxaf_study -- --ignored --nocapture` (about 90 s; from a worktree, set
 //! `TESTDATA` to the test data checkout's absolute path).
 
-use ferrite_core::audio::ADC_HZ;
+use apex_core::audio::ADC_HZ;
 use std::f64::consts::PI;
 
-/// A recording of the test data (`ferrite_fuzzkit::testdata_dir`'s rule), when present, else a skip note: the
+/// A recording of the test data (`apex_fuzzkit::testdata_dir`'s rule), when present, else a skip note: the
 /// off-air APRS recordings (`aprs/`) are private, the WA8LMF CD comes from the testdata repo's `fetch/all.sh`.
 fn testdata(rel: &str) -> Option<std::path::PathBuf> {
-    if rel.starts_with("aprs/") { ferrite_fuzzkit::testdata_private_file(rel) } else { ferrite_fuzzkit::testdata_file(rel) }
+    if rel.starts_with("aprs/") { apex_fuzzkit::testdata_private_file(rel) } else { apex_fuzzkit::testdata_file(rel) }
 }
 
 fn read_wav(path: &std::path::Path) -> Option<(Vec<i16>, u32)> {
@@ -144,17 +144,17 @@ fn as_adc(s: &[f64], rate: u32, rms: f64) -> Vec<u16> {
         .collect()
 }
 
-/// `ferrite_core::audio`'s decimating low-pass (private there), copied.
+/// `apex_core::audio`'s decimating low-pass (private there), copied.
 static TAPS: [i32; 31] = [-4, 7, 46, 104, 135, 69, -150, -490, -788, -780, -199, 1070, 2877, 4799, 6275, 6826, 6275, 4799, 2877, 1070, -199, -780, -788, -490, -150, 69, 135, 104, 46, 7, -4];
 
 /// Frames with a good CRC through the radio's path at 24 kHz (rate_study.rs's, with the radio's 31-tap low-pass).
 fn frames(adc: &[u16], highpass: bool) -> u32 {
-    let rate = ferrite_core::decoders::RATE_HZ;
+    let rate = apex_core::decoders::RATE_HZ;
     let step = (ADC_HZ / rate) as usize;
     let t = &TAPS;
     let mut hist = vec![0i16; t.len()];
     let (mut at, mut phase, mut dc) = (0usize, 0usize, 2048i32 << 16);
-    use ferrite_core::audio::uafsk::{fsk::Config, Demodulator};
+    use apex_core::audio::uafsk::{fsk::Config, Demodulator};
     let mut d = Box::new(Demodulator::<3, 1>::new(Config { highpass, ..Config::new(rate) }));
     let mut n = 0;
     for &a in adc {

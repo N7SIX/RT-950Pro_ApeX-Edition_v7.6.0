@@ -1,7 +1,7 @@
-//! SAFE-14's stuck PTT notice, shared by the Radio task (which watches the inputs, `ferrite_radio::ptt`) and the UI
+//! SAFE-14's stuck PTT notice, shared by the Radio task (which watches the inputs, `apex_radio::ptt`) and the UI
 //! (which shows them): the inputs as bits, and their names.
 
-/// The inputs, as bits of `TxLive::ptt_stuck` (its low nibble: stuck now) and `ferrite_radio::ptt`'s masks.
+/// The inputs, as bits of `TxLive::ptt_stuck` (its low nibble: stuck now) and `apex_radio::ptt`'s masks.
 pub const PTT_A: u8 = 1;
 pub const PTT_B: u8 = 2;
 pub const PTT_EXT: u8 = 4;

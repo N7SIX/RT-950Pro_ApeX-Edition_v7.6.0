@@ -2,8 +2,8 @@
 
 use super::*;
 
-/// The pins, waits and chip steps a path plan moves ([`ferrite_radio::run`]).
-impl ferrite_radio::Hw for Radio {
+/// The pins, waits and chip steps a path plan moves ([`apex_radio::run`]).
+impl apex_radio::Hw for Radio {
     fn pin(&mut self, p: Pin, high: bool) {
         match p {
             Pin::Sel(s) => RF_PINS[s as usize].write(high),
@@ -59,7 +59,7 @@ impl ferrite_radio::Hw for Radio {
             self.chip(n).tx_off();
             // VOX-15.3: a raised pre-emphasis gain back to stock's (receive and the next key-up start from it)
             if self.tx.pre_raised.take() == Some(n) {
-                ferrite_radio::chip::pre_gain_stock(&mut self.chip(n));
+                apex_radio::chip::pre_gain_stock(&mut self.chip(n));
             }
         }
     }

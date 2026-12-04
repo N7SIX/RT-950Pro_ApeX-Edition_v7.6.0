@@ -19,13 +19,13 @@ use crate::chan::ChannelStore;
 use crate::data::{Data, Draft, Op, SentBeacon, Station};
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_core::msg::{Device, LiveAll};
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_core::msg::{Device, LiveAll};
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// GPS-20: station `i`'s last position as a waypoint named with its callsign.
@@ -652,7 +652,7 @@ fn weather(units: u8, w: &crate::aprs::Wx, b: &mut Buf<40>) {
     }
     if let Some(r) = w.rain.filter(|&r| r > 0) {
         sep(b);
-        let _ = if units == 1 { uwrite!(b, "rain {}.{}\"", r / 100, ferrite_ui::text::Zero(r as u32 % 100, 2)) } else { uwrite!(b, "rain {} mm", (r as u32 * 254 + 500) / 1000) };
+        let _ = if units == 1 { uwrite!(b, "rain {}.{}\"", r / 100, apex_ui::text::Zero(r as u32 % 100, 2)) } else { uwrite!(b, "rain {} mm", (r as u32 * 254 + 500) / 1000) };
     }
     if b.is_empty() {
         b.set(b"-");
@@ -671,7 +671,7 @@ fn station(app: &mut App, lcd: &mut impl Panel, s: &Station, data: &dyn Data, li
     };
     let moving = s.course.is_some_and(|c| c.1 > 0);
     if app.dirty(R_TOP, Mix::new().h(&s.call).any(&s.sym).h(&moving).h(&where_).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 20, 156, 102, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 20, 156, 102, BG, |lcd| {
             lcd.text4(8, 42, s.call.as_bytes(), &UI_15B, TEXT, BG);
             let mut t = Buf::<24>::new();
             t.push(s.sym.name().as_bytes());

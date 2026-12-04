@@ -52,9 +52,9 @@ fn lock_mode_chosen_at_the_lock() {
     assert_eq!(t.app.lock_mode(), Some(Lock::Keypad), "locked at once, the keypad");
     let p = t.app.toast.expect("the lock's popup");
     assert!(p.center && p.head.as_bytes() == b"Keypad locked" && p.body.as_bytes() == crate::LOCK_ASK);
-    assert!(ferrite_ui::widgets::popup_fits(b"Keypad locked", crate::LOCK_ASK), "the popup's lines fit");
+    assert!(apex_ui::widgets::popup_fits(b"Keypad locked", crate::LOCK_ASK), "the popup's lines fit");
     for (head, body) in [(&b"All keys locked"[..], &b"PTT works"[..]), (b"All keys locked", b"PTT too")] {
-        assert!(ferrite_ui::widgets::popup_fits(head, body));
+        assert!(apex_ui::widgets::popup_fits(head, body));
     }
     // releasing # and doing nothing leaves Keypad: the popup goes, * is then a locked key
     t.wait(3_100);
@@ -94,7 +94,7 @@ fn lock_mode_chosen_at_the_lock() {
 fn lock_covers_ptt() {
     let mut t = T::new();
     t.app.radio.tx_built = true;
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), false);
     let s = store();
     for (m, keys) in [(Lock::Keypad, true), (Lock::AllButPtt, true), (Lock::All, false)] {
         lock_in(&mut t, m);
@@ -105,7 +105,7 @@ fn lock_covers_ptt() {
         assert_eq!(t.app.toast.is_some_and(|x| x.head.as_bytes() == b"Locked:"), !keys);
         t.app.key_up(Key::PTT, at + 300, &s);
         t.t = at + 400;
-        let bar = t.app.status_bar(&t.live, &ferrite_core::msg::Device::default());
+        let bar = t.app.status_bar(&t.live, &apex_core::msg::Device::default());
         assert_eq!((bar.locked, bar.lock_ptt), (true, !keys), "KEY-14.3: the padlock red when PTT is locked too");
         t.wait(500);
         t.hold(Key::Hash);
@@ -162,8 +162,8 @@ fn busy_lockout_default_reaches_the_vfos() {
 /// SQL-12.3: the level as a number for 0 7 3 1 dBm.
 #[test]
 fn smeter_as_dbm() {
-    assert_eq!(ferrite_ui::widgets::dbm_text(-93).as_bytes(), b"-93 dBm");
-    assert_eq!(ferrite_ui::widgets::dbm_text(-200).as_bytes(), b"-140 dBm");
+    assert_eq!(apex_ui::widgets::dbm_text(-93).as_bytes(), b"-93 dBm");
+    assert_eq!(apex_ui::widgets::dbm_text(-200).as_bytes(), b"-140 dBm");
     let mut t = T::new();
     assert!(change(&mut t.app, &[7, 3, 1], 1));
     assert!(t.app.set.smeter_dbm);
@@ -266,9 +266,9 @@ fn aprs_symbol_delay_and_level() {
     assert_eq!(t.app.aprs_cfg().tx_level, 2);
     crate::screens::groups::reset(&mut t.app, &[5, 9, 4]);
     assert_eq!(t.app.aprs_cfg().tx_level, 1);
-    let a = ferrite_core::audio::AFSK_AMPS;
-    assert!(a[0] < a[1] && a[1] == ferrite_core::audio::AFSK_AMP && a[1] < a[2]);
-    assert_eq!(ferrite_core::audio::afsk_tx(300).amp, ferrite_core::audio::afsk_tx_at(300, 1).amp);
+    let a = apex_core::audio::AFSK_AMPS;
+    assert!(a[0] < a[1] && a[1] == apex_core::audio::AFSK_AMP && a[1] < a[2]);
+    assert_eq!(apex_core::audio::afsk_tx(300).amp, apex_core::audio::afsk_tx_at(300, 1).amp);
 }
 
 /// SQL-9.3: SIDE1 is the monitor key on every screen that doesn't give it a job of its own (it worked on home

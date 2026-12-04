@@ -14,19 +14,19 @@ use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::sat::{LEADS, SAT_SLOT};
 use crate::{App, Screen};
-use ferrite_core::freq::Freq10;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{LiveAll, ModeLive};
-use ferrite_core::sat::data::State;
-use ferrite_core::sat::fmath::{rad, sin_cos};
-use ferrite_core::sat::look::{self, Look};
-use ferrite_core::sat::pass::Pass;
-use ferrite_ui::assets::*;
-use ferrite_ui::font4::Font4;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::Freq10;
+use apex_core::keys::Key;
+use apex_core::msg::{LiveAll, ModeLive};
+use apex_core::sat::data::State;
+use apex_core::sat::fmath::{rad, sin_cos};
+use apex_core::sat::look::{self, Look};
+use apex_core::sat::pass::Pass;
+use apex_ui::assets::*;
+use apex_ui::font4::Font4;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 const LIST: u8 = 0;
@@ -109,7 +109,7 @@ const ROW_H: i32 = 22;
 /// Local time of UTC seconds: "hh:mm", or "2:32p" with the 12 h clock (MENU 0 6 6, SBAR-2.1).
 fn hhmm(app: &App, utc: u32, b: &mut Buf<8>) {
     let (m, z) = crate::gpsdata::local_clock(utc, app.settings().tz);
-    let _ = uwrite!(b, "{}", ferrite_ui::text::Clock(m, app.settings().clock == 1 && !z));
+    let _ = uwrite!(b, "{}", apex_ui::text::Clock(m, app.settings().clock == 1 && !z));
 }
 
 fn name_of(app: &App, sat: u8) -> Buf<16> {
@@ -411,7 +411,7 @@ impl View for SatScr {
             // the Radio task refused (calibration, read-back, battery under load)
             // TX-50: a refusal after this key-up; unkeyed all the same, in case it keyed
             if let Some(r) = live.tx.refused.filter(|_| live.tx.slot == SAT_SLOT && live.tx.refusals != app.radio.refusals_at_key) {
-                app.out.push(ferrite_core::msg::RadioCmd::Transmit { slot: SAT_SLOT, on: false });
+                app.out.push(apex_core::msg::RadioCmd::Transmit { slot: SAT_SLOT, on: false });
                 app.radio.keyed = None;
                 super::transmit::refuse(app, SAT_SLOT, r);
                 return;
@@ -489,7 +489,7 @@ pub(crate) const OPT_ROWS: [(&str, crate::text::Txt); 6] = [
 const OPT_TRIM: u8 = 5;
 
 /// A satellite's choices changed: kept (the store writes them, SAT-2) and the radio retuned.
-fn set_prefs(app: &mut App, sat: u8, pr: ferrite_core::sat::data::Prefs) {
+fn set_prefs(app: &mut App, sat: u8, pr: apex_core::sat::data::Prefs) {
     if pr == app.sat_data().prefs(sat) {
         return;
     }
@@ -528,7 +528,7 @@ fn opts_key(app: &mut App, mut s: SatScr, key: Key) {
     let n = OPT_ROWS.len() as u8;
     let mut pr = app.sat_data().prefs(s.sat);
     let ntp = app.sat_data().sat(s.sat).map_or(0, |x| x.ntp);
-    let change = |app: &mut App, pr: &mut ferrite_core::sat::data::Prefs, row: u8| match row {
+    let change = |app: &mut App, pr: &mut apex_core::sat::data::Prefs, row: u8| match row {
         1 => pr.uhf_only = !pr.uhf_only,
         2 => pr.power = (pr.power + 1) % 3,
         3 => pr.hd = !pr.hd,
@@ -718,7 +718,7 @@ fn list(app: &mut App, lcd: &mut impl Panel, s: SatScr) {
         let fg = if low { DIM } else { TEXT };
         // the rows stop short of the scroll cue's column (DISP-24), which draws itself
         let rw = w::CUE_X - 2;
-        ferrite_ui::canvas::banded(lcd, 0, y, rw, ROW_H, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, y, rw, ROW_H, BG, |lcd| {
             lcd.fill(0, y, rw, ROW_H - 1, bg);
             lcd.fill(0, y + ROW_H - 1, rw, 1, rgb565(0x1B, 0x1F, 0x25));
             if p.is_none() {
@@ -764,7 +764,7 @@ fn picker(app: &mut App, lcd: &mut impl Panel, sel: u8) {
         return;
     }
     let (x, y, wd) = (40, 84, 160);
-    ferrite_ui::canvas::banded(lcd, x, y, wd, 150, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, x, y, wd, 150, BG, |lcd| {
         lcd.fill_r(x, y, wd, 150, 6, SURFACE);
         lcd.frame_r(x, y, wd, 150, 6, LINE);
         lcd.text4_rows(x + 12, y + 20, b"Alarm before it rises", &UI_12B, TEXT, SURFACE, y + 4, y + 24);
@@ -810,7 +810,7 @@ fn plot(app: &mut App, lcd: &mut impl Panel, p: &Pass, now: u32, g: (i32, i32, i
         return;
     }
     let d = app.sat_data();
-    ferrite_ui::canvas::banded(lcd, cx - r - 2, cy - r - 2, 2 * r + 5, 2 * r + 5, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, cx - r - 2, cy - r - 2, 2 * r + 5, 2 * r + 5, BG, |lcd| {
         super::lists::ring(lcd, cx, cy, r, 1, LINE);
         super::lists::ring(lcd, cx, cy, r * 2 / 3, 1, rgb565(0x1F, 0x24, 0x2B));
         super::lists::ring(lcd, cx, cy, r / 3, 1, rgb565(0x1F, 0x24, 0x2B));
@@ -895,7 +895,7 @@ fn pass_page(app: &mut App, lcd: &mut impl Panel, s: SatScr, live: &LiveAll) {
         lines[3].set(b"time \xc2\xb11 min"); // SAT-5
     }
     if app.dirty(2, Mix::new().b(head).n(secs).b(lines[0].as_bytes()).b(lines[1].as_bytes()).b(lines[2].as_bytes()).b(lines[3].as_bytes()).get()) {
-        ferrite_ui::canvas::banded(lcd, 128, 24, 112, 122, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 128, 24, 112, 122, BG, |lcd| {
             lcd.text4(132, 38, head, &UI_12, SUB, BG);
             if secs > 0 {
                 big_time(lcd, 132, 70, secs, &DIG_26, c);
@@ -913,7 +913,7 @@ fn pass_page(app: &mut App, lcd: &mut impl Panel, s: SatScr, live: &LiveAll) {
     let mut sh = Buf::<12>::new();
     khz(down as i32 - t.down as i32 - pr.trim as i32, &mut sh);
     if app.dirty(3, Mix::new().b(f.as_bytes()).b(sh.as_bytes()).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 149, 240, 34, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 149, 240, 34, BG, |lcd| {
             arrow(lcd, 8, 162, false, GREEN);
             let wd = lcd.text4(26, 178, f.as_bytes(), &DIG_26, FREQ, BG);
             lcd.text4(32 + wd, 176, sh.as_bytes(), &UI_12, SUB, BG);
@@ -921,7 +921,7 @@ fn pass_page(app: &mut App, lcd: &mut impl Panel, s: SatScr, live: &LiveAll) {
     }
     let (su, open) = s_level(live);
     if app.dirty(4, Mix::new().n(up as u32 | (open as u32) << 1).n(su as u32).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 183, 240, 10, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 183, 240, 10, BG, |lcd| {
             if up {
                 bars(lcd, 26, 184, 168, 7, 7, (su as i32 * 7 + 8) / 9, if open { GREEN } else { DIM });
                 let mut sb = Buf::<4>::new();
@@ -945,7 +945,7 @@ fn pass_page(app: &mut App, lcd: &mut impl Panel, s: SatScr, live: &LiveAll) {
         }
     }
     if app.dirty(5, Mix::new().b(uf.as_bytes()).b(us.as_bytes()).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 194, 240, 24, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 194, 240, 24, BG, |lcd| {
             if t.up == 0 {
                 lcd.text4(26, 211, b"Receive only", &UI_12, SUB, BG);
                 return;
@@ -970,15 +970,15 @@ fn pass_page(app: &mut App, lcd: &mut impl Panel, s: SatScr, live: &LiveAll) {
     let age = sat.el.age_days(now);
     let lvl = sat.age_level(now);
     if app.dirty(6, Mix::new().b(info.as_bytes()).n(pr.hd as u32 | (lvl as u32) << 1 | (pr.power as u32) << 3).n(age).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 219, 240, 18, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 219, 240, 18, BG, |lcd| {
             let wd = lcd.text4(8, 232, info.as_bytes(), &UI_12, SUB, BG);
             let mut x = lcd.text4(14 + wd, 232, if pr.hd { b"* HD" } else { b"* FD" }, &UI_12B, TEXT, BG) + 14 + wd;
             let mut a = Buf::<8>::new();
             let _ = uwrite!(a, "{} d", age);
             // SAT-22.1: hold 2's hint, the uplink power, when it fits before the age (a long mode line leaves it off)
             let pw: &[u8] = [&b"Low"[..], b"Mid", b"High"][pr.power as usize % 3];
-            let need = ferrite_ui::gfx::text4_width(b"2", &UI_12B) + 4 + ferrite_ui::gfx::text4_width(pw, &UI_12);
-            if x + 10 + need + 8 + ferrite_ui::gfx::text4_width(a.as_bytes(), &UI_12) <= 232 {
+            let need = apex_ui::gfx::text4_width(b"2", &UI_12B) + 4 + apex_ui::gfx::text4_width(pw, &UI_12);
+            if x + 10 + need + 8 + apex_ui::gfx::text4_width(a.as_bytes(), &UI_12) <= 232 {
                 let k = lcd.text4(x + 10, 232, b"2", &UI_12B, TEXT, BG);
                 x += 10 + k + 4 + lcd.text4(x + 10 + k + 4, 232, pw, &UI_12, SUB, BG);
             }
@@ -1021,7 +1021,7 @@ fn timeline(app: &mut App, lcd: &mut impl Panel, p: &Pass, now: u32, y: i32) {
         return;
     }
     let c = if up { GREEN } else { AMBER };
-    ferrite_ui::canvas::banded(lcd, 0, y, 240, 54, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 0, y, 240, 54, BG, |lcd| {
         let (x0, wd) = (12, 216);
         lcd.fill_r(x0, y + 7, wd, 3, 1, LINE);
         let fx = x0 + wd * frac / 1000;
@@ -1039,13 +1039,13 @@ fn timeline(app: &mut App, lcd: &mut impl Panel, p: &Pass, now: u32, y: i32) {
 /// Keyed up (B23, SAT-11): the red frame and bar, the uplink large, the downlink live with the "you" meter in
 /// full duplex, or muted in half duplex.
 #[inline(never)]
-fn keyed_page(app: &mut App, lcd: &mut impl Panel, p: &Pass, sat: &ferrite_core::sat::Sat, t: &ferrite_core::sat::Transponder, pr: &ferrite_core::sat::data::Prefs, now: u32, l: &Look, (down, upl): (Freq10, Freq10), live: &LiveAll) {
+fn keyed_page(app: &mut App, lcd: &mut impl Panel, p: &Pass, sat: &apex_core::sat::Sat, t: &apex_core::sat::Transponder, pr: &apex_core::sat::data::Prefs, now: u32, l: &Look, (down, upl): (Freq10, Freq10), live: &LiveAll) {
     let secs = app.now.wrapping_sub(app.radio.t0) / 1000;
     let mut tt = Buf::<8>::new();
     crate::screens::activity::mmss(secs, &mut tt);
     if app.dirty(9, Mix::new().b(tt.as_bytes()).n(pr.power as u32).get()) {
         // the status bar's place: the red bar (the screen draws its own while keyed)
-        ferrite_ui::canvas::banded(lcd, 0, 0, 240, w::SBAR_H, RED, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 0, 240, w::SBAR_H, RED, |lcd| {
             let mut n = Buf::<20>::new();
             n.set(b"TX \xc2\xb7 ");
             n.push(sat.name());
@@ -1061,7 +1061,7 @@ fn keyed_page(app: &mut App, lcd: &mut impl Panel, p: &Pass, sat: &ferrite_core:
     let _ = uwrite!(a, "Az {}\u{b0} \u{b7} El {}\u{b0}", (l.az + 0.5) as u32 % 360, l.el.max(0.0) as u32);
     let left = p.los().saturating_sub(now);
     if app.dirty(2, Mix::new().b(a.as_bytes()).n(left).get()) {
-        ferrite_ui::canvas::banded(lcd, 96, 24, 140, 86, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 96, 24, 140, 86, BG, |lcd| {
             lcd.text4(100, 38, b"Sets in", &UI_12, SUB, BG);
             big_time(lcd, 100, 62, left, &DIG_17, GREEN);
             lcd.text4(100, 84, a.as_bytes(), &UI_12, TEXT, BG);
@@ -1083,7 +1083,7 @@ fn keyed_page(app: &mut App, lcd: &mut impl Panel, p: &Pass, sat: &ferrite_core:
     let pw = crate::sat::POWER_BARS[pr.power.min(2) as usize];
     if app.dirty(3, Mix::new().b(f.as_bytes()).b(sh.as_bytes()).n(pw as u32).get()) {
         let bg = rgb565(0x2A, 0x0F, 0x0F);
-        ferrite_ui::canvas::banded(lcd, 4, 117, 232, 54, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 4, 117, 232, 54, BG, |lcd| {
             lcd.fill_r(6, 118, 228, 34, 4, bg);
             arrow(lcd, 12, 128, true, RED);
             let wd = lcd.text4(30, 146, f.as_bytes(), &DIG_26, TEXT, bg);
@@ -1098,7 +1098,7 @@ fn keyed_page(app: &mut App, lcd: &mut impl Panel, p: &Pass, sat: &ferrite_core:
     let mut ds = Buf::<12>::new();
     khz(down as i32 - t.down as i32 - pr.trim as i32, &mut ds);
     if app.dirty(5, Mix::new().b(df.as_bytes()).b(ds.as_bytes()).n(su as u32 | (open as u32) << 8 | (pr.hd as u32) << 9).get()) {
-        ferrite_ui::canvas::banded(lcd, 4, 172, 232, 64, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 4, 172, 232, 64, BG, |lcd| {
             arrow(lcd, 12, 178, false, if pr.hd { DIM } else { GREEN });
             let wd = lcd.text4(30, 192, df.as_bytes(), &DIG_17, if pr.hd { DIM } else { TEXT }, BG);
             lcd.text4(36 + wd, 191, ds.as_bytes(), &UI_12, SUB, BG);
@@ -1131,7 +1131,7 @@ fn keyed_page(app: &mut App, lcd: &mut impl Panel, p: &Pass, sat: &ferrite_core:
 #[inline(never)]
 fn big_angle(lcd: &mut impl Panel, y: i32, label: &[u8], deg: u32, side: &[u8], under: &[u8]) {
     let h = if y == 24 { 86 } else { 84 };
-    ferrite_ui::canvas::banded(lcd, 0, y, 240, h, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 0, y, 240, h, BG, |lcd| {
         lcd.text4(16, y + 16, label, &UI_12, SUB, BG);
         let mut b = Buf::<4>::new();
         let _ = uwrite!(b, "{}", deg);
@@ -1221,7 +1221,7 @@ fn point(app: &mut App, lcd: &mut impl Panel, s: SatScr, live: &LiveAll) {
         }
     }
     if app.dirty(3, Mix::new().b(c1.as_bytes()).b(c2.as_bytes()).b(s1.as_bytes()).b(s2.as_bytes()).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 200, 240, 62, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 200, 240, 62, BG, |lcd| {
             for (i, (h, a, b, c)) in [(&b"On a compass"[..], &c1, &c2, TEXT), (b"From the sun", &s1, &s2, AMBER)].into_iter().enumerate() {
                 let x = 8 + i as i32 * 114;
                 lcd.frame_r(x, 202, 110, 56, 4, LINE);
@@ -1245,7 +1245,7 @@ fn point(app: &mut App, lcd: &mut impl Panel, s: SatScr, live: &LiveAll) {
         mmss_after(&mut r, p.aos - now);
     }
     if app.dirty(4, Mix::new().b(f.as_bytes()).b(r.as_bytes()).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 266, 240, 32, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 266, 240, 32, BG, |lcd| {
             lcd.fill(0, 266, 240, 2, LINE);
             arrow(lcd, 14, 276, false, GREEN);
             lcd.text4(30, 289, f.as_bytes(), &UI_15B, TEXT, BG);

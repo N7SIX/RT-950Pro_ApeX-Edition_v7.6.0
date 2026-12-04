@@ -15,7 +15,7 @@
 //!   tick), then holds the silent carrier until the release.
 
 use super::*;
-use ferrite_core::fskbench::{Ask, Cfg, Report, RxFrame, Stats};
+use apex_core::fskbench::{Ask, Cfg, Report, RxFrame, Stats};
 
 /// A run of the FSK modem test.
 pub(super) struct FskRun {
@@ -73,7 +73,7 @@ impl Radio {
     pub(super) fn hold_ask(&mut self, set: Option<Option<(u8, u16)>>) -> DebugAns {
         if let Some(h) = set {
             match h {
-                None => self.holds = [(0, 0); ferrite_core::msg::HOLDS],
+                None => self.holds = [(0, 0); apex_core::msg::HOLDS],
                 Some((r, v)) => {
                     let at = self.holds.iter().position(|x| x.0 == r).or_else(|| self.holds.iter().position(|x| x.0 == 0));
                     match at {

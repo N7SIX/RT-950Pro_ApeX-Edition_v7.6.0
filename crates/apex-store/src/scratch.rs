@@ -15,7 +15,7 @@
 
 use crate::io::Flash;
 use crate::{crc16, u16_at, u32_at, Crc32, Nor, Result, PAGE, SECTOR};
-use ferrite_core::layout::{APRS, CHANNELS, CONTACTS, EVENT_LOG, HEARD, MESSAGES, PAGER_NAMES, PRESETS, SATELLITES, SCRATCH_RING, TRIMS, WAYPOINTS, ZONES};
+use apex_core::layout::{APRS, CHANNELS, CONTACTS, EVENT_LOG, HEARD, MESSAGES, PAGER_NAMES, PRESETS, SATELLITES, SCRATCH_RING, TRIMS, WAYPOINTS, ZONES};
 
 /// The content a sector can hold; the footer sits after it in the scratch sector.
 pub const FOOTER_AT: u32 = SECTOR - 32;

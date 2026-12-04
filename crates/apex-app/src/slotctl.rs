@@ -18,8 +18,8 @@ use crate::chan::ChannelStore;
 use crate::screens::{entry, tones};
 use crate::slot::Item;
 use crate::App;
-use ferrite_core::freq::Freq10;
-use ferrite_core::msg::{RadioCmd, SLOTS};
+use apex_core::freq::Freq10;
+use apex_core::msg::{RadioCmd, SLOTS};
 
 /// What to change on a slot; None (false) leaves a field as it is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -154,17 +154,17 @@ impl App {
                     if let Some(why) = entry::refuse(tx) {
                         return Err(why);
                     }
-                    if tx > ferrite_core::freq::mhz(1000) {
+                    if tx > apex_core::freq::mhz(1000) {
                         return Err("split: never TX above 1000 MHz");
                     }
-                } else if v.unsigned_abs() >= ferrite_core::freq::mhz(100) {
+                } else if v.unsigned_abs() >= apex_core::freq::mhz(100) {
                     return Err("offset: under 100 MHz");
                 }
                 // TX-37 on the frequency the slot will have.
                 let rx = ch.freq.unwrap_or_else(|| self.tuned_freq(s));
                 let mut c = self.tuned_cfg(s);
                 (c.offset, c.split) = (v, split);
-                if !ferrite_core::txplan::relay_ok(c.rx_of(rx), c.tx_of(rx)) {
+                if !apex_core::txplan::relay_ok(c.rx_of(rx), c.tx_of(rx)) {
                     return Err("TX would need the other band relay from RX (TX-37)");
                 }
             }

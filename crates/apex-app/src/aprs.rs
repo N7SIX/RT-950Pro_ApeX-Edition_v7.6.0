@@ -14,10 +14,10 @@ use crate::data::{Data, Fix, Pos};
 use crate::screens::lists::{age_text, Txt};
 use crate::slot::SlotCfg;
 use crate::App;
-use ferrite_core::freq::{mhz, needs_relay, Freq10};
-use ferrite_core::msg::RadioCmd;
-use ferrite_core::txplan::Region;
-use ferrite_ui::text::Buf;
+use apex_core::freq::{mhz, needs_relay, Freq10};
+use apex_core::msg::RadioCmd;
+use apex_core::txplan::Region;
+use apex_ui::text::Buf;
 use ufmt::uwrite;
 
 /// The slot APRS mode takes.
@@ -210,7 +210,7 @@ impl<'a> core::ops::Deref for PathNames<'a> {
 }
 
 impl AprsCfg {
-    pub const DEFAULT: AprsCfg = AprsCfg { f5k: 0, beacon: 0, power: 0, path: PATH_DEFAULT, digi: 0, after_voice: false, custom: [0; CUSTOM_LEN], ssid: SSID_DEFAULT, fx25: FX25_DEFAULT, sound: ferrite_core::tonegen::CHIME_DEFAULT, symbol: 0, txdelay: TXDELAY_DEFAULT, tx_level: 1, comment: [0; COMMENT_LEN], ambiguity: 0, mic_e: 0, telemetry: false, text_every: 0, reply: 0, reply_to: REPLY_TO_DEFAULT, reply_text: [0; REPLY_TEXT_LEN], retries: RETRIES_DEFAULT };
+    pub const DEFAULT: AprsCfg = AprsCfg { f5k: 0, beacon: 0, power: 0, path: PATH_DEFAULT, digi: 0, after_voice: false, custom: [0; CUSTOM_LEN], ssid: SSID_DEFAULT, fx25: FX25_DEFAULT, sound: apex_core::tonegen::CHIME_DEFAULT, symbol: 0, txdelay: TXDELAY_DEFAULT, tx_level: 1, comment: [0; COMMENT_LEN], ambiguity: 0, mic_e: 0, telemetry: false, text_every: 0, reply: 0, reply_to: REPLY_TO_DEFAULT, reply_text: [0; REPLY_TEXT_LEN], retries: RETRIES_DEFAULT };
 
     /// APRS-13.6: how often a message is tried in all: the first, then the retries (0 5 2's options).
     pub fn tries(&self) -> u8 {
@@ -933,11 +933,11 @@ impl App {
     /// APRS-21: the slot that shares chip 0 (64–300 MHz) with the APRS slot, so the two take turns on it: A or B
     /// when it listens there (active or watched). None when C has the chip to itself, or isn't the APRS slot.
     pub fn aprs_shared(&self) -> Option<u8> {
-        if !self.aprs_c() || ferrite_core::freq::band(self.aprs_freq()).1 != 0 {
+        if !self.aprs_c() || apex_core::freq::band(self.aprs_freq()).1 != 0 {
             return None;
         }
         let listening = (self.watch_mask() | 1 << self.active) & !self.off; // HOME-15.1: an off slot shares nothing
-        (0..APRS_SLOT).find(|&s| listening & 1 << s != 0 && ferrite_core::freq::band(self.tuned_freq(s)).1 == 0)
+        (0..APRS_SLOT).find(|&s| listening & 1 << s != 0 && apex_core::freq::band(self.tuned_freq(s)).1 == 0)
     }
 
     /// APRS-19: the APRS slot can't be changed; the toast names what holds it (KISS-9, APRS-29; decision 181).

@@ -7,9 +7,9 @@ use crate::sample::Sample;
 use crate::screens::nav::Dest;
 use crate::screens::Screen;
 use crate::App;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{Device, GpsState, LiveAll, RadioCmd};
-use ferrite_ui::fb::FrameBuffer;
+use apex_core::keys::Key;
+use apex_core::msg::{Device, GpsState, LiveAll, RadioCmd};
+use apex_ui::fb::FrameBuffer;
 use std::vec::Vec;
 
 struct T {
@@ -367,7 +367,7 @@ fn compose_needs_a_callsign() {
     t.tap(Key::Menu);
     assert_eq!(t.s.messages(), n, "refused: no callsign");
     assert_eq!(t.name(), "Compose message");
-    t.s.call.set(Some(ferrite_ui::text::Buf::from(b"VA7FER")));
+    t.s.call.set(Some(apex_ui::text::Buf::from(b"VA7FER")));
     t.tap(Key::Menu);
     assert_eq!(t.s.messages(), n + 1);
     let m = t.s.message(0).unwrap();
@@ -456,7 +456,7 @@ fn skips_and_presets() {
 fn stations(t: &T) {
     use crate::chan::{channel, ChanWrite};
     use crate::slot::DEFAULT_CFG;
-    use ferrite_core::freq::mhz;
+    use apex_core::freq::mhz;
     t.s.apply(ChanWrite::Put { ch: channel(70, 0, mhz(88) + 50_000, "CBC 1", DEFAULT_CFG), from: None });
     t.s.apply(ChanWrite::Put { ch: channel(71, NO_ZONE, mhz(91) + 50_000, "CBC 2", DEFAULT_CFG), from: None });
 }
@@ -478,7 +478,7 @@ fn saved_stations_from_the_broadcast_slot() {
     t.cmds();
     t.tap(Key::Menu);
     assert_eq!(t.app.slot(1).freq(), 9_150_000);
-    assert!(t.cmds().contains(&RadioCmd::Broadcast(ferrite_core::msg::BroadcastCmd::Fm(9150))));
+    assert!(t.cmds().contains(&RadioCmd::Broadcast(apex_core::msg::BroadcastCmd::Fm(9150))));
     assert!(matches!(t.app.screen(), Screen::Quick(_)), "back where it was picked from: {}", t.name());
 }
 
@@ -522,8 +522,8 @@ fn hint_fits(t: &mut T) {
 fn hint_overflow(t: &mut T) -> Option<std::string::String> {
     let h = t.app.screen().hints(&t.app);
     let items = h.as_slice();
-    let total = ferrite_ui::widgets::hint_width(&mut t.fb, items);
-    (items.len() > ferrite_ui::widgets::HINT_MAX || total > 224).then(|| std::format!("{}: {} hints, {} px: {:?}", t.name(), items.len(), total, items))
+    let total = apex_ui::widgets::hint_width(&mut t.fb, items);
+    (items.len() > apex_ui::widgets::HINT_MAX || total > 224).then(|| std::format!("{}: {} hints, {} px: {:?}", t.name(), items.len(), total, items))
 }
 
 /// KEY-9: every screen's hint bar, rendered, fits: each destination in the manual, opened from home, and the
@@ -696,7 +696,7 @@ fn hold_menu_is_options_everywhere() {
 /// Compose on a draft to VE3KPW-9: the cursor starts on the text.
 fn compose_to(t: &mut T) {
     use crate::data::{Draft, Op};
-    let mut to = ferrite_ui::text::Buf::<9>::new();
+    let mut to = apex_ui::text::Buf::<9>::new();
     to.set(b"VE3KPW-9");
     t.s.request(Op::Draft(Draft { to, ..Draft::default() }));
     t.open(Dest::Compose);
@@ -983,7 +983,7 @@ fn beacon_comment_edited() {
     assert_ne!(t.name(), "Comment", "OK keeps it");
     assert_eq!(t.app.aprs_cfg().comment_text(), b"Good ");
     let dev = Device::default();
-    let mut b = ferrite_ui::text::Buf::<24>::new();
+    let mut b = apex_ui::text::Buf::<24>::new();
     assert_eq!(crate::screens::groups::wired(&t.app, &dev, &[5, 5, 3], &mut b), Some(true));
     assert_eq!(b.as_bytes(), b"Good ");
     // 39 characters: one more digit goes in, the next is refused
@@ -1013,7 +1013,7 @@ fn the_beacon_row_shows_the_mode() {
     use crate::screens::groups::{change, wired};
     let mut t = T::new();
     let dev = Device::default();
-    let mut b = ferrite_ui::text::Buf::<24>::new();
+    let mut b = apex_ui::text::Buf::<24>::new();
     assert_eq!(wired(&t.app, &dev, &[5, 6], &mut b), Some(false));
     assert_eq!(b.as_bytes(), b"Off");
     change(&mut t.app, &[5, 6, 1], 4); // off, manual, 1, 2, 5 min
@@ -1031,7 +1031,7 @@ fn ambiguity_steps() {
     use crate::screens::groups::{change, reset, wired};
     let mut t = T::new();
     let dev = Device::default();
-    let mut b = ferrite_ui::text::Buf::<24>::new();
+    let mut b = apex_ui::text::Buf::<24>::new();
     assert_eq!(wired(&t.app, &dev, &[5, 5, 6], &mut b), Some(false));
     assert_eq!(b.as_bytes(), b"Exact");
     change(&mut t.app, &[5, 5, 6], 2);
@@ -1049,7 +1049,7 @@ fn mic_e_steps() {
     use crate::screens::groups::{change, reset, wired};
     let mut t = T::new();
     let dev = Device::default();
-    let mut b = ferrite_ui::text::Buf::<24>::new();
+    let mut b = apex_ui::text::Buf::<24>::new();
     assert_eq!(wired(&t.app, &dev, &[5, 5, 7], &mut b), Some(false));
     assert_eq!(b.as_bytes(), b"Off");
     change(&mut t.app, &[5, 5, 7], 2);
@@ -1074,7 +1074,7 @@ fn preset_span_across_64_mhz_refused() {
     for _ in 0..9 {
         t.app.knob(-100, t.t, &t.s);
     }
-    assert_eq!(t.s.preset(0).unwrap().start, ferrite_core::freq::mhz(64), "stopped at the edge");
+    assert_eq!(t.s.preset(0).unwrap().start, apex_core::freq::mhz(64), "stopped at the edge");
     assert!(t.app.toast_up(), "says why");
     assert_eq!(t.name(), "Range preset", "the editor stays open");
 }
@@ -1247,7 +1247,7 @@ fn address_book_on_an_empty_recipient() {
 /// APRS-37, APRS-40: # on Contacts adds one (callsign, then name), its options rename and delete it.
 #[test]
 fn contacts_added_renamed_deleted() {
-    use ferrite_ui::text::Buf;
+    use apex_ui::text::Buf;
     let mut t = T::new();
     t.open(Dest::Contacts);
     assert_eq!(t.name(), "Contacts");
@@ -1289,7 +1289,7 @@ fn contacts_added_renamed_deleted() {
 /// APRS-41: a station's options save it as a contact, its name typed.
 #[test]
 fn station_saved_as_contact() {
-    use ferrite_ui::text::Buf;
+    use apex_ui::text::Buf;
     let mut t = T::new();
     t.open(Dest::AprsHeard);
     let call = t.s.station(2).unwrap().call;
@@ -1438,8 +1438,8 @@ fn quick_page_changes_settings_as_the_menu_does() {
 #[test]
 fn quick_page_cells_are_menu_settings() {
     use crate::screens::qgrid::Page;
-    use ferrite_ui::gfx::text4_width;
-    use ferrite_ui::text::Buf;
+    use apex_ui::gfx::text4_width;
+    use apex_ui::text::Buf;
     let t = T::new();
     for page in [Page::Aprs] {
         assert!(page.cells().len() <= 9);
@@ -1447,7 +1447,7 @@ fn quick_page_cells_are_menu_settings() {
             let mut b = Buf::<24>::new();
             assert!(crate::screens::groups::wired(&t.app, &Device::default(), p, &mut b).is_some(), "{page:?} {label}: {p:?} is wired");
             assert!(crate::screens::groups::entry_of(p).is_some(), "{page:?} {label}: {p:?} is a menu item");
-            let w = text4_width(label.as_bytes(), &ferrite_ui::assets::UI_12);
+            let w = text4_width(label.as_bytes(), &apex_ui::assets::UI_12);
             // 6 px in from the cell's left, 3 px clear of its right border
             assert!(w <= 63, "{page:?}: {label} fits its cell ({w} px)");
         }
@@ -1511,12 +1511,12 @@ fn range_presets_row_counts_them() {
 #[test]
 fn side2_scans_a_range_preset() {
     use crate::data::Op;
-    use ferrite_core::msg::{RANGE_HI, RANGE_LO, RANGE_SKIP, RANGE_STEP};
+    use apex_core::msg::{RANGE_HI, RANGE_LO, RANGE_SKIP, RANGE_STEP};
     let mut t = T::new();
     while t.s.data().presets() > 0 {
         assert!(t.s.request(Op::DeletePreset(0)));
     }
-    let mut p = crate::data::RangePreset { name: ferrite_ui::text::Buf::from(b"TEST AIR"), start: 11_800_000, end: 12_100_000, step: 7, mode: 2, narrow: false, skips: 0, resume: 11 };
+    let mut p = crate::data::RangePreset { name: apex_ui::text::Buf::from(b"TEST AIR"), start: 11_800_000, end: 12_100_000, step: 7, mode: 2, narrow: false, skips: 0, resume: 11 };
     p.step = crate::slot::STEPS.iter().position(|s| s.0 == 2_500).unwrap() as u8; // 25 kHz
     assert!(t.s.request(Op::PutPreset(0, p)));
     let mut f = [0u32; crate::data::SKIP_CHUNK];
@@ -1549,13 +1549,13 @@ fn side2_scans_a_range_preset() {
 #[test]
 fn all_48_skips_reach_the_radio() {
     use crate::data::{Op, SKIP_CHUNK};
-    use ferrite_core::msg::RANGE_SKIP;
+    use apex_core::msg::RANGE_SKIP;
     let mut t = T::new();
     while t.s.data().presets() > 0 {
         assert!(t.s.request(Op::DeletePreset(0)));
     }
     let step = crate::slot::STEPS.iter().position(|s| s.0 == 1_250).unwrap() as u8;
-    let p = crate::data::RangePreset { name: ferrite_ui::text::Buf::from(b"70 CM"), start: 44_000_000, end: 45_000_000, step, mode: 1, narrow: true, skips: 0, resume: 0 };
+    let p = crate::data::RangePreset { name: apex_ui::text::Buf::from(b"70 CM"), start: 44_000_000, end: 45_000_000, step, mode: 1, narrow: true, skips: 0, resume: 0 };
     assert!(t.s.request(Op::PutPreset(0, p)));
     for at in (0..48u8).step_by(SKIP_CHUNK) {
         let mut f = [0u32; SKIP_CHUNK];
@@ -1592,8 +1592,8 @@ fn night_red_quick_list_shows_the_selection() {
     compose_to(&mut t);
     t.draw();
     let (sel, other) = (ground(&t, 0), ground(&t, 1));
-    assert_eq!(sel, ferrite_ui::theme::NIGHT_INK, "the selected row: the red bar");
-    assert_eq!(other, ferrite_ui::gfx::BLACK, "the other rows: no ground");
+    assert_eq!(sel, apex_ui::theme::NIGHT_INK, "the selected row: the red bar");
+    assert_eq!(other, apex_ui::gfx::BLACK, "the other rows: no ground");
 }
 
 /// WATCH-6: the watch-pause toast says the time 0 1 6 1 set (it always said 1 min); TX-20: the refusals' fixes
@@ -1601,7 +1601,7 @@ fn night_red_quick_list_shows_the_selection() {
 #[test]
 fn pause_toast_and_refusal_fixes_say_the_truth() {
     use crate::screens::transmit::fix;
-    use ferrite_core::txplan::Refusal;
+    use apex_core::txplan::Refusal;
     let mut t = T::new();
     for (i, name) in crate::settings::PAUSE_TIME_NAMES.iter().enumerate() {
         t.app.set.pause_time = i as u8;
@@ -1609,7 +1609,7 @@ fn pause_toast_and_refusal_fixes_say_the_truth() {
         assert_eq!(t.app.set.pause_s(), crate::settings::PAUSE_TIMES_S[i]);
     }
     assert_eq!(fix(&t.app, Refusal::Battery).map(|f| (f.0, f.1)), Some(("MENU 0 0", "Status page")));
-    t.app.settings_mut().set_region(Some(ferrite_core::txplan::Region::Us));
+    t.app.settings_mut().set_region(Some(apex_core::txplan::Region::Us));
     assert_eq!(fix(&t.app, Refusal::OutOfBand).map(|f| (f.0, f.1)), Some(("MENU 0 8 8 4", "Extend TX")));
 }
 
@@ -1619,12 +1619,12 @@ fn pause_toast_and_refusal_fixes_say_the_truth() {
 #[test]
 fn hash_on_a_range_scan_hit_skips_it_in_the_preset() {
     use crate::data::Op;
-    use ferrite_core::msg::RANGE_SKIP;
+    use apex_core::msg::RANGE_SKIP;
     let mut t = T::new();
     while t.s.data().presets() > 0 {
         assert!(t.s.request(Op::DeletePreset(0)));
     }
-    let mut p = crate::data::RangePreset { name: ferrite_ui::text::Buf::from(b"TEST AIR"), start: 11_800_000, end: 12_100_000, step: 7, mode: 2, narrow: false, skips: 0, resume: 11 };
+    let mut p = crate::data::RangePreset { name: apex_ui::text::Buf::from(b"TEST AIR"), start: 11_800_000, end: 12_100_000, step: 7, mode: 2, narrow: false, skips: 0, resume: 11 };
     p.step = crate::slot::STEPS.iter().position(|s| s.0 == 2_500).unwrap() as u8;
     assert!(t.s.request(Op::PutPreset(0, p)));
     let mut f = [0u32; crate::data::SKIP_CHUNK];
@@ -1661,7 +1661,7 @@ fn group_rows_show_live_values() {
     let mut t = T::new();
     let dev = Device::default();
     let val = |t: &T, p: &[u8]| {
-        let mut b = ferrite_ui::text::Buf::<24>::new(); // a fresh buffer per call, as the menu draws
+        let mut b = apex_ui::text::Buf::<24>::new(); // a fresh buffer per call, as the menu draws
         let d = wired(&t.app, &dev, p, &mut b);
         (d, b.as_bytes().to_vec())
     };

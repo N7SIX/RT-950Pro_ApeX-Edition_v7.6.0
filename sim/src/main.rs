@@ -4,15 +4,15 @@
 //! `cargo simw` opens the interactive simulator instead ([`window`]): a window, PC keys as radio keys, a fake
 //! radio, and tools to check the drawing against the look review's mock-ups.
 
-use ferrite_app::App;
-use ferrite_core::keys::Key;
-use ferrite_core::VERSION;
-use ferrite_ui::boot::{self, BootInfo, Check, State};
-use ferrite_ui::fb::FrameBuffer;
-use ferrite_ui::panel::{H, W};
+use apex_app::App;
+use apex_core::keys::Key;
+use apex_core::VERSION;
+use apex_ui::boot::{self, BootInfo, Check, State};
+use apex_ui::fb::FrameBuffer;
+use apex_ui::panel::{H, W};
 use std::path::Path;
 
-use ferrite_sim::fake;
+use apex_sim::fake;
 
 mod shots_aprs;
 mod shots_d;
@@ -47,20 +47,20 @@ pub(crate) fn save_fb(fb: &FrameBuffer, path: &Path, scale: u32) {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    ferrite_sim::parts::from_args(&args); // decision 335: --parts DIR, --no-parts
+    apex_sim::parts::from_args(&args); // decision 335: --parts DIR, --no-parts
     let arg = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1));
     if let Some(secs) = arg("--term-headless").and_then(|s| s.parse::<u64>().ok()) {
         // No window: the radio and its cable only, for scripted terminal checks (`--term-tcp PORT` for TCP).
         let tcp = arg("--term-tcp").and_then(|s| s.parse::<u16>().ok());
-        // `--flash FILE`: the flash as FILE holds it ([`ferrite_sim::simcore::FLASH_IMAGE`]'s bytes, as the window keeps
+        // `--flash FILE`: the flash as FILE holds it ([`apex_sim::simcore::FLASH_IMAGE`]'s bytes, as the window keeps
         // them), not the sample: Ferrite Console's end-to-end test starts a radio whose data is in layout 2 (UPD-16)
         // and finishes the update over the link (LINK-59 – LINK-62).
         let mut sim = match arg("--flash") {
             Some(f) => {
                 let img = std::fs::read(f).expect("the flash image");
-                ferrite_sim::simcore::SimCore::with_flash(1, false, ferrite_sim::simcore::Stored::Image(img))
+                apex_sim::simcore::SimCore::with_flash(1, false, apex_sim::simcore::Stored::Image(img))
             }
-            None => ferrite_sim::simcore::SimCore::new(1, false),
+            None => apex_sim::simcore::SimCore::new(1, false),
         };
         // `--cut-restart`: the next restart after a raw write is a power cut (decision 339; Console's e2e test).
         if args.iter().any(|a| a == "--cut-restart") {
@@ -127,8 +127,8 @@ fn main() {
     boot::draw(&mut fb, &BootInfo { checks: &failed, ..info });
     save(&fb, "boot-failed", scale);
     // The owner card (MENU 0 7 3 3, BootC mock-up): the sample settings with the sample card on them.
-    let mut set = ferrite_app::sample::settings();
-    ferrite_app::sample::owner_card(&mut set);
+    let mut set = apex_app::sample::settings();
+    apex_app::sample::owner_card(&mut set);
     let mut running = checks;
     running[0..3].iter_mut().for_each(|c| c.state = State::Ok);
     (running[3].state, running[4].state) = (State::Pending, State::Pending);
@@ -170,12 +170,12 @@ fn main() {
     run(&mut app, &mut fb, 7000, &mut t); // slot A receiving (6-9 s of every 10)
     save(&fb, "home", scale);
     // The whole radio, as the window shows it: the front panel around the screen, SIDE1 held, A receiving.
-    let face = ferrite_sim::face::Face::new(2);
+    let face = apex_sim::face::Face::new(2);
     let mut px = vec![0u32; face.w * face.h];
     let side1 = face.find(Key::Side(1)).into_iter().collect::<Vec<_>>();
     face.draw(&mut px, &side1, 0, true, false, 2);
-    face.put_screen(&mut px, 2, |x, y| ferrite_sim::simcore::rgb565_to_rgb(fb.at(x, y)));
-    ferrite_sim::save_rgb(&px, face.w, face.h, &Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/sim/radio.png"));
+    face.put_screen(&mut px, 2, |x, y| apex_sim::simcore::rgb565_to_rgb(fb.at(x, y)));
+    apex_sim::save_rgb(&px, face.w, face.h, &Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/sim/radio.png"));
     press(&mut app, Key::Slot, 800, &mut t); // hold SLOT: edit in place
     press(&mut app, Key::Right, 100, &mut t);
     press(&mut app, Key::Right, 100, &mut t);
@@ -237,7 +237,7 @@ fn main() {
     app.key_up(D(2), t, &store);
     run(&mut app, &mut fb, t + 1500, &mut t);
     save(&fb, "hold-popup-gone", scale);
-    app.open(ferrite_app::screens::nav::Dest::ShortcutMap); // the reference page, MENU 0 9 1 3
+    app.open(apex_app::screens::nav::Dest::ShortcutMap); // the reference page, MENU 0 9 1 3
     run(&mut app, &mut fb, t + 100, &mut t);
     save(&fb, "shortcut-map", scale);
     tap(&mut app, &mut t, &[Exit]);
@@ -302,7 +302,7 @@ fn main() {
     // HOME-4: the chip row in fixed slots. Card A in four states side by side (chips-stable.png): tone off,
     // simplex, then DCS, reversed and High. Mode, tone, shift and power keep their places.
     {
-        use ferrite_app::slot::{SlotCfg, DCS_FLAG};
+        use apex_app::slot::{SlotCfg, DCS_FLAG};
         let base = *app.slot(0).cfg();
         let states = [
             base,
@@ -334,7 +334,7 @@ fn main() {
     }
     // Split: RX 446.000, TX 146.520 (cross-band, same relay state: allowed): SPLIT in its slot, the TX frequency
     // in the header.
-    let split = ferrite_app::slot::SlotCfg { split: true, offset: 14_652_000, ..ferrite_app::slot::DEFAULT_CFG };
+    let split = apex_app::slot::SlotCfg { split: true, offset: 14_652_000, ..apex_app::slot::DEFAULT_CFG };
     app.set_vfo_cfg(0, split);
     app.set_vfo(0, 44_600_000);
     shot!(300, "home-split");
@@ -345,14 +345,14 @@ fn main() {
     shot!(300, "tx-refused-relay");
     home(&mut app, &mut t);
     // Emergency: 406.025 (EPIRB) with Extend TX on; the first PTT only prompts.
-    app.set_region(Some(ferrite_core::txplan::Region::Canada), true);
-    app.set_vfo_cfg(0, ferrite_app::slot::DEFAULT_CFG); // simplex: the offset would move it off 406.025
+    app.set_region(Some(apex_core::txplan::Region::Canada), true);
+    app.set_vfo_cfg(0, apex_app::slot::DEFAULT_CFG); // simplex: the offset would move it off 406.025
     app.set_vfo(0, 40_602_500);
     app.key_down(Key::PTT, t, &store);
     app.key_up(Key::PTT, t + 200, &store);
     shot!(1500, "tx-emergency");
     home(&mut app, &mut t);
-    app.set_region(Some(ferrite_core::txplan::Region::Canada), false);
+    app.set_region(Some(apex_core::txplan::Region::Canada), false);
     fake::sample_app(&mut app, &store);
     app.set_vfo(0, 14_652_000);
     run(&mut app, &mut fb, t, &mut t);
@@ -409,12 +409,12 @@ fn main() {
     app.settings_mut().scope_line = 0;
     home(&mut app, &mut t);
     // Tone search: MENU 0 3 5, found after 2.5 s.
-    app.open(ferrite_app::screens::nav::Dest::ToneSearch);
+    app.open(apex_app::screens::nav::Dest::ToneSearch);
     shot!(1000, "tone-search");
     shot!(2500, "tone-found");
     home(&mut app, &mut t);
     // Frequency counter: MENU 0 3 3.
-    app.open(ferrite_app::screens::nav::Dest::Counter);
+    app.open(apex_app::screens::nav::Dest::Counter);
     shot!(2500, "counter");
     home(&mut app, &mut t);
     // FM broadcast and HF mode: group D's shots.
@@ -429,7 +429,7 @@ fn main() {
     // The shortcut map: group A's shot.
     run(&mut app, &mut fb, t + 3500, &mut t);
     // Crossband: start page, then ready, then passing A -> B.
-    app.open(ferrite_app::screens::nav::Dest::Crossband);
+    app.open(apex_app::screens::nav::Dest::Crossband);
     shot!(300, "xb-start");
     press(&mut app, Key::Hash, 100, &mut t);
     shot!(14_000, "xb-ready");
@@ -454,17 +454,17 @@ fn main() {
     shot!(1500, "transmit-ch");
     app.key_up(Key::Ptt(1), t, &store);
     home(&mut app, &mut t);
-    let cfg = ferrite_app::slot::DEFAULT_CFG;
-    app.set_channel_rec(1, ferrite_app::chan::channel(140, 1, 14_694_000, "Mount Seymour RP", cfg));
+    let cfg = apex_app::slot::DEFAULT_CFG;
+    app.set_channel_rec(1, apex_app::chan::channel(140, 1, 14_694_000, "Mount Seymour RP", cfg));
     shot!(300, "home-ch-long");
-    app.set_channel_rec(1, ferrite_app::chan::channel(141, 1, 14_652_000, "", cfg));
+    app.set_channel_rec(1, apex_app::chan::channel(141, 1, 14_652_000, "", cfg));
     shot!(300, "home-ch-noname");
     fake::sample_app(&mut app, &store);
     press(&mut app, Key::Slot, 100, &mut t);
     press(&mut app, Key::Slot, 100, &mut t);
     run(&mut app, &mut fb, t, &mut t);
     // Group C, lists and data: each opened as its way in does, keys pressed, the page saved.
-    use ferrite_app::screens::nav::Dest;
+    use apex_app::screens::nav::Dest;
     type Shot<'a> = (&'a str, Dest, &'a [(Key, u32)]);
     let shots: &[Shot] = &[
         ("event-log", Dest::EventLog, &[(Key::Down, 100)]),
@@ -537,7 +537,7 @@ fn main() {
     save(&fb, "range-preset-refused", scale);
     // GPS while moving (GPS-17, GPS-19): 46 km/h on a course of 120 degrees; the go-to dial turns course up.
     if let Some(f) = store.fix.get() {
-        store.fix.set(Some(ferrite_app::data::Fix { speed_kmh: 46, heading: 120, ..f }));
+        store.fix.set(Some(apex_app::data::Fix { speed_kmh: 46, heading: 120, ..f }));
         for &(name, dest, keys) in &[("gps-position-moving", Dest::GpsPosition, &[][..]), ("waypoint-go-moving", Dest::Waypoints, &[(Key::Down, 100), (Key::Menu, 100)][..])] {
             press(&mut app, Key::Exit, 800, &mut t);
             run(&mut app, &mut fb, t + 3500, &mut t);
@@ -569,7 +569,7 @@ fn themed(scale: u32) {
         Check { label: "SI4732", value: "not tested", state: State::Off },
         Check { label: "Calibration", value: "", state: State::Pending },
     ];
-    use ferrite_ui::theme::{COLOR, CYBERPUNK, DAYLIGHT, NIGHT_RED};
+    use apex_ui::theme::{COLOR, CYBERPUNK, DAYLIGHT, NIGHT_RED};
     let shots = [
         (NIGHT_RED, 0, "night"), (DAYLIGHT, 0, "day"), (CYBERPUNK, 0, "cyber"), (COLOR, 0, "terminal"), (COLOR, 1, "amber"),
         (COLOR, 2, "teal"), (COLOR, 3, "ice"), (COLOR, 4, "purple"), (COLOR, 5, "pink"), (COLOR, 6, "white"),
@@ -577,8 +577,8 @@ fn themed(scale: u32) {
     for (theme, color, suffix) in shots {
         let name = |n: &str| format!("{n}-{suffix}");
         let mut fb = FrameBuffer::new();
-        ferrite_ui::theme::set(theme);
-        ferrite_ui::theme::set_color(color);
+        apex_ui::theme::set(theme);
+        apex_ui::theme::set_color(color);
         boot::draw(&mut fb, &BootInfo { version: VERSION, callsign: Some(b"VA7FER"), line: Some(b"VA7FER"), owner: None, checks: &checks, note: None });
         save(&fb, &name("boot"), scale);
         let store = fake::store();
@@ -639,6 +639,6 @@ fn themed(scale: u32) {
         run(&mut app, &mut fb, t + 100, &mut t);
         save(&fb, &name("popup"), scale);
     }
-    ferrite_ui::theme::set(ferrite_ui::theme::DARK);
-    ferrite_ui::theme::set_color(0);
+    apex_ui::theme::set(apex_ui::theme::DARK);
+    apex_ui::theme::set_color(0);
 }

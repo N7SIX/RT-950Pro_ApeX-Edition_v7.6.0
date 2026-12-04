@@ -4,12 +4,12 @@
 //! satellite screen is open (SAT-1, SAT-8, SAT-10, SAT-11, SAT-14). The screens are [`crate::screens::sat`].
 
 use crate::App;
-use ferrite_core::freq::Freq10;
-use ferrite_core::msg::RadioCmd;
-use ferrite_core::sat::data::{Prefs, SatData, State};
-use ferrite_core::sat::look::{Look, Observer};
-use ferrite_core::sat::pass::Pass;
-use ferrite_core::sat::{Sat, Transponder};
+use apex_core::freq::Freq10;
+use apex_core::msg::RadioCmd;
+use apex_core::sat::data::{Prefs, SatData, State};
+use apex_core::sat::look::{Look, Observer};
+use apex_core::sat::pass::Pass;
+use apex_core::sat::{Sat, Transponder};
 
 /// The slot number satellite mode transmits as (the Radio task's key-up with the uplink chip, SAT-11).
 pub const SAT_SLOT: u8 = 4;
@@ -106,7 +106,7 @@ impl App {
     pub(crate) fn sat_data(&self) -> &dyn SatData {
         match &self.satd {
             Some(d) => &**d,
-            None => &ferrite_core::sat::data::NoData,
+            None => &apex_core::sat::data::NoData,
         }
     }
 
@@ -189,12 +189,12 @@ impl App {
         self.sat.fired = true;
         let d = self.sat_data();
         let name = d.sat(p.sat).map(|s| s.name).unwrap_or_default();
-        let mut head = ferrite_ui::text::Buf::<20>::new();
+        let mut head = apex_ui::text::Buf::<20>::new();
         head.set(&name[..name.iter().position(|&c| c == 0).unwrap_or(16)]);
         let mins = p.aos.saturating_sub(now).div_ceil(60);
         let _ = ufmt::uwrite!(head, " {} min", mins);
-        let mut body = ferrite_ui::text::Buf::<28>::new();
-        let _ = ufmt::uwrite!(body, "{}\u{b0}, rises {}", p.max_el, ferrite_core::sat::look::point8(p.aos_az as f32 * 2.0));
+        let mut body = apex_ui::text::Buf::<28>::new();
+        let _ = ufmt::uwrite!(body, "{}\u{b0}, rises {}", p.max_el, apex_core::sat::look::point8(p.aos_az as f32 * 2.0));
         self.show_toast(head.as_bytes(), body.as_bytes(), true);
         if let Some(t) = self.toast.as_mut() {
             t.until = self.now.wrapping_add(TOAST_MS);
@@ -224,9 +224,9 @@ impl App {
         true
     }
 
-    /// SAT-20: the status bar's alarm mark ([`ferrite_ui::widgets::StatusBar::sat`]).
+    /// SAT-20: the status bar's alarm mark ([`apex_ui::widgets::StatusBar::sat`]).
     pub(crate) fn sat_mark(&self) -> u16 {
-        use ferrite_ui::widgets::{SAT_TEXT, SAT_UP};
+        use apex_ui::widgets::{SAT_TEXT, SAT_UP};
         let (Some(p), Some(now)) = (self.sat_data().alarm(), self.sat_now()) else { return 0 };
         let m = if p.up(now) { SAT_UP } else { (p.aos.saturating_sub(now).div_ceil(60) as u16).clamp(1, SAT_UP - 1) };
         m | if (self.now / 2000) % 2 == 1 { SAT_TEXT } else { 0 }
@@ -271,7 +271,7 @@ impl App {
         let was = self.sat.sent;
         self.sat.sent_s = now;
         // SAT-8.2: only past DOWN_STEP of drift (a key, or the first tune from SAT_IDLE, always)
-        let down = if force || was.0 == ferrite_core::msg::SAT_IDLE || down.abs_diff(was.0) >= DOWN_STEP { down } else { was.0 };
+        let down = if force || was.0 == apex_core::msg::SAT_IDLE || down.abs_diff(was.0) >= DOWN_STEP { down } else { was.0 };
         if down != was.0 || force {
             self.out.push(RadioCmd::SatRx(down));
         }
@@ -292,10 +292,10 @@ impl App {
     /// satellite had gone did, left the Radio task on home with SAT-25's monitor latched on the active slot: its
     /// route and the amp open on the noise (black, Nov 29, 2026).
     pub(crate) fn sat_start(&mut self) {
-        self.sat.sent = (ferrite_core::msg::SAT_IDLE, 0, 0, false, 0);
+        self.sat.sent = (apex_core::msg::SAT_IDLE, 0, 0, false, 0);
         match self.sat_now() {
             Some(now) if self.sat_on_pass() && self.sat_cur().is_some() => self.sat_retune(now, true),
-            _ => self.out.push(RadioCmd::SatRx(ferrite_core::msg::SAT_IDLE)),
+            _ => self.out.push(RadioCmd::SatRx(apex_core::msg::SAT_IDLE)),
         }
     }
 
@@ -308,9 +308,9 @@ impl App {
     /// SAT-1 (decision 503): the pass list: both chips kept with nothing tuned, once, unkeyed; the next pass page
     /// tunes its downlink at once.
     fn sat_idle(&mut self) {
-        if self.sat.sent.0 != ferrite_core::msg::SAT_IDLE && self.radio.keyed.is_none() {
-            self.out.push(RadioCmd::SatRx(ferrite_core::msg::SAT_IDLE));
-            (self.sat.sent, self.sat.sent_s) = ((ferrite_core::msg::SAT_IDLE, 0, 0, false, 0), 0);
+        if self.sat.sent.0 != apex_core::msg::SAT_IDLE && self.radio.keyed.is_none() {
+            self.out.push(RadioCmd::SatRx(apex_core::msg::SAT_IDLE));
+            (self.sat.sent, self.sat.sent_s) = ((apex_core::msg::SAT_IDLE, 0, 0, false, 0), 0);
         }
     }
 
@@ -318,7 +318,7 @@ impl App {
     /// pass's first key-up), or refused as any key-up.
     pub(crate) fn sat_ptt(&mut self) {
         use crate::screens::transmit;
-        use ferrite_core::txplan::{self, Refusal};
+        use apex_core::txplan::{self, Refusal};
         let Some((p, _, t, _)) = self.sat_cur() else { return };
         if !t.tx() {
             return transmit::refuse(self, SAT_SLOT, Refusal::ReceiveOnlyHere);
@@ -360,7 +360,7 @@ impl App {
 /// The simulator's and bench builds' satellites: data.ferritefw.dev's fixture (CelesTrak elements of Oct 31,
 /// 2026, SatNOGS transponders; CC BY-SA 4.0), as Console would send them; SO-50's arming tone added (SAT-10).
 pub fn sample() -> [Sat; 4] {
-    use ferrite_core::sat::{tle, Kind, Transponder as T};
+    use apex_core::sat::{tle, Kind, Transponder as T};
     let el = |a: &[u8], b: &[u8]| tle::parse(a, b).unwrap_or_default();
     let name = |n: &[u8]| {
         let mut b = [0u8; 16];
@@ -440,7 +440,7 @@ impl SimSats {
     }
 }
 
-impl ferrite_core::sat::SatSource for SimSats {
+impl apex_core::sat::SatSource for SimSats {
     fn count(&self) -> u8 {
         4
     }
@@ -469,7 +469,7 @@ mod tests {
     /// SAT-8: both sides corrected, or the 70 cm side only; the trim on the downlink.
     #[test]
     fn doppler_rules() {
-        let so50 = Transponder { up: 14_585_000, down: 43_679_500, tone: 670, arm: 744, kind: ferrite_core::sat::Kind::Voice };
+        let so50 = Transponder { up: 14_585_000, down: 43_679_500, tone: 670, arm: 744, kind: apex_core::sat::Kind::Voice };
         let l = Look { rate: -6.85, ..Default::default() }; // coming closer
         let both = Prefs::default();
         assert_eq!(corrected(&so50, &l, &both), (43_680_498, 14_584_667));

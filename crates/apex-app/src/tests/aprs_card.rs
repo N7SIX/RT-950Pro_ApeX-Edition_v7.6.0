@@ -5,9 +5,9 @@ use super::*;
 use crate::aprs::{AprsCfg, Holder, APRS_SLOT};
 use crate::data::Data;
 use crate::sample::Sample;
-use ferrite_core::msg::Device;
-use ferrite_ui::fb::FrameBuffer;
-use ferrite_ui::gfx::{AMBER, RED, VIOLET};
+use apex_core::msg::Device;
+use apex_ui::fb::FrameBuffer;
+use apex_ui::gfx::{AMBER, RED, VIOLET};
 use std::format;
 use std::string::String;
 use std::vec::Vec;
@@ -88,7 +88,7 @@ impl A {
 /// Pixels of text drawn in `c` on the card's surface, its blended edges too: each RGB565 channel between the
 /// surface's and `c`'s (the surface itself not counted).
 fn ink(fb: &FrameBuffer, x: i32, y: i32, w: i32, h: i32, c: u16) -> usize {
-    use ferrite_ui::gfx::SURFACE;
+    use apex_ui::gfx::SURFACE;
     let ch = |v: u16| [v >> 11, (v >> 5) & 63, v & 31];
     let (s, t) = (ch(SURFACE), ch(c));
     let between = |p: u16| p != SURFACE && (0..3).all(|i| ch(p)[i] >= s[i].min(t[i]) && ch(p)[i] <= s[i].max(t[i]));
@@ -233,7 +233,7 @@ fn aprs_line(a: &A) -> String {
 /// HOME-15.3: muted while receiving is "Muted" in amber with the green RX tag right of it.
 #[test]
 fn aprs_card_header_priority() {
-    use ferrite_ui::gfx::SUB;
+    use apex_ui::gfx::SUB;
     let mut a = shared_c();
     let (y, _) = crate::screens::home::card(APRS_SLOT, a.app.active());
     assert_eq!(a.app.aprs_priority(), Some(("APRS first", false)));
@@ -257,7 +257,7 @@ fn aprs_card_header_priority() {
     let fb = a.fb();
     let rxm = ink(&fb, 100, y + 7, 94, 17, AMBER);
     assert!(rxm > 20 && count(&fb, 100, y + 7, 60, 17, AMBER) == 0, "Muted alone: {rxm}");
-    assert!(count(&fb, 196, y + 7, 30, 17, ferrite_ui::gfx::GREEN) > 20, "the RX tag right of Muted");
+    assert!(count(&fb, 196, y + 7, 30, 17, apex_ui::gfx::GREEN) > 20, "the RX tag right of Muted");
     assert_eq!(count(&fb, 196, y + 7, 30, 17, AMBER), 0, "Muted stays left of the tag");
     // unmuted, receiving: the RX tag in green with the priority beside it
     a.live.slots[APRS_SLOT as usize].squelch_open = false;
@@ -266,7 +266,7 @@ fn aprs_card_header_priority() {
     a.live.slots[APRS_SLOT as usize].squelch_open = true;
     a.wait(3500);
     let fb = a.fb();
-    assert!(count(&fb, 190, y + 7, 36, 17, ferrite_ui::gfx::GREEN) > 20, "the RX tag");
+    assert!(count(&fb, 190, y + 7, 36, 17, apex_ui::gfx::GREEN) > 20, "the RX tag");
     assert!(ink(&fb, 100, y + 7, 90, 17, SUB) > 40, "APRS first beside the tag");
     // C alone on its chip: no priority
     a.app.set_vfo(0, 44_600_000);
@@ -308,8 +308,8 @@ fn aprs_card_large_rows() {
     let (y, _) = crate::screens::home::card(APRS_SLOT, a.app.active());
     let fb = a.fb();
     assert!(count(&fb, 15, y + 69, 211, 17, VIOLET) > 40, "the unread row in C's colour");
-    assert!(count(&fb, 15, y + 52, 80, 17, ferrite_ui::gfx::TEXT) > 40, "the newest call, bold");
-    assert!(count(&fb, 130, y + 34, 96, 17, ferrite_ui::gfx::TEXT) > 30, "4 heard right of the frequency");
+    assert!(count(&fb, 15, y + 52, 80, 17, apex_ui::gfx::TEXT) > 40, "the newest call, bold");
+    assert!(count(&fb, 130, y + 34, 96, 17, apex_ui::gfx::TEXT) > 30, "4 heard right of the frequency");
     // read: the second station again
     a.s.request(crate::data::Op::MessagesReadAll);
     a.wait(200);
@@ -324,7 +324,7 @@ fn aprs_card_large_rows() {
     assert!(aprs_line(&a).contains(" nofix=1"));
     let fb = a.fb();
     assert!(ink(&fb, 140, y + 103, 60, 17, AMBER) > 20, "no fix by the power");
-    assert_eq!(ink(&fb, 152, y + 52, 74, 34, ferrite_ui::gfx::SUB), 0, "no distance column");
+    assert_eq!(ink(&fb, 152, y + 52, 74, 34, apex_ui::gfx::SUB), 0, "no distance column");
 }
 
 /// APRS-17.2.3: a beacon not heard back says so in amber after 30 s (just sent, its age); APRS-17.2.1: the beacon
@@ -439,8 +439,8 @@ fn one_aprs_list_from_c_and_heard() {
 #[test]
 fn aprs_card_counts_and_countdown() {
     use crate::aprs_card::COUNT_FLIP_MS;
-    use ferrite_ui::assets::{UI_12, UI_12B};
-    use ferrite_ui::gfx::text4_width;
+    use apex_ui::assets::{UI_12, UI_12B};
+    use apex_ui::gfx::text4_width;
     let mut a = A::new();
     a.app.set_aprs_mode(true);
     a.tick();
@@ -470,7 +470,7 @@ fn aprs_card_counts_and_countdown() {
     assert!(text4_width("VE7ABC-9 \u{b7} 2 min".as_bytes(), &UI_12) <= 211 - cd - 8);
     // APRS-17.2: the large card's counts beside the frequency at the compact size: "12 heard · 9 /hr" fits, the
     // widest "99 heard · 99 /hr" drops " /hr"
-    let f = text4_width(b"144.390", &ferrite_ui::assets::DIG_26);
+    let f = text4_width(b"144.390", &apex_ui::assets::DIG_26);
     let fits = |n: &str, h: &str| 15 + f + 8 + text4_width(n.as_bytes(), &UI_12B) + text4_width(h.as_bytes(), &UI_12) <= 226;
     assert!(fits("12 heard", " \u{b7} 9 /hr") && fits("3 heard", " \u{b7} 11 /hr"));
     assert!(!fits("99 heard", " \u{b7} 99 /hr") && fits("99 heard", ""));
@@ -738,7 +738,7 @@ fn aprs_59_10_malformed_on_the_aprs_list() {
 fn aprs_squelch_counts_in_the_readback() {
     let mut a = A::new();
     a.app.set_aprs_mode(true);
-    a.live.aprs_sq = ferrite_core::aprssq::Counts { opens: 3, short: 1, spikes: 2, settle: 4 };
+    a.live.aprs_sq = apex_core::aprssq::Counts { opens: 3, short: 1, spikes: 2, settle: 4 };
     a.tick();
     let dev = Device::default();
     let mut l = crate::term::cmd::Line::new();
@@ -781,9 +781,9 @@ fn aprs_card_pager() {
     a.tick();
     let k = a.app.aprs_card(&a.s).expect("Pager holds C");
     assert_eq!((k.holder, k.right.as_bytes(), k.line.as_bytes()), (Holder::Pager, &b"No pages yet"[..], &b"Listening for pages"[..]));
-    let mut p = ferrite_core::decoders::Page { capcode: 1_234_570, baud: 512, function: 0, numeric: true, len: 7, text: [0; ferrite_core::decoders::PAGE_TEXT] };
+    let mut p = apex_core::decoders::Page { capcode: 1_234_570, baud: 512, function: 0, numeric: true, len: 7, text: [0; apex_core::decoders::PAGE_TEXT] };
     p.text[..7].copy_from_slice(b"5551234");
-    a.app.pager_hit(&p, &ferrite_core::msg::LiveAll::default(), &crate::sample::Sample::new());
+    a.app.pager_hit(&p, &apex_core::msg::LiveAll::default(), &crate::sample::Sample::new());
     let k = a.app.aprs_card_as(&a.s, false).unwrap();
     assert_eq!(k.right.as_bytes(), b"1 page");
     assert!(k.line.as_bytes().starts_with(b"1234570 \xc2\xb7 "), "{:?}", core::str::from_utf8(k.line.as_bytes()));
@@ -798,15 +798,15 @@ fn aprs_card_pager() {
 fn dec_24_pager_card_names() {
     use crate::data::Op;
     use crate::pager::PagerName;
-    use ferrite_ui::assets::UI_12;
-    use ferrite_ui::gfx::text4_width;
+    use apex_ui::assets::UI_12;
+    use apex_ui::gfx::text4_width;
     let mut a = A::new();
     a.app.set_pager(true);
     a.tick();
     assert!(a.s.data().request(Op::PagerName(0, PagerName::check(1_234_570, b"WWWWWWWWWWWW").ok())));
-    let mut p = ferrite_core::decoders::Page { capcode: 1_234_570, baud: 1200, function: 3, numeric: false, len: 5, text: [0; ferrite_core::decoders::PAGE_TEXT] };
+    let mut p = apex_core::decoders::Page { capcode: 1_234_570, baud: 1200, function: 3, numeric: false, len: 5, text: [0; apex_core::decoders::PAGE_TEXT] };
     p.text[..5].copy_from_slice(b"STN 4");
-    assert!(a.app.pager_hit(&p, &ferrite_core::msg::LiveAll::default(), a.s.data()).is_some());
+    assert!(a.app.pager_hit(&p, &apex_core::msg::LiveAll::default(), a.s.data()).is_some());
     a.app.pages_hidden = 12;
     a.app.now = 3_599_000;
     let k = a.app.aprs_card_as(&a.s, false).unwrap();
@@ -824,14 +824,14 @@ fn dec_24_pager_card_names() {
 /// row ("2 hidden: empty or repeats"). Both fit at the largest count.
 #[test]
 fn dec_20_1_pager_card_counts_hidden_pages() {
-    use ferrite_ui::assets::UI_12;
-    use ferrite_ui::gfx::text4_width;
+    use apex_ui::assets::UI_12;
+    use apex_ui::gfx::text4_width;
     let mut a = A::new();
     a.app.set_pager(true);
     a.tick();
-    let live = ferrite_core::msg::LiveAll::default();
+    let live = apex_core::msg::LiveAll::default();
     let page = |cap: u32, text: &[u8]| {
-        let mut p = ferrite_core::decoders::Page { capcode: cap, baud: 1200, function: 3, numeric: false, len: text.len() as u8, text: [0; ferrite_core::decoders::PAGE_TEXT] };
+        let mut p = apex_core::decoders::Page { capcode: cap, baud: 1200, function: 3, numeric: false, len: text.len() as u8, text: [0; apex_core::decoders::PAGE_TEXT] };
         p.text[..text.len()].copy_from_slice(text);
         p
     };

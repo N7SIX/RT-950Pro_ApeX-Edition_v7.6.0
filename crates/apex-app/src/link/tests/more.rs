@@ -181,7 +181,7 @@ fn gps_over_the_link_waits_for_the_answer() {
     assert_eq!((s, a.as_slice()), (0, &[1u8][..]), "waiting for the firmware");
     assert_eq!(pc.link.debug_req(), Some(DebugReq::Gga));
     assert_eq!(pc.ask(msg::MORE, &[]).1, std::vec![1], "still waiting");
-    let mut data = [0u8; ferrite_core::msg::GGA_MAX];
+    let mut data = [0u8; apex_core::msg::GGA_MAX];
     let g = b"$GPGGA,1,4525.2950,N,07541.8600,W,1,09,0.9,71.2,M,-34.0,M,,*00";
     data[..g.len()].copy_from_slice(g);
     pc.link.debug_answer(DebugAns::Gga { data, n: g.len() as u8, age_s: 3 });

@@ -15,7 +15,7 @@ impl Radio {
     /// again after it. Never while keyed. The task waits through it (at most `tonegen::BEEP_MAX_MS`).
     pub(super) async fn beep(&mut self, hz: u16, ms: u16) {
         let playing = SPEAKER_ON.load(core::sync::atomic::Ordering::Relaxed);
-        if !ferrite_core::audioout::beep_plays(self.dac_taken(), playing, hz, ferrite_app::ALERT_HZ) {
+        if !apex_core::audioout::beep_plays(self.dac_taken(), playing, hz, apex_app::ALERT_HZ) {
             return;
         }
         // As stock (V0.27, Oct 12, 2026 trace): key beeps come from the MCU's DAC1 (PA4) into the speaker amp, not

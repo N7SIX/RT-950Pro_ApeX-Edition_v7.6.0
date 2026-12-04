@@ -20,15 +20,15 @@
 use super::dsp::{Burst, Frame, Heard, AFSK_DONE, AFSK_TX, APRS_RX};
 use crate::chan::DSP;
 use crate::store::Store;
-use ferrite_app::aprs_live::uaprs::kiss;
-use ferrite_app::aprs_live::{Clear, ClearWait, KissQueue, CLEAR_WAIT_MS, FRAME_MAX};
-use ferrite_app::data::{Data, Event, MsgState, Src};
-use ferrite_app::screens::{msgs, transmit};
-use ferrite_app::App;
-use ferrite_core::audio::{burst_push, BURST_MAX};
-use ferrite_core::msg::{DecoderKind, DspCmd, LiveAll};
-use ferrite_core::txplan;
-use ferrite_ui::text::Buf;
+use apex_app::aprs_live::uaprs::kiss;
+use apex_app::aprs_live::{Clear, ClearWait, KissQueue, CLEAR_WAIT_MS, FRAME_MAX};
+use apex_app::data::{Data, Event, MsgState, Src};
+use apex_app::screens::{msgs, transmit};
+use apex_app::App;
+use apex_core::audio::{burst_push, BURST_MAX};
+use apex_core::msg::{DecoderKind, DspCmd, LiveAll};
+use apex_core::txplan;
+use apex_ui::text::Buf;
 
 /// APRS mode's slot (APRS-15).
 const SLOT_C: u8 = 2;
@@ -81,10 +81,10 @@ impl Aprs {
         // acts; settings change `params`, and hardware commands (PTT tests, a frequency set, a save) do nothing
         // KISS-14: behind any already waiting, with the TX delay it came with
         let (port, command, len) = (r.port, r.command, r.data.len());
-        match ferrite_app::aprs_live::kiss_frame(&r, &mut self.params) {
+        match apex_app::aprs_live::kiss_frame(&r, &mut self.params) {
             Some(d) => {
                 // KISS-2.1: never under 100 ms
-                let txdelay = ferrite_app::aprs_live::kiss_txdelay(self.params.tx_delay);
+                let txdelay = apex_app::aprs_live::kiss_txdelay(self.params.tx_delay);
                 let ok = self.kiss_q.push(d, txdelay);
                 let asked = self.params.tx_delay;
                 kiss_log(|b| {
@@ -127,7 +127,7 @@ impl Aprs {
 
     /// One turn of the UI task's loop.
     #[inline(never)] // its frames and buffers in its own stack frame, not the UI task's (SBAR-23)
-    pub fn poll(&mut self, app: &mut App, store: &Store, live: &LiveAll, dev: &ferrite_core::msg::Device, now_ms: u32) {
+    pub fn poll(&mut self, app: &mut App, store: &Store, live: &LiveAll, dev: &apex_core::msg::Device, now_ms: u32) {
         let extra = &store.extra;
         extra.aprs.readings(dev.battery_mv, dev.mcu_temp, app.aprs_freq()); // APRS-54: the values in our position reports
         let me = app.aprs_call(); // APRS-30: callsign and SSID
@@ -164,9 +164,9 @@ impl Aprs {
                 Heard::Frame(ref f) => (f.bytes(), None),
                 // APRS-56: heard, not decoded; logged only with 0 5 9 8 on, read (no badge: a diagnosis, not news)
                 Heard::Miss(m, peak) => {
-                    if app.settings().decode_log && ferrite_app::aprs_live::miss_logged(&m) {
+                    if app.settings().decode_log && apex_app::aprs_live::miss_logged(&m) {
                         let mut e = log_event(app.aprs_freq(), b"", b"");
-                        ferrite_app::aprs_live::miss_text(&m, peak, &mut e.name, &mut e.text);
+                        apex_app::aprs_live::miss_text(&m, peak, &mut e.name, &mut e.text);
                         e.unread = false;
                         store.log(&e);
                     }
@@ -210,7 +210,7 @@ impl Aprs {
             }
             // APRS-4: the station's row, when its rule says one is due (the front of the heard list); through the
             // store, so details RAM no longer holds come from its last row (APRS-4.5).
-            if let Some(s) = ferrite_app::data::Data::station(store, 0).filter(|_| rx.row) {
+            if let Some(s) = apex_app::data::Data::station(store, 0).filter(|_| rx.row) {
                 store.heard_row(&s);
             }
             // APRS-32: a retry heard again after a power cycle is in the store already (acked all the same).
@@ -222,7 +222,7 @@ impl Aprs {
             // APRS-6.4: a message to everyone: a quiet toast, and the event log ("To CQ: ...")
             if let Some((from, to, text)) = rx.notice {
                 app.notify_notice(from.as_bytes(), to.as_bytes(), text.as_bytes());
-                let mut t = ferrite_ui::text::Buf::<80>::new();
+                let mut t = apex_ui::text::Buf::<80>::new();
                 t.push(b"To ");
                 t.push(to.as_bytes());
                 t.push(b": ");
@@ -422,6 +422,6 @@ fn kiss_log(f: impl FnOnce(&mut Buf<96>)) {
     crate::bringup::linef(f);
 }
 
-fn log_event(freq: ferrite_core::freq::Freq10, name: &[u8], text: &[u8]) -> Event {
+fn log_event(freq: apex_core::freq::Freq10, name: &[u8], text: &[u8]) -> Event {
     Event { src: Src::Aprs, ago_s: 0, freq, slot: SLOT_C, unread: true, id: 0, x: 0, y: 0, pos: None, name: Buf::from(name), text: Buf::from(text) }
 }

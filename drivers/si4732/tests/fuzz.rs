@@ -1,7 +1,7 @@
 //! RDS from the air fuzzed (ferrite-fuzzkit): groups of every type and version with any block error levels, and
 //! the station name and radio text groups mutated. No panic; the text stays inside its buffer and printable.
 
-use ferrite_fuzzkit::{mutate, Fuzz};
+use apex_fuzzkit::{mutate, Fuzz};
 use si4732::rds::Rds;
 
 #[test]

@@ -146,7 +146,7 @@ pub fn tick<S: ChannelStore>(app: &mut App, store: &S) {
 /// nearest [`LOCAL_MAX`] by (distance, number): one pass over the channels, a record read each.
 #[inline(never)] // one copy: the tick's
 fn find<S: ChannelStore>(store: &S, here: Pos, km: u16, ver: u32, old: &Local) -> Local {
-    ferrite_core::flashstats::add(&ferrite_core::flashstats::LOCAL_FINDS, 1);
+    apex_core::flashstats::add(&apex_core::flashstats::LOCAL_FINDS, 1);
     let range = km as u32 * 1000;
     let out = range + range / 10;
     let kept = |num: u16| old.state == State::Ready && old.km == km && old.has(num);

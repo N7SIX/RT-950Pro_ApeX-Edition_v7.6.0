@@ -6,8 +6,8 @@
 mod common;
 
 use common::Radio;
-use ferrite_core::keys::Key;
-use ferrite_sim::simcore::{jump_names, rgb565_to_rgb, RepaintMiss};
+use apex_core::keys::Key;
+use apex_sim::simcore::{jump_names, rgb565_to_rgb, RepaintMiss};
 use std::path::PathBuf;
 
 /// The first miss's two screens, side by side with the differing pixels in magenta, for a person to look at:

@@ -16,13 +16,13 @@ use crate::chan::{ChannelStore, FLAG_SKIP, ZoneId};
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{band_name, chan_label, BANDS, band_near};
 use crate::App;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{LiveAll, RadioCmd};
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_core::msg::{LiveAll, RadioCmd};
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -105,7 +105,7 @@ const TARGET: &[u8] = b"Target";
 /// at its step, its skipped frequencies left out (SCAN-10) and its own resume rule (SCAN-24). A scan already
 /// running there stops first; refused as SIDE2 on home is (Low Power Mode, an off slot).
 pub fn preset(app: &mut App, i: u8, store: &impl ChannelStore) {
-    use ferrite_core::msg::{RANGE_HI, RANGE_LO, RANGE_STEP};
+    use apex_core::msg::{RANGE_HI, RANGE_LO, RANGE_STEP};
     let d = store.data();
     let Some(p) = d.preset(i) else { return };
     let a = app.active;
@@ -144,7 +144,7 @@ pub fn preset(app: &mut App, i: u8, store: &impl ChannelStore) {
 /// SCAN-27: the waiting preset scan's next skips to the Radio task, [`FEED_SKIPS`] a tick, then its resume rule
 /// and its start (and SCAN-26's direction) once they are all there.
 pub(crate) fn feed_range(app: &mut App, store: &impl ChannelStore) {
-    use ferrite_core::msg::RANGE_SKIP;
+    use apex_core::msg::RANGE_SKIP;
     let Some((a, i, next, resume)) = app.range_feed else { return };
     let total = store.data().preset(i).map_or(0, |p| p.skips);
     let to = (next + FEED_SKIPS).min(total);
@@ -167,12 +167,12 @@ pub(crate) fn feed_range(app: &mut App, store: &impl ChannelStore) {
 
 /// SCAN-17: a range scan's hit added to its preset's skipped list (SCAN-10), the scan told to leave it out now
 /// and go on; refused with a toast when the 48 are full.
-fn preset_skip(app: &mut App, s: u8, i: u8, f: ferrite_core::freq::Freq10, store: &impl ChannelStore) {
+fn preset_skip(app: &mut App, s: u8, i: u8, f: apex_core::freq::Freq10, store: &impl ChannelStore) {
     use crate::data::{Op, SKIP_CHUNK};
-    use ferrite_core::msg::RANGE_SKIP;
+    use apex_core::msg::RANGE_SKIP;
     let d = store.data();
     let Some(p) = d.preset(i) else { return };
-    if p.skips as usize >= ferrite_core::link::PRESET_SKIPS_MAX {
+    if p.skips as usize >= apex_core::link::PRESET_SKIPS_MAX {
         return app.show_toast(b"Skip list full", b"48 per preset", false);
     }
     let mut fs = [0; SKIP_CHUNK];
@@ -361,7 +361,7 @@ impl View for Scan {
             w::badge(lcd, 14, y + 8, s, true, SURFACE);
             w::field(lcd, 34, 120, y + 7, y + 24, y + 20, head.as_bytes(), const { &w::st(&UI_12, SUB, SURFACE, Align::Left) });
             if state == "RX" {
-                ferrite_ui::canvas::banded(lcd, 154, y + 6, 74, 18, SURFACE, |lcd| {
+                apex_ui::canvas::banded(lcd, 154, y + 6, 74, 18, SURFACE, |lcd| {
                     w::tag(lcd, 226, y + 7, b"RX", GREEN, SURFACE);
                 });
             } else {
@@ -411,7 +411,7 @@ impl View for Scan {
         // SCAN-5: the zone's own rule over the radio's (0 1 2)
         let own = if sl.on_channel() && sl.zone != crate::chan::NO_ZONE { cx.store.data().zone_cfg(sl.zone).resume } else { 0 };
         let mut resume = Buf::<24>::new();
-        super::groups::resume_text(&mut resume, ferrite_core::scan::Resume::code_over(own, app.set.scan_resume));
+        super::groups::resume_text(&mut resume, apex_core::scan::Resume::code_over(own, app.set.scan_resume));
         let rows: [(&[u8], &[u8]); 5] = [
             (TARGET, target.as_bytes()),
             (b"Resume", resume.as_bytes()),

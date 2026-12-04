@@ -126,7 +126,7 @@ fn acars_3_europe_frequencies() {
 #[test]
 fn acars_3_2_own_frequencies_follow_the_fixed_list() {
     use crate::acars::{OWN_BASE, SLOT};
-    use ferrite_core::msg::RadioCmd;
+    use apex_core::msg::RadioCmd;
     let mut a = A::new();
     a.s.data().request(crate::data::Op::AcarsOwn([12_935_000, 13_112_500, 0, 13_165_000, 0, 0, 0, 0]));
     a.app.open(crate::screens::nav::Dest::Acars);
@@ -183,7 +183,7 @@ fn acars_3_2_own_frequencies_follow_the_fixed_list() {
 fn follow(a: &mut A, ms: u32, open: bool) {
     let end = a.t + ms;
     while a.t < end {
-        a.live.mode = ferrite_core::msg::ModeLive::Acars { freq: a.app.acars_freq(), rssi: -100, open };
+        a.live.mode = apex_core::msg::ModeLive::Acars { freq: a.app.acars_freq(), rssi: -100, open };
         a.t += 100;
         a.app.tick(a.t, &a.live, &a.s);
     }
@@ -194,7 +194,7 @@ fn follow(a: &mut A, ms: u32, open: bool) {
 /// picked (the setting never moves); leaving the screen ends it.
 #[test]
 fn acars_12_side2_scans() {
-    use ferrite_core::msg::RadioCmd;
+    use apex_core::msg::RadioCmd;
     let mut a = A::new();
     a.s.data().request(crate::data::Op::AcarsOwn([12_935_000, 0, 13_112_500, 0, 0, 0, 0, 0]));
     a.app.open(crate::screens::nav::Dest::Acars);
@@ -212,8 +212,8 @@ fn acars_12_side2_scans() {
     assert_eq!(a.app.acars_freq(), 13_112_500);
     // a frame: 4 s more after it
     let mut b = [0u8; 64];
-    let k = ferrite_core::acars::encode(
-        &ferrite_core::acars::Fields { mode: b'2', reg: b"N12345", ack: ferrite_core::acars::NAK, label: *b"Q0", block: b'A', ..Default::default() },
+    let k = apex_core::acars::encode(
+        &apex_core::acars::Fields { mode: b'2', reg: b"N12345", ack: apex_core::acars::NAK, label: *b"Q0", block: b'A', ..Default::default() },
         &mut b,
     );
     a.app.acars_heard(&a.s, &b[..k - 1]);
@@ -265,7 +265,7 @@ fn acars_12_scan_the_fixed_list() {
 /// damaged index past it reads the default).
 #[test]
 fn acars_3_1_the_active_slots_frequency() {
-    use ferrite_core::msg::{ModeLive, RadioCmd};
+    use apex_core::msg::{ModeLive, RadioCmd};
     let mut a = A::new();
     a.app.slots[0].vfo = 13_112_500;
     a.app.open(crate::screens::nav::Dest::Acars);
@@ -284,8 +284,8 @@ fn acars_3_1_the_active_slots_frequency() {
     a.wait(100);
     assert!(a.app.acars_decoding(&a.live));
     let mut b = [0u8; 64];
-    let k = ferrite_core::acars::encode(
-        &ferrite_core::acars::Fields { mode: b'2', reg: b"N12345", ack: ferrite_core::acars::NAK, label: *b"Q0", block: b'A', ..Default::default() },
+    let k = apex_core::acars::encode(
+        &apex_core::acars::Fields { mode: b'2', reg: b"N12345", ack: apex_core::acars::NAK, label: *b"Q0", block: b'A', ..Default::default() },
         &mut b,
     );
     a.app.acars_heard(&a.s, &b[..k - 1]);
@@ -344,9 +344,9 @@ fn a_long_text_scrolls() {
     for k in (9..400).step_by(10) {
         long[k] = b'\n';
     }
-    let f = ferrite_core::acars::Fields { mode: b'2', reg: b"C-FTJO", ack: ferrite_core::acars::NAK, label: *b"H1", block: b'1', msgno: b"M09A", flight: b"AC0001", text: &long[..210], more: false };
+    let f = apex_core::acars::Fields { mode: b'2', reg: b"C-FTJO", ack: apex_core::acars::NAK, label: *b"H1", block: b'1', msgno: b"M09A", flight: b"AC0001", text: &long[..210], more: false };
     let mut b = [0u8; 300];
-    let n = ferrite_core::acars::encode(&f, &mut b);
+    let n = apex_core::acars::encode(&f, &mut b);
     a.s.acars().unwrap().frame(&b[..n], 0, a.t / 1000).unwrap();
     a.tap(Key::Right);
     a.tap(Key::Left);
@@ -378,7 +378,7 @@ fn hash_toggles_the_strip() {
     assert!(s.strip && s.cur.top > 0, "the 10th row is off a 9-row page (compact rows, ACARS-4): {s:?}");
     let fb = a.render();
     // the strip's background under the status bar
-    assert_eq!(fb.at(120, 22), ferrite_ui::gfx::SURFACE);
+    assert_eq!(fb.at(120, 22), apex_ui::gfx::SURFACE);
     a.tap(Key::Hash);
     assert!(!a.acars().strip);
 }
@@ -395,8 +395,8 @@ fn an_empty_list_and_no_airline_table() {
     assert!(!a.acars().detail, "nothing to open");
     // the sample store has no flash: no table, so the flight's own code
     let mut b = [0u8; 300];
-    let f = ferrite_core::acars::Fields { mode: b'2', reg: b"C-FTJO", ack: ferrite_core::acars::NAK, label: *b"H1", block: b'1', msgno: b"M09A", flight: b"AC0001", text: b"HELLO", more: false };
-    let n = ferrite_core::acars::encode(&f, &mut b);
+    let f = apex_core::acars::Fields { mode: b'2', reg: b"C-FTJO", ack: apex_core::acars::NAK, label: *b"H1", block: b'1', msgno: b"M09A", flight: b"AC0001", text: b"HELLO", more: false };
+    let n = apex_core::acars::encode(&f, &mut b);
     a.s.acars().unwrap().frame(&b[..n], 0, 1).unwrap();
     a.render();
     assert!(a.line().contains("airlines=0") && a.line().contains("n=1"));
@@ -407,7 +407,7 @@ fn an_empty_list_and_no_airline_table() {
 /// readback say so), and a frame heard goes into the list.
 #[test]
 fn the_screen_tunes_the_radio_and_frames_come_in() {
-    use ferrite_core::msg::{ModeLive, RadioCmd};
+    use apex_core::msg::{ModeLive, RadioCmd};
     let mut a = A::new();
     a.app.open(crate::screens::nav::Dest::Acars);
     a.wait(200);
@@ -426,8 +426,8 @@ fn the_screen_tunes_the_radio_and_frames_come_in() {
     assert!(a.line().ends_with("radio=1"), "{}", a.line());
     let n = a.s.data().acars().unwrap().len();
     let mut b = [0u8; 64];
-    let k = ferrite_core::acars::encode(
-        &ferrite_core::acars::Fields { mode: b'2', reg: b"C-GKOA", ack: ferrite_core::acars::NAK, label: *b"Q0", block: b'A', ..Default::default() },
+    let k = apex_core::acars::encode(
+        &apex_core::acars::Fields { mode: b'2', reg: b"C-GKOA", ack: apex_core::acars::NAK, label: *b"Q0", block: b'A', ..Default::default() },
         &mut b,
     );
     a.app.acars_heard(&a.s, &b[..k - 1]);
@@ -481,7 +481,7 @@ fn star_hides_the_messages_without_text() {
 /// the radio reports (it waited for the next message or minute before).
 #[test]
 fn the_header_redraws_when_the_radio_listens() {
-    use ferrite_core::msg::ModeLive;
+    use apex_core::msg::ModeLive;
     let mut a = A::new();
     a.app.open(crate::screens::nav::Dest::Acars);
     a.wait(200);
@@ -504,10 +504,10 @@ fn a_data_report_shows_its_kind_not_its_hex() {
     let mut a = A::new();
     a.app.open(crate::screens::nav::Dest::Acars);
     let mut b = [0u8; 256];
-    let f = ferrite_core::acars::Fields {
+    let f = apex_core::acars::Fields {
         mode: b'2',
         reg: b"C-FKWJ",
-        ack: ferrite_core::acars::NAK,
+        ack: apex_core::acars::NAK,
         label: *b"H1",
         block: b'5',
         msgno: b"D01A",
@@ -515,7 +515,7 @@ fn a_data_report_shows_its_kind_not_its_hex() {
         text: b"#DFB50101C-FKWJB737-800261125WS1057KLASCYVR0710WJX79B",
         more: false,
     };
-    let k = ferrite_core::acars::encode(&f, &mut b);
+    let k = apex_core::acars::encode(&f, &mut b);
     a.app.acars_heard(&a.s, &b[..k - 1]);
     let (m, _) = a.s.data().acars().unwrap().get(0, &mut []).unwrap();
     assert!(m.is_data() && m.has_text());
@@ -534,7 +534,7 @@ fn a_data_report_shows_its_kind_not_its_hex() {
 /// selection off the hidden message, found none to step to and drew again, for ever (the stack overflowed).
 #[test]
 fn star_with_no_message_to_show() {
-    use ferrite_core::acars::{encode, Fields, NAK};
+    use apex_core::acars::{encode, Fields, NAK};
     let mut a = A::new();
     a.s.acars().unwrap().clear();
     a.app.open(crate::screens::nav::Dest::Acars);
@@ -563,7 +563,7 @@ fn star_with_no_message_to_show() {
 /// header's state says "not airband" instead of "listening". Back in the airband the warning goes.
 #[test]
 fn acars_3_1_slot_named_and_warned_outside_the_airband() {
-    use ferrite_core::msg::RadioCmd;
+    use apex_core::msg::RadioCmd;
     let mut a = A::new();
     a.app.slots[0].vfo = 44_600_625;
     a.app.set.acars_freq = crate::acars::SLOT;
@@ -577,7 +577,7 @@ fn acars_3_1_slot_named_and_warned_outside_the_airband() {
     assert!(cmds.contains(&RadioCmd::AcarsRx(44_600_625)), "{cmds:?}");
     a.render();
     assert!(a.line().contains("slot=\"A\" warn=\"not airband\""), "{}", a.line());
-    let mut f = ferrite_ui::text::Buf::<16>::new();
+    let mut f = apex_ui::text::Buf::<16>::new();
     crate::screens::acars::freq_text(&a.app, &mut f);
     assert!(f.as_bytes().starts_with(b"Slot A 446.0"), "{:?}", core::str::from_utf8(f.as_bytes()));
     a.app.slots[0].vfo = 13_112_500;

@@ -6,7 +6,7 @@ use crate::run::{Hw, Pin};
 use core::future::Future;
 use core::pin::pin;
 use core::task::{Context, Poll, RawWaker, RawWakerVTable, Waker};
-use ferrite_core::path::Sel;
+use apex_core::path::Sel;
 use std::vec::Vec;
 
 /// Run a future that never really waits (the mock's waits only move its clock).

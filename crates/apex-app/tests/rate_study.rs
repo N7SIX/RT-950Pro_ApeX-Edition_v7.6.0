@@ -4,12 +4,12 @@
 //! rate. Frames with a good CRC are counted. Ignored: it needs the test data's recordings (the off-air ones private, never redistributed). Run
 //! with `cargo test --release -p ferrite-app --test rate_study -- --ignored --nocapture`.
 
-use ferrite_core::audio::ADC_HZ;
+use apex_core::audio::ADC_HZ;
 
-/// A recording of the test data (`ferrite_fuzzkit::testdata_dir`'s rule), when present, else a skip note: the
+/// A recording of the test data (`apex_fuzzkit::testdata_dir`'s rule), when present, else a skip note: the
 /// off-air APRS recordings (`aprs/`) are private, the WA8LMF CD comes from the testdata repo's `fetch/all.sh`.
 fn testdata(rel: &str) -> Option<std::path::PathBuf> {
-    if rel.starts_with("aprs/") { ferrite_fuzzkit::testdata_private_file(rel) } else { ferrite_fuzzkit::testdata_file(rel) }
+    if rel.starts_with("aprs/") { apex_fuzzkit::testdata_private_file(rel) } else { apex_fuzzkit::testdata_file(rel) }
 }
 
 fn read_wav(path: &std::path::Path) -> Option<(Vec<i16>, u32)> {
@@ -74,7 +74,7 @@ fn frames(adc: &[u16], rate: u32, cut_hz: f64) -> u32 {
     let t = taps(cut_hz);
     let mut hist = vec![0i16; t.len()];
     let (mut at, mut phase, mut dc) = (0usize, 0usize, 2048i32 << 16);
-    let mut d = Box::new(ferrite_core::audio::uafsk::Demodulator::<3, 1>::new(ferrite_core::audio::uafsk::fsk::Config::new(rate)));
+    let mut d = Box::new(apex_core::audio::uafsk::Demodulator::<3, 1>::new(apex_core::audio::uafsk::fsk::Config::new(rate)));
     let mut n = 0;
     for &a in adc {
         let x = (a as i32) << 16;

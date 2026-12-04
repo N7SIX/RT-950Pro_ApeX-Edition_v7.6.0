@@ -9,12 +9,12 @@ use super::table::{self, Act, Ctx, Go, Table, Val};
 use crate::keys::KeyEvent;
 use crate::slot::{band_name, Item};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::gpspower::GpsPhase;
-use ferrite_core::msg::GpsState;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::gpspower::GpsPhase;
+use apex_core::msg::GpsState;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -289,8 +289,8 @@ impl View for Status {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferrite_core::msg::{Device, LiveAll};
-    use ferrite_core::txplan::Region;
+    use apex_core::msg::{Device, LiveAll};
+    use apex_core::txplan::Region;
 
     fn region_row(app: &App) -> Buf<40> {
         let mut b = Buf::new();

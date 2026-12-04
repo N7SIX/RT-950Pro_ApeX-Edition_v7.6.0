@@ -1,8 +1,8 @@
 //! FX.25 on the radio's APRS path (APRS-44, APRS-45): what the DSP task transmits for a frame with 0 5 9 5 set,
 //! and what the decoder slot hands the APRS task for an FX.25 transmission with errors.
 
-use ferrite_core::audio::{afsk_tx, tx_bits, uafsk, TxBits};
-use ferrite_core::decoders::{Decoder, Found, RATE_HZ};
+use apex_core::audio::{afsk_tx, tx_bits, uafsk, TxBits};
+use apex_core::decoders::{Decoder, Found, RATE_HZ};
 use uafsk::ufx25::{Encoder, Receiver, MODES};
 
 /// An APRS position frame (AX.25 without its FCS).
@@ -82,7 +82,7 @@ fn receive_corrects_a_damaged_block() {
 #[test]
 #[ignore]
 fn write_wav_for_dire_wolf() {
-    use ferrite_core::audio::DAC_HZ;
+    use apex_core::audio::DAC_HZ;
     let f = frame();
     let cfg = afsk_tx(300);
     let mut s: Vec<i16> = Vec::new();

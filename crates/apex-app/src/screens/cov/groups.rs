@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::screens::groups::{self, Group};
-use ferrite_core::msg::CalState;
-use ferrite_ui::text::Buf;
+use apex_core::msg::CalState;
+use apex_ui::text::Buf;
 
 fn row(t: &T, path: &[u8]) -> String {
     let mut b = Buf::<24>::new();
@@ -34,7 +34,7 @@ fn power_on_text() {
 fn rows_with_state() {
     let mut t = T::new();
     t.app.set.pocsag_on = true;
-    t.app.set.pocsag_freq = ferrite_core::freq::mhz(439) + 98_750;
+    t.app.set.pocsag_freq = apex_core::freq::mhz(439) + 98_750;
     assert_eq!(row(&t, &[4, 2]), "439.987");
     t.app.log_unread = 3;
     t.open(Dest::Group(4));

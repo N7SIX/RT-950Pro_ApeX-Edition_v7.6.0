@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::screens::chedit::ChEdit;
-use ferrite_core::freq::mhz;
+use apex_core::freq::mhz;
 
 fn cell(t: &T) -> u8 {
     match t.screen() {
@@ -82,7 +82,7 @@ fn grid_cells() {
     t.knob(1);
     t.app.screen = Screen::ChEdit(ChEdit { cell: 7 }); // power
     t.draw();
-    assert!(t.px(240, 262, ferrite_ui::gfx::AMBER) > 0, "the note in amber");
+    assert!(t.px(240, 262, apex_ui::gfx::AMBER) > 0, "the note in amber");
     t.shows("Power: this channel is RX only");
 }
 

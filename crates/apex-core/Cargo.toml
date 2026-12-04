@@ -1,5 +1,5 @@
 [package]
-name = "ferrite-core"
+name = "apex-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -20,7 +20,7 @@ udsp.workspace = true
 usstv.workspace = true
 
 [dev-dependencies]
-ferrite-fuzzkit.workspace = true
+apex-fuzzkit.workspace = true
 miniz_oxide = "0.8"
 # SAT-4: the f64 SGP4 reference our f32 port is checked against, and its OMM reader.
 sgp4 = "2.4"

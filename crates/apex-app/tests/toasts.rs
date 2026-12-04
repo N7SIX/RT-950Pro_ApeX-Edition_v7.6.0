@@ -1,11 +1,11 @@
 //! HOME-9, INBOX-1: a toast is one line in the hint bar, with nothing cut; HOME-8: a shortcut's popup fits its box.
 //! Every toast and popup the App can show with fixed text is found in the sources (`show_toast`, `show_popup`,
-//! `notify` calls) and measured with the real fonts, as `ferrite_ui::widgets::toast` lays it out: every head the
+//! `notify` calls) and measured with the real fonts, as `apex_ui::widgets::toast` lays it out: every head the
 //! call can show against every body it can show. Text built at run time (names, frequencies) is not checked here.
 
 use std::path::Path;
 
-use ferrite_ui::widgets::{popup_fits, toast_fits};
+use apex_ui::widgets::{popup_fits, toast_fits};
 
 /// The App's toast buffers (`Toast` in lib.rs): longer text is cut before it is drawn.
 const HEAD_MAX: usize = 20;
@@ -190,7 +190,7 @@ fn toast_measure() {
 /// "Too long" a transmit timeout can give, fit one line and their buffers.
 #[test]
 fn sstv_toasts_fit_for_every_mode() {
-    use ferrite_app::sstv::{end_toast, mode_secs, sent_toast, too_long_body, FORCE_MODES, SEND_MODES};
+    use apex_app::sstv::{end_toast, mode_secs, sent_toast, too_long_body, FORCE_MODES, SEND_MODES};
     let mut bad = Vec::new();
     let mut check = |h: &[u8], b: &[u8]| {
         if !toast_fits(h, b, false) || h.len() > HEAD_MAX || b.len() > BODY_MAX || b.is_empty() {

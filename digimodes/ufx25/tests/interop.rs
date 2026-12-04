@@ -7,7 +7,7 @@
 //!
 //! `cargo test --release -p ufx25 --test interop -- --ignored --nocapture`
 
-use ferrite_fuzzkit::testdata_file;
+use apex_fuzzkit::testdata_file;
 use std::path::Path;
 use uafsk::demod::Config;
 use uafsk::fsk::{Fsk, BELL202};

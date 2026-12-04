@@ -2,7 +2,7 @@
 //!
 //! Timing and the bus are split so the bus stays the Radio task's alone: TMR5's interrupt ([`on_interrupt`],
 //! priority 4, above the Radio task's executor) only counts the change, arms the next one from the schedule
-//! (`ferrite_core::txtest::BkFlags`: exact 1200 Bd from the start, accumulated, never drifting) and wakes the Radio
+//! (`apex_core::txtest::BkFlags`: exact 1200 Bd from the start, accumulated, never drifting) and wakes the Radio
 //! task; the Radio task, woken on [`EDGE`] in its main wait, writes REG_71 for the count it finds
 //! ([`Radio::afsk_bk_edge`]). A change's air time is the interrupt's (exact) plus the Radio task's wake (a few
 //! microseconds when idle, longer when a tick's work or a command is running) plus the REG_71 write (24 bits at
@@ -18,7 +18,7 @@ use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use critical_section::Mutex;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex as M;
 use embassy_sync::signal::Signal;
-use ferrite_core::txtest::{bk_gain, bk_tone, BkFlags};
+use apex_core::txtest::{bk_gain, bk_tone, BkFlags};
 
 /// TMR5's priority: the time driver's (4), above every executor.
 const PRIO: u8 = 4;

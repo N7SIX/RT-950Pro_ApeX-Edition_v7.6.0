@@ -5,10 +5,10 @@
 //! through [`flash::ReadOnly`] over w25q built without its `write` feature, so program, erase and status writes
 //! aren't in the image at all; nothing here touches the MCU's own flash controller (`mdump` reads the MCU's flash through plain loads).
 //!
-//! The cable (UART4, 115200) speaks hwtest's console and its `fdump` (ferrite_core::reader has the protocol and
+//! The cable (UART4, 115200) speaks hwtest's console and its `fdump` (apex_core::reader has the protocol and
 //! its tests): `sys` (the MCU's unique ID), `flash`, `fdump`, `flashcrc`, `mdump` (stock's marker sector for the backup,
 //! BACKUP-12), `reader`, `reboot`, `off`. The screen
-//! says "Backing up your radio" with the progress (BACKUP-9.4, ferrite_ui::reader).
+//! says "Backing up your radio" with the progress (BACKUP-9.4, apex_ui::reader).
 //!
 //! One thread, no executor: a loop polls the cable, the power switch and a running `flashcrc`. The only interrupt
 //! is the cable's receive (into a ring). The HAL, the board's pins and safe state, and the panel bus are the
@@ -49,8 +49,8 @@ use board::{POWER_HOLD, POWER_SW};
 use hal::gpio::Mode;
 use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use cortex_m_rt::{entry, exception, ExceptionFrame};
-use ferrite_core::reader::{self as proto, Command, Fed, LineEdit, Out};
-use ferrite_ui::reader::{self as ui, Phase};
+use apex_core::reader::{self as proto, Command, Fed, LineEdit, Out};
+use apex_ui::reader::{self as ui, Phase};
 use hal::{clock, sys, time, uart};
 use report::UART_CPS;
 
@@ -297,7 +297,7 @@ impl Reader {
             Command::Empty => {}
             Command::Help => Cable.put(proto::HELP),
             Command::Sys => {
-                proto::sys_line(&mut Cable, ferrite_core::VERSION, clock::mhz(), sys::idcode(), sys::flash_kb(), sys::uid())
+                proto::sys_line(&mut Cable, apex_core::VERSION, clock::mhz(), sys::idcode(), sys::flash_kb(), sys::uid())
             }
             Command::Flash => self.flash_info(),
             Command::FlashCrc => self.crc_start(),
@@ -507,7 +507,7 @@ fn main() -> ! {
         },
     };
     Cable.put(b"\r\nFerrite reader ");
-    Cable.put(ferrite_core::VERSION.as_bytes());
+    Cable.put(apex_core::VERSION.as_bytes());
     Cable.put(b" (read only): type help for commands\r\n> ");
     loop {
         r.poll();

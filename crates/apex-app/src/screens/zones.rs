@@ -24,13 +24,13 @@ use crate::keys::{KeyEvent, Press};
 use crate::local::LOCAL;
 use crate::slot::chan_label;
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::{ICON_GPS, UI_12, UI_12B};
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::keys::Key;
+use apex_ui::assets::{ICON_GPS, UI_12, UI_12B};
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -294,7 +294,7 @@ fn chip(lcd: &mut impl Panel, x: i32, y: i32, c: Chip, selected: bool, bg: u16) 
 /// One zone's line (CHAN-27): name, chips after it, the count at the right; an empty zone dimmed. In bands, with its
 /// part of the scroll cue (DISP-25). The channel browser's zone list draws its zones with it too, `h` tall.
 pub(crate) fn zone_row(lcd: &mut impl Panel, y: i32, h: i32, r: &ZoneRow, selected: bool, cue: w::Cue) {
-    ferrite_ui::canvas::banded(lcd, 0, y, 240, h, BG, |b| {
+    apex_ui::canvas::banded(lcd, 0, y, 240, h, BG, |b| {
         let bg = if selected { BLUE } else { BG };
         let grey = r.count == 0;
         let (fg, sub) = if selected { (BLUE_FG, BLUE_FG) } else if grey { (DIM, DIM) } else { (TEXT, SUB) };
@@ -318,7 +318,7 @@ pub(crate) fn zone_row(lcd: &mut impl Panel, y: i32, h: i32, r: &ZoneRow, select
 
 /// The Nearby row (CHAN-29): the GPS mark in green, "Nearby", and only the nearest channel's place at the right.
 fn nearby_row(lcd: &mut impl Panel, y: i32, place: &[u8], selected: bool, cue: w::Cue) {
-    ferrite_ui::canvas::banded(lcd, 0, y, 240, ZROW_H, BG, |b| {
+    apex_ui::canvas::banded(lcd, 0, y, 240, ZROW_H, BG, |b| {
         let bg = if selected { BLUE } else { BG };
         let (fg, sub, mark) = if selected { (BLUE_FG, BLUE_FG, BLUE_FG) } else { (TEXT, SUB, GREEN) };
         b.fill(0, y, 240, ZROW_H, bg);
@@ -534,7 +534,7 @@ pub(crate) fn pv_columns(r: &PvRow, dist_col: bool) -> (&[u8], i32, i32) {
 }
 
 fn pv_row_draw(lcd: &mut impl Panel, y: i32, r: Option<&PvRow>, dist_col: bool) {
-    ferrite_ui::canvas::banded(lcd, 0, y, 240, PV_ROW_H, SURFACE, |b| {
+    apex_ui::canvas::banded(lcd, 0, y, 240, PV_ROW_H, SURFACE, |b| {
         b.fill(0, y, 240, PV_ROW_H, SURFACE);
         let Some(r) = r else { return };
         let base = y + 13;
@@ -554,7 +554,7 @@ impl App {
         if self.dirty(R_PV, Mix::new().h(&p.head).h(&p.state).get()) {
             // A filled band (decision 178): the list (BG) above it and the channels (SURFACE) under it can't be
             // mistaken for each other; a DIM rule on its top edge ends the list.
-            ferrite_ui::canvas::banded(lcd, 0, PV_Y, 240, PV_HEAD_H, PV_BAND, |b| {
+            apex_ui::canvas::banded(lcd, 0, PV_Y, 240, PV_HEAD_H, PV_BAND, |b| {
                 b.fill(0, PV_Y, 240, PV_HEAD_H, PV_BAND);
                 b.fill(0, PV_Y, 240, 2, DIM);
                 let sw = text4_width(p.state.as_bytes(), &UI_12);
@@ -571,7 +571,7 @@ impl App {
         }
         let fy = PV_Y + PV_HEAD_H + PV_ROWS as i32 * PV_ROW_H;
         if self.dirty(R_PV + 1 + PV_ROWS, Mix::new().h(&p.foot).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, fy, 240, w::HINT_Y - fy, SURFACE, |b| {
+            apex_ui::canvas::banded(lcd, 0, fy, 240, w::HINT_Y - fy, SURFACE, |b| {
                 b.fill(0, fy, 240, w::HINT_Y - fy, SURFACE);
                 b.text4_rows(8, fy + 14, w::fit(p.foot.as_bytes(), &UI_12, 224), &UI_12, DIM, SURFACE, fy, w::HINT_Y);
             });

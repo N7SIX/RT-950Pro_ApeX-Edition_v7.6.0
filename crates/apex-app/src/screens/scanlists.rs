@@ -10,10 +10,10 @@ use crate::data::{Op, RangePreset};
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{band_of, MODES, STEPS};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::keys::Key;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::keys::Key;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

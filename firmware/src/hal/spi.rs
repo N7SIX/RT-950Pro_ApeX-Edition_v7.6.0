@@ -5,8 +5,8 @@ use super::regs::*;
 use super::{modify, rd, wr};
 
 /// APB1 / 4 = 15 MHz, stock's divider (SPI2 CTRL1 0x34F at 0x08016C00); at another speed (`super::clock`, PWR-24.9)
-/// the fastest divider that stays at or under 15 MHz (`ferrite_core::clocktree::Tree::spi_mdiv`).
-fn mdiv(t: ferrite_core::clocktree::Tree) -> u32 {
+/// the fastest divider that stays at or under 15 MHz (`apex_core::clocktree::Tree::spi_mdiv`).
+fn mdiv(t: apex_core::clocktree::Tree) -> u32 {
     t.spi_mdiv() << 3
 }
 const MDIV_MASK: u32 = 7 << 3;
@@ -31,7 +31,7 @@ pub fn spi2_xfer(out: u8) -> u8 {
 
 /// PWR-24.9: SPI2's divider for the new tree, if it is on (between transactions: the switch runs in thread mode,
 /// and every transfer finishes before its task gives way). Off while the divider changes.
-pub(super) fn retime(t: ferrite_core::clocktree::Tree) {
+pub(super) fn retime(t: apex_core::clocktree::Tree) {
     if rd(CRM_APB1EN) & CRM_APB1_SPI2 != 0 && rd(SPI2 + SPI_CTRL1) & SPI_CTRL1_SPIEN != 0 {
         modify(SPI2 + SPI_CTRL1, SPI_CTRL1_SPIEN, 0);
         modify(SPI2 + SPI_CTRL1, MDIV_MASK, mdiv(t));

@@ -14,7 +14,7 @@
 //!
 //! `FERRITE_FUZZ_SCALE=N` (default 1) runs N times as many sequences.
 
-use ferrite_core::freq::{band, mhz, Freq10};
+use apex_core::freq::{band, mhz, Freq10};
 use std::fmt::Debug;
 use std::string::String;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
@@ -91,7 +91,7 @@ fn check<E: Clone + Debug>(name: &str, base: u64, runs: u32, gen: impl Fn(&mut R
 
 mod watch {
     use super::*;
-    use ferrite_core::watch::{Cfg, Hop, Watch, APRS_FIRST_MS, HOLD_MS, LOOK_MS, REACQUIRE_MS, AFTER_TX_MS, PRIO_DWELL_MS, WATCHED_DWELL_MS, ACTIVE_DWELL_MS};
+    use apex_core::watch::{Cfg, Hop, Watch, APRS_FIRST_MS, HOLD_MS, LOOK_MS, REACQUIRE_MS, AFTER_TX_MS, PRIO_DWELL_MS, WATCHED_DWELL_MS, ACTIVE_DWELL_MS};
 
     /// The frequencies the slots are put on: chip 0 (2 m, the APRS frequency, 1.25 m) and chip 1 (70 cm, and HF,
     /// which needs the relay: WATCH-11).
@@ -389,9 +389,9 @@ fn watch_priority_slot_keeps_its_turns_beside_a_scan() {
 
 mod tx {
     use super::*;
-    use ferrite_core::path::{Act, Cause, Path, Rx, Sel, Steps};
-    use ferrite_core::txplan::{Refusal, Region};
-    use ferrite_core::txseq::{pa_drive, Cfg, Event, Kind, Req, TxSeq, BATT_LOW_MS, DUTY_DRAIN_DIV, DUTY_FULL_MS, DUTY_WEIGHT};
+    use apex_core::path::{Act, Cause, Path, Rx, Sel, Steps};
+    use apex_core::txplan::{Refusal, Region};
+    use apex_core::txseq::{pa_drive, Cfg, Event, Kind, Req, TxSeq, BATT_LOW_MS, DUTY_DRAIN_DIV, DUTY_FULL_MS, DUTY_WEIGHT};
 
     /// Transmit frequencies (US): 2 m, 70 cm, 1.25 m, 10 m (the relay), and one outside every band.
     const F: [Freq10; 5] = [mhz(146) + 52_000, mhz(446), mhz(223) + 50_000, mhz(28) + 40_000, mhz(300)];
@@ -707,7 +707,7 @@ fn tx_random_streams_keep_the_rules() {
 
 mod scan {
     use super::*;
-    use ferrite_core::scan::{List, Out, Range, Resume, Scan, NUISANCE};
+    use apex_core::scan::{List, Out, Range, Resume, Scan, NUISANCE};
 
     /// A channel list: each channel's frequency (None: empty), its Skip flag (SCAN-9) and the priority channels.
     #[derive(Clone, Debug)]

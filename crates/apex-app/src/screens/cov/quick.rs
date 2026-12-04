@@ -1,7 +1,7 @@
 //! Quick settings (MENU-1): on a broadcast slot (FM's rows), on a channel, a heard tone, and the hints.
 
 use super::*;
-use ferrite_core::freq::mhz;
+use apex_core::freq::mhz;
 
 fn row(t: &T) -> u8 {
     match t.screen() {
@@ -56,7 +56,7 @@ fn channel_row() {
     t.wait(100);
     t.tap(Key::Menu);
     let num = t.app.slot(a).ch.unwrap().num;
-    let mut l = ferrite_ui::text::Buf::<32>::new();
+    let mut l = apex_ui::text::Buf::<32>::new();
     crate::slot::chan_label(num, &mut l);
     t.shows(&String::from_utf8_lossy(l.as_bytes()));
     t.tap(Key::Digit(8));

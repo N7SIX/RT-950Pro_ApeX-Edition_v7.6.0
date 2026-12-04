@@ -9,7 +9,7 @@
 
 use crate::{Crc32, Nor, Result, PAGE, SECTOR};
 use core::cell::{Cell, RefCell};
-use ferrite_core::layout::SCRATCH_RING;
+use apex_core::layout::SCRATCH_RING;
 
 /// Pauses [`Flash::wait`] allows (each 1 ms on the radio).
 pub const WAIT_MAX: u32 = 3000;
@@ -363,7 +363,7 @@ mod read_tests {
     use crate::sim::SimFlash;
     use core::future::Future;
     use core::task::{Context, Poll, Waker};
-    use ferrite_core::layout::CHANNELS;
+    use apex_core::layout::CHANNELS;
 
     /// The simulated chip with an erase that lands only after two busy polls, and a pause that yields once: an
     /// erase still running when the reader looks.

@@ -1,14 +1,14 @@
 [package]
-name = "ferrite"
+name = "apex"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
-description = "Ferrite firmware for the Radtel RT-950 Pro: start-up, the HAL, and the six tasks"
+description = "ApeX Edition firmware for the Radtel RT-950 Pro: start-up, the HAL, and the six tasks"
 
 [[bin]]
-name = "ferrite"
+name = "apex"
 path = "src/main.rs"
 test = false
 bench = false
@@ -20,9 +20,9 @@ default = ["sat-predict", "vt100"]
 sat-predict = []
 # The terminal's full-screen VT100 pages (decision 342); without them the cable terminal is a plain command line.
 # The line commands, dump and load are in every build. `tools/mkbtf.sh tx no-vt100` builds without.
-vt100 = ["ferrite-app/vt100"]
+vt100 = ["apex-app/vt100"]
 # Transmit. Off until milestone 4: without it the build has no transmit code at all (the bk4829 crate's tx feature).
-tx = ["bk4829/tx", "ferrite-radio/tx"]
+tx = ["bk4829/tx", "apex-radio/tx"]
 # The bench radio's build (decision 193): the full-power transmit build with the bench commands, starting every
 # power-on with Dry TX on (TX-48.1: the PA drive held at 0 until turned off by hand at 0 8 8 5), so the SDR bench
 # keys it dry and a real-power key-up is a deliberate step. Replaced the tx-dry build (the PA held at 0 at build
@@ -37,9 +37,9 @@ bringup = ["bench"]
 # playback, the suite, `afsk-bk` and its TMR5 bit clock), raw chip and memory access (`bk`, `si`, `mem`, `gpio`),
 # `rx both`, `mic`, the raw GPS sends and the Bluetooth queries. In the bring-up and tx-bench builds; the receive and
 # tx builds a user installs leave them out (their terminal says "not in this build").
-bench = ["ferrite-core/bench", "ferrite-app/bench", "ferrite-radio/bench", "ferrite-ui/prof", "cable-log", "line-cmds"]
+bench = ["apex-core/bench", "apex-app/bench", "apex-radio/bench", "apex-ui/prof", "cable-log", "line-cmds"]
 # The line commands (decision 347): bench builds only; a user build's Console uses the binary records.
-line-cmds = ["ferrite-app/line-cmds"]
+line-cmds = ["apex-app/line-cmds"]
 # The cable log (TERM-28): bench builds only (Alex, Nov 3, 2026); without it `bringup::line`/`linef` compile to
 # nothing. A fault's report (`bringup::fault`) prints in every build.
 cable-log = []
@@ -53,12 +53,12 @@ clock-192 = []
 clock-240 = []
 
 [dependencies]
-ferrite-core.workspace = true
+apex-core.workspace = true
 usstv.workspace = true
-ferrite-ui.workspace = true
-ferrite-app.workspace = true
-ferrite-store.workspace = true
-ferrite-radio.workspace = true
+apex-ui.workspace = true
+apex-app.workspace = true
+apex-store.workspace = true
+apex-radio.workspace = true
 ufmt.workspace = true
 uradio-bus.workspace = true
 bk4829.workspace = true

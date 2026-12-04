@@ -13,7 +13,7 @@ fn beeps(v: &[RadioCmd], hz: u16) -> usize {
 fn refused_ptt_beeps() {
     let mut t = T::new();
     let a = t.app.active as usize;
-    (t.app.slots[a].vfo, t.app.slots[a].vfo_mode) = (ferrite_core::freq::mhz(160), true);
+    (t.app.slots[a].vfo, t.app.slots[a].vfo_mode) = (apex_core::freq::mhz(160), true);
     t.cmds();
     t.tap(Key::Ptt(0));
     assert!(matches!(t.app.screen(), Screen::TxRefused(_)), "the reason shows");
@@ -45,7 +45,7 @@ fn key_beep_and_volume() {
 fn snd_3_1_beep_volume_max() {
     let mut t = T::new();
     crate::screens::groups::change(&mut t.app, &[7, 5, 2], 9);
-    let mut b = ferrite_ui::text::Buf::<24>::new();
+    let mut b = apex_ui::text::Buf::<24>::new();
     crate::screens::groups::wired(&t.app, &Default::default(), &[7, 5, 2], &mut b);
     assert_eq!(b.as_bytes(), b"Max");
 }
@@ -98,7 +98,7 @@ fn settings_list_undo() {
 fn vox_keys_the_active_slot() {
     let mut t = T::new();
     t.app.radio.tx_built = true;
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), false);
     assert!(!t.app.set.vox, "off by default");
     crate::screens::groups::change(&mut t.app, &[8, 2, 1], 1);
     crate::screens::groups::change(&mut t.app, &[8, 2, 2], 2);
@@ -126,7 +126,7 @@ fn vox_only_from_home() {
     use crate::screens::nav::Dest;
     let mut t = T::new();
     t.app.radio.tx_built = true;
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), false);
     crate::screens::groups::change(&mut t.app, &[8, 2, 1], 1);
     t.wait(100);
     assert!(t.app.vox_screen());
@@ -169,10 +169,10 @@ fn vox_only_from_home() {
 fn vox_never_on_an_emergency_frequency() {
     let mut t = T::new();
     t.app.radio.tx_built = true;
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), true);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), true);
     crate::screens::groups::change(&mut t.app, &[8, 2, 1], 1);
     let a = t.app.active as usize;
-    (t.app.slots[a].vfo, t.app.slots[a].vfo_mode) = (ferrite_core::freq::mhz(406) + 2_500, true);
+    (t.app.slots[a].vfo, t.app.slots[a].vfo_mode) = (apex_core::freq::mhz(406) + 2_500, true);
     t.cmds();
     for _ in 0..3 {
         t.live.tx.voice = true;

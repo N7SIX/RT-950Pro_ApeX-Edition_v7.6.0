@@ -11,7 +11,7 @@
 mod common;
 
 use common::Radio;
-use ferrite_sim::simcore::jump_names;
+use apex_sim::simcore::jump_names;
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -47,13 +47,13 @@ fn entry(name: &str, r: &mut Radio) -> String {
     assert!(r.sim.app_bytes() == before, "{name}: drawing the screen again for the readback changed the App");
     // and every line fits Live View whole (LINK-48: a line is cut past LINE_ROOM coded bytes), within its lines
     let n = rt.lines().count();
-    assert!(n <= 200, "{name}: {n} readback lines, Live View carries {}", ferrite_core::liveview::LINES);
+    assert!(n <= 200, "{name}: {n} readback lines, Live View carries {}", apex_core::liveview::LINES);
     for l in rt.lines() {
         let mut c = [0u8; 256];
-        let k = ferrite_core::liveview::compact(l.as_bytes(), &mut c);
-        let e = ferrite_core::liveview::encoded_len(&c[..k]);
+        let k = apex_core::liveview::compact(l.as_bytes(), &mut c);
+        let e = apex_core::liveview::encoded_len(&c[..k]);
         assert!(k == l.len() || l.starts_with("state"), "{name}: kept {k} of {} bytes, {e} coded: {l}", l.len());
-        assert!(e <= ferrite_core::liveview::LINE_ROOM, "{name}: a line Live View would cut ({e} coded bytes): {l}");
+        assert!(e <= apex_core::liveview::LINE_ROOM, "{name}: a line Live View would cut ({e} coded bytes): {l}");
     }
     format!(
         "{{\"name\":{},\"texts\":[{}],\"readback\":{},\"readback_texts\":{}}}",

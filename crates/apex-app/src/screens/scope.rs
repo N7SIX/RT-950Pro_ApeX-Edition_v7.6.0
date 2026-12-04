@@ -17,14 +17,14 @@ use crate::keys::{KeyEvent, Press};
 use crate::settings::{SCOPE_BAR_COUNTS, SCOPE_TRIGGERS};
 use crate::slot::{band_name, MODES, STEPS};
 use crate::{App, Screen};
-use ferrite_core::freq::Freq10;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{LiveAll, ModeLive, RadioCmd, SCOPE_BARS};
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::Freq10;
+use apex_core::keys::Key;
+use apex_core::msg::{LiveAll, ModeLive, RadioCmd, SCOPE_BARS};
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// The graph's rows: bars stand on BASE.
@@ -362,7 +362,7 @@ impl View for Scope {
             }
             let x0 = g as i32 * 40;
             // The group drawn off-screen and sent once (DISP-25): blanking it before the bars flickered on the radio.
-            ferrite_ui::canvas::banded(lcd, x0, TOP - 8, 40, H + 8, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, x0, TOP - 8, 40, H + 8, BG, |lcd| {
                 for (k, &v) in r.iter().enumerate() {
                     let i = a + k;
                     let bx = x0 + k as i32 * bw;
@@ -434,7 +434,7 @@ impl View for Scope {
         if app.dirty(11, Mix::new().h(&label).h(&f).h(&st.as_bytes()).get()) {
             // The box whole in bands, with the line under the marker (DISP-25).
             let y = BOX_Y;
-            ferrite_ui::canvas::banded(lcd, 6, y, 228, 44, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 6, y, 228, 44, BG, |lcd| {
                 lcd.fill_r(6, y, 228, 44, 3, SURFACE);
                 lcd.frame_r(6, y, 228, 44, 3, lab_c);
                 lcd.text4_rows(15, y + 20, label, &UI_12, lab_c, SURFACE, y + 4, y + 24);

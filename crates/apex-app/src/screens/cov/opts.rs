@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::screens::opts::{self, Of, Options};
-use ferrite_ui::text::Buf;
+use apex_ui::text::Buf;
 
 fn options(t: &mut T, of: Of) {
     t.app.open_screen(of.screen());

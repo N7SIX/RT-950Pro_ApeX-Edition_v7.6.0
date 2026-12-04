@@ -16,13 +16,13 @@ use crate::chan::{ChanWrite, Channel, ChannelStore, MAX_CHANNELS, NO_ZONE, ZoneI
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{band_near, chan_label, offset_text, tone_at, tone_index, tone_text, SlotCfg, BANDS, DEFAULT_CFG, SQ_GLOBAL, STEPS};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets::{self as w, Row};
+use apex_core::freq::{mhz, Freq10};
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets::{self as w, Row};
 
 /// What the form saves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -103,7 +103,7 @@ impl Save {
     }
 
     /// Add repeater's frequency, typed (A1): the shift follows it.
-    pub fn set_freq(&mut self, f: Freq10, region: Option<ferrite_core::txplan::Region>) {
+    pub fn set_freq(&mut self, f: Freq10, region: Option<apex_core::txplan::Region>) {
         self.freq = f;
         self.offset = crate::slot::usual_shift(f, region); // VFO-26
     }
@@ -196,7 +196,7 @@ impl View for Save {
         let s = self.ready(app, cx.store);
         let f = s.freq_of(app);
         if app.dirty(R_TOP, Mix::new().any(&s.kind).h(&f).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 21, 240, 72, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 21, 240, 72, BG, |lcd| {
                 let head: &[u8] = match s.kind {
                     Kind::Repeater => b"Add a repeater",
                     Kind::Hf => b"Save this HF frequency",

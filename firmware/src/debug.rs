@@ -1,14 +1,14 @@
 //! The terminal's memory reads (TERM-22), done in the UI task where the terminal runs. Only addresses that exist
-//! are read, so a typo can't fault the radio: the ranges are `ferrite_core::memmap`'s (flash, SRAM, the
+//! are read, so a typo can't fault the radio: the ranges are `apex_core::memmap`'s (flash, SRAM, the
 //! information block, the AT32F403A's peripheral blocks, the Cortex-M system control space), host-tested.
 //! Peripheral blocks take 32-bit reads only (`mem32`): some reads have side effects (a UART's data register gives
 //! up its byte), which the help says.
 
 #[cfg(feature = "bench")]
-use ferrite_core::memmap;
-use ferrite_core::msg::DebugAns;
+use apex_core::memmap;
+use apex_core::msg::DebugAns;
 #[cfg(feature = "bench")]
-use ferrite_core::msg::{DebugReq, DEBUG_MEM};
+use apex_core::msg::{DebugReq, DEBUG_MEM};
 
 /// Answers a `mem` or `mem32` request, or says why not. A bench build's (TERM-38).
 #[cfg(feature = "bench")]

@@ -3,9 +3,9 @@
 //! these on its bit-banged bus; the tests on a recording bus.
 
 use bk4829::{AfOut, Bandwidth, Bk4829, Bus, Demod, Fsk};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::same_rx;
-use ferrite_core::settle::Settle;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::same_rx;
+use apex_core::settle::Settle;
 
 /// What a chip needs to receive a slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -249,7 +249,7 @@ pub fn tone_heard(rx_tone: u16, st: &bk4829::Status) -> bool {
 }
 
 /// The squelch thresholds (SQL-1): REG_78 (RSSI open/close) and REG_4F (noise), from
-/// [`ferrite_core::sqcal::SqCal::regs`], written as stock's 0x0801E64C does. The glitch thresholds stay as the
+/// [`apex_core::sqcal::SqCal::regs`], written as stock's 0x0801E64C does. The glitch thresholds stay as the
 /// chip's start-up left them, as stock's do.
 pub fn squelch<B: Bus>(bk: &mut Bk4829<B>, regs: (u16, u16)) {
     bk.write(bk4829::reg::SQ_RSSI, regs.0);
@@ -309,12 +309,12 @@ fn snap_ctcss(d: u16, ctcss: &[u16]) -> Option<u16> {
 }
 
 /// TX-49.2, TX-49.3 (decision 492): a user's set-up turned off on a chip another user is taking
-/// ([`ferrite_core::chipown::Claim::SetUp`]), or on one its user lets go of ([`ferrite_core::chipown::Act::Off`]).
+/// ([`apex_core::chipown::Claim::SetUp`]), or on one its user lets go of ([`apex_core::chipown::Act::Off`]).
 /// The only place the Radio task turns DTMF detection or the modem off.
-pub fn own_off<B: Bus>(bk: &mut Bk4829<B>, off: ferrite_core::chipown::Off) {
+pub fn own_off<B: Bus>(bk: &mut Bk4829<B>, off: apex_core::chipown::Off) {
     match off {
-        ferrite_core::chipown::Off::Dtmf => bk.dtmf_rx(false),
-        ferrite_core::chipown::Off::Fsk => bk.fsk_off(),
+        apex_core::chipown::Off::Dtmf => bk.dtmf_rx(false),
+        apex_core::chipown::Off::Fsk => bk.fsk_off(),
     }
 }
 
@@ -349,7 +349,7 @@ pub static SAME_FSK: Fsk = Fsk {
 /// DEC-23: the FSK modem for POCSAG at `baud` (1200 or 2400): FSK 1.2K or 2.4K receive (stock's REG_58 and REG_5C
 /// for FSK, the chip's CRC off), POCSAG's sync codeword as the 4-byte sync word, up to 30 batches a frame.
 pub fn pager_fsk(baud: u16) -> Fsk {
-    use ferrite_core::pagerrx as p;
+    use apex_core::pagerrx as p;
     Fsk {
         mode: if baud <= 1200 { 0x00C0 } else { 0x00C8 }, // receive gain 0: 1 and 2 decoded less near the floor
         tone_word: (baud as u32 * 1_032_444 / 100_000) as u16,
@@ -470,7 +470,7 @@ pub fn tx_setup<B: Bus>(bk: &mut Bk4829<B>, s: &TxSetup) {
         bk.subtone_gain(s.tone_dev);
     }
     bk.mic_gain(s.mic);
-    if s.pre != ferrite_core::vox::PRE_STOCK {
+    if s.pre != apex_core::vox::PRE_STOCK {
         bk.write(0x2C, (REG2C_STOCK & !0x3F) | (s.pre as u16 & 0x3F)); // VOX-15.3: Mic gain 10 to 12
     }
     bk.tx_deviation();
@@ -567,7 +567,7 @@ pub fn keyed_tone<B: Bus>(bk: &mut Bk4829<B>, hz: Option<u16>, dtmf: Option<char
 /// The generator's silent lead-in before a keyed tone sequence (TONE-10, TONE-19): the tone off, the tones' REG_40,
 /// then tone transmit (REG_30 through stock's step, the microphone off). The first tone after entering tone transmit
 /// swells (time constant about 80 ms, 90 % at about 190 ms; measured Oct 13, 2026), so the caller waits
-/// [`ferrite_core::tonegen::TONE_LEAD_MS`] before the first step (decision 141).
+/// [`apex_core::tonegen::TONE_LEAD_MS`] before the first step (decision 141).
 #[cfg(feature = "tx")]
 pub fn tones_begin<B: Bus>(bk: &mut Bk4829<B>, narrow: bool) {
     bk.tone_tx(0);
@@ -588,9 +588,9 @@ pub fn tones_end<B: Bus>(bk: &mut Bk4829<B>) {
 #[cfg(feature = "tx")]
 pub fn tail(tx_tone: u16, phase: u8, dev: u8) -> bk4829::tx::Tail {
     use bk4829::tx::Tail;
-    match ferrite_core::tonegen::tail_kind(tx_tone, phase) {
-        ferrite_core::tonegen::TailKind::Tone55 => Tail::Tone55 { dev },
-        ferrite_core::tonegen::TailKind::Shift(p) => Tail::Shift { phase: p },
+    match apex_core::tonegen::tail_kind(tx_tone, phase) {
+        apex_core::tonegen::TailKind::Tone55 => Tail::Tone55 { dev },
+        apex_core::tonegen::TailKind::Shift(p) => Tail::Shift { phase: p },
     }
 }
 
@@ -626,11 +626,11 @@ pub const TX_MUTE: u16 = 1 << 15;
 /// TERM-33 `flat` or `data`, and every APRS burst's `data` (APRS-14, decision 135; never called for `voice`), after
 /// [`tx_setup`] and before the key-up: REG_2B[2:0] to [`TX_FILTERS_OFF`] (`flat`) or exactly [`TX_HPF_OFF`] (`data`; the register's other bits kept), MIC AGC and the
 /// ALC off and the TX mute clear, so DAC1's test signal reaches the modulator without the voice processing.
-/// REG_7D[5:0] is the data key-up's [`ferrite_core::vox::MIC_DATA`] from [`tx_setup`]. Returns what was there.
+/// REG_7D[5:0] is the data key-up's [`apex_core::vox::MIC_DATA`] from [`tx_setup`]. Returns what was there.
 #[cfg(feature = "tx")]
-pub fn tx_test_filters<B: Bus>(bk: &mut Bk4829<B>, f: ferrite_core::txfilters::Filters) -> TestRegs {
+pub fn tx_test_filters<B: Bus>(bk: &mut Bk4829<B>, f: apex_core::txfilters::Filters) -> TestRegs {
     let was = TestRegs { r2b: bk.read(bk4829::reg::AF_FILTERS), r19: bk.read(0x19), r7d: bk.read(bk4829::reg::MIC), r50: bk.read(0x50) };
-    let bits = if f == ferrite_core::txfilters::Filters::Flat { TX_FILTERS_OFF } else { TX_HPF_OFF };
+    let bits = if f == apex_core::txfilters::Filters::Flat { TX_FILTERS_OFF } else { TX_HPF_OFF };
     bk.write(bk4829::reg::AF_FILTERS, (was.r2b & !TX_FILTERS_OFF) | bits);
     bk.write(0x19, was.r19 | MIC_AGC_OFF);
     bk.write(bk4829::reg::MIC, was.r7d | ALC_OFF);
@@ -755,8 +755,8 @@ pub fn suite_begin<B: Bus>(bk: &mut Bk4829<B>, tone: u16, tone_dev: u8) -> Suite
 /// The TX audio set-up `f` from the key-up's registers: `voice` the four as they were, `flat` and `data` as
 /// [`tx_test_filters`] makes them from those (the same values whatever the step before set).
 #[cfg(all(feature = "tx", feature = "bench"))]
-fn suite_filters<B: Bus>(bk: &mut Bk4829<B>, was: &TestRegs, f: ferrite_core::txtest::Filters) {
-    use ferrite_core::txtest::Filters;
+fn suite_filters<B: Bus>(bk: &mut Bk4829<B>, was: &TestRegs, f: apex_core::txtest::Filters) {
+    use apex_core::txtest::Filters;
     if f == Filters::Voice {
         tx_test_restore(bk, was);
         return;
@@ -776,12 +776,12 @@ fn suite_filters<B: Bus>(bk: &mut Bk4829<B>, was: &TestRegs, f: ferrite_core::tx
 /// `afsk-bk`'s gain; the caller starts TMR5), or the sub-tone with `sub_dev` as its REG_51 gain (the calibration's
 /// byte for its kind). DAC1 and TMR5 are the caller's. `narrow`: the keyed slot's bandwidth.
 #[cfg(all(feature = "tx", feature = "bench"))]
-pub fn suite_step<B: Bus>(bk: &mut Bk4829<B>, was: &SuiteRegs, prev: Option<&ferrite_core::txsuite::Step>, next: &ferrite_core::txsuite::Step, narrow: bool, sub_dev: u8) {
-    use ferrite_core::txsuite::Src;
-    use ferrite_core::txtest::{bk_gain, Filters, BK_SPACE_HZ, LEVEL_DEFAULT};
+pub fn suite_step<B: Bus>(bk: &mut Bk4829<B>, was: &SuiteRegs, prev: Option<&apex_core::txsuite::Step>, next: &apex_core::txsuite::Step, narrow: bool, sub_dev: u8) {
+    use apex_core::txsuite::Src;
+    use apex_core::txtest::{bk_gain, Filters, BK_SPACE_HZ, LEVEL_DEFAULT};
     let (p_src, p_filters, p_reg40) = match prev {
         Some(p) => (p.src, p.filters, p.reg40),
-        None => (Src::Dac(ferrite_core::txsuite::Dac::Silence), Filters::Voice, was.r40 & 0x0FFF),
+        None => (Src::Dac(apex_core::txsuite::Dac::Silence), Filters::Voice, was.r40 & 0x0FFF),
     };
     let sounding = |s: Src| matches!(s, Src::BkFlags | Src::BkTone(_));
     if sounding(p_src) && !sounding(next.src) || p_src == Src::BkFlags && next.src != Src::BkFlags {
@@ -844,12 +844,12 @@ pub fn rx_af_override<B: Bus>(bk: &mut Bk4829<B>, bits: u16) {
     bk.write(bk4829::reg::AF_FILTERS, (r & !0x0700) | (bits & 0x0700));
 }
 
-/// TERM-43 (decision 305, a bench test): the modem set-up for an `fsk` run (`ferrite_core::fskbench`): REG_58 and the
-/// rate word, tone 2's gain, REG_5C, all from [`ferrite_core::fskbench::Speed`]; the preamble, sync word, scramble
-/// and inversion from the run's [`ferrite_core::fskbench::Opts`]; [`ferrite_core::fskbench::LEN`] data bytes.
+/// TERM-43 (decision 305, a bench test): the modem set-up for an `fsk` run (`apex_core::fskbench`): REG_58 and the
+/// rate word, tone 2's gain, REG_5C, all from [`apex_core::fskbench::Speed`]; the preamble, sync word, scramble
+/// and inversion from the run's [`apex_core::fskbench::Opts`]; [`apex_core::fskbench::LEN`] data bytes.
 #[cfg(feature = "bench")]
-pub fn fsk_bench(c: &ferrite_core::fskbench::Cfg) -> Fsk {
-    use ferrite_core::fskbench as f;
+pub fn fsk_bench(c: &apex_core::fskbench::Cfg) -> Fsk {
+    use apex_core::fskbench as f;
     Fsk {
         mode: c.reg58(),
         tone_word: c.speed.rate_word(),
@@ -867,7 +867,7 @@ pub fn fsk_bench(c: &ferrite_core::fskbench::Cfg) -> Fsk {
 /// TERM-43: the modem receiving on a tuned chip (set up, FIFO cleared, receive on, its interrupts enabled); again
 /// after each frame, `fsk_bench_rearm`.
 #[cfg(feature = "bench")]
-pub fn fsk_bench_rx<B: Bus>(bk: &mut Bk4829<B>, c: &ferrite_core::fskbench::Cfg) {
+pub fn fsk_bench_rx<B: Bus>(bk: &mut Bk4829<B>, c: &apex_core::fskbench::Cfg) {
     let f = fsk_bench(c);
     bk.fsk_setup(&f);
     bk.fsk_rx(&f);
@@ -875,14 +875,14 @@ pub fn fsk_bench_rx<B: Bus>(bk: &mut Bk4829<B>, c: &ferrite_core::fskbench::Cfg)
 
 /// TERM-43: listening for the next frame: FIFO cleared and receive on again (REG_59), as stock after each packet.
 #[cfg(feature = "bench")]
-pub fn fsk_bench_rearm<B: Bus>(bk: &mut Bk4829<B>, c: &ferrite_core::fskbench::Cfg) {
+pub fn fsk_bench_rearm<B: Bus>(bk: &mut Bk4829<B>, c: &apex_core::fskbench::Cfg) {
     bk.fsk_rx(&fsk_bench(c));
 }
 
 /// TERM-43 `fsk tx`, on the keyed chip after the key-up's plan: tone transmit through stock's step (REG_30 0x0200
 /// wide or 0 narrow, then 0xC3FA, the mic off), the modem set up, then frame `n` loaded and sent.
 #[cfg(all(feature = "tx", feature = "bench"))]
-pub fn fsk_bench_tx_begin<B: Bus>(bk: &mut Bk4829<B>, c: &ferrite_core::fskbench::Cfg, narrow: bool, n: u16) {
+pub fn fsk_bench_tx_begin<B: Bus>(bk: &mut Bk4829<B>, c: &apex_core::fskbench::Cfg, narrow: bool, n: u16) {
     bk.tx_on(bk4829::tx::Source::Tones, !narrow);
     bk.fsk_setup(&fsk_bench(c));
     fsk_bench_tx_frame(bk, c, n);
@@ -890,15 +890,15 @@ pub fn fsk_bench_tx_begin<B: Bus>(bk: &mut Bk4829<B>, c: &ferrite_core::fskbench
 
 /// TERM-43: frame `n` into the FIFO and sent (the FIFO cleared first, the done interrupt enabled).
 #[cfg(all(feature = "tx", feature = "bench"))]
-pub fn fsk_bench_tx_frame<B: Bus>(bk: &mut Bk4829<B>, c: &ferrite_core::fskbench::Cfg, n: u16) {
-    use ferrite_core::fskbench::{payload, words};
+pub fn fsk_bench_tx_frame<B: Bus>(bk: &mut Bk4829<B>, c: &apex_core::fskbench::Cfg, n: u16) {
+    use apex_core::fskbench::{payload, words};
     bk.fsk_send(&fsk_bench(c), &words(&payload(n)));
 }
 
 /// TERM-43: the frames done or the key-up ending: transmit off in the modem, its interrupts off, then the modem
 /// off (REG_70 0, REG_58 0, as stock after its FSK). REG_30 stays at tone transmit for the unkey.
 #[cfg(all(feature = "tx", feature = "bench"))]
-pub fn fsk_bench_tx_end<B: Bus>(bk: &mut Bk4829<B>, c: &ferrite_core::fskbench::Cfg) {
+pub fn fsk_bench_tx_end<B: Bus>(bk: &mut Bk4829<B>, c: &apex_core::fskbench::Cfg) {
     bk.fsk_tx_end(&fsk_bench(c));
     bk.fsk_off();
 }

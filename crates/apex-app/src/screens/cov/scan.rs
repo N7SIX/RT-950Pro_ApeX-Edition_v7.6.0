@@ -3,9 +3,9 @@
 use super::*;
 use crate::chan::ChannelStore;
 use crate::screens::scan::{self, Scan};
-use ferrite_core::freq::mhz;
-use ferrite_core::msg::SlotLive;
-use ferrite_ui::text::Buf;
+use apex_core::freq::mhz;
+use apex_core::msg::SlotLive;
+use apex_ui::text::Buf;
 
 const HIT: u32 = mhz(146) + 52_000;
 
@@ -43,7 +43,7 @@ fn band_scan_as_drawn() {
     t.live.slots[a as usize].rssi = -70;
     t.wait(100);
     t.shows("RX");
-    assert!(t.px(25, 117, ferrite_ui::gfx::GREEN) > 50, "the card's border green while it hears");
+    assert!(t.px(25, 117, apex_ui::gfx::GREEN) > 50, "the card's border green while it hears");
     t.live.slots[a as usize].squelch_open = false;
     stop_on(&mut t, a, HIT, -70);
     t.shows("146.520");
@@ -118,9 +118,9 @@ fn hit_list_hold_9_saves() {
 #[test]
 fn scan_target_fits() {
     use crate::screens::scan::target_text;
-    use ferrite_ui::assets::UI_12;
-    use ferrite_ui::gfx::text4_width;
-    use ferrite_ui::widgets as w;
+    use apex_ui::assets::UI_12;
+    use apex_ui::gfx::text4_width;
+    use apex_ui::widgets as w;
     let room = w::kv_value_w(&w::KV_STATUS, b"Target");
     let show = |added: u16, name: &[u8], implicit: bool| {
         let mut b = Buf::<32>::new();

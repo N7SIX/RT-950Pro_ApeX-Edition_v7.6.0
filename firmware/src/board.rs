@@ -18,7 +18,7 @@ pub static RF_PINS: [Pin; 7] = [
     pin(GPIOA, 5),  // PA drive
 ];
 /// The band relay (Omron G6K): energised for chip 1's HF path below 64 MHz. Only the Radio task's path machine
-/// (ferrite_core::path) moves it.
+/// (apex_core::path) moves it.
 pub const RELAY: Pin = pin(GPIOC, 4);
 pub static BK_CS: [Pin; 2] = [pin(GPIOE, 8), pin(GPIOE, 15)]; // BK4829 #0 (VHF), #1 (UHF/HF)
 pub const BK_SCK: Pin = pin(GPIOE, 10);
@@ -38,7 +38,7 @@ pub const MIC_INJECT: Pin = crate::hal::audio::MIC_INJECT;
 #[cfg(feature = "bench")]
 pub const PC9_AUDIO: Pin = pin(GPIOC, 9);
 /// PC15: stock's debounced, active-low accessory / mute detect (`analysis/pin_audit.md`; docs/hardware.md 6.8): a
-/// speaker mic in the side connector grounds it. The input task debounces it (`ferrite_core::acc`, SND-12).
+/// speaker mic in the side connector grounds it. The input task debounces it (`apex_core::acc`, SND-12).
 pub const ACC_DET: Pin = pin(GPIOC, 15); // (L: connector pin 3)
 /// PE1: stock's audio route switch, high while the speaker mic is connected (PC15 low): the speaker and mic to the
 /// side connector, the internal ones off (SND-10). Only the Radio task drives it; low in the safe state.
@@ -48,7 +48,7 @@ pub const ACC_ROUTE: Pin = pin(GPIOE, 1); // (L: role from stock's code, to conf
 pub const POWER_HOLD: Pin = pin(GPIOA, 11); // (L) set at start-up by stock, cleared to switch off
 pub const POWER_SW: Pin = pin(GPIOE, 0); // power switch sense: low = on, high = switched off (stock: release PA11, reset)
 
-// SPI flash on SPI2 (PB13 SCK, PB14 MISO, PB15 MOSI). Writes only inside ferrite_core::layout::WRITABLE.
+// SPI flash on SPI2 (PB13 SCK, PB14 MISO, PB15 MOSI). Writes only inside apex_core::layout::WRITABLE.
 pub const FLASH_CS: Pin = pin(GPIOB, 12);
 
 // Broadcast receiver SI4732: bit-banged I2C, 7-bit address 0x11

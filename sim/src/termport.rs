@@ -2,7 +2,7 @@
 //! `minicom` opens like the real cable, or a TCP port for systems without one (`--term-tcp PORT`). Bytes move
 //! between it and [`SimCore`] once per loop, never blocking the window.
 
-use ferrite_sim::simcore::SimCore;
+use apex_sim::simcore::SimCore;
 use std::fs::File;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpListener, TcpStream};

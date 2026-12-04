@@ -1,23 +1,23 @@
 [workspace]
 resolver = "2"
-members = ["crates/ferrite-core", "crates/ferrite-ui", "crates/ferrite-app", "crates/ferrite-store", "crates/ferrite-checks", "crates/ferrite-fuzzkit", "crates/ferrite-radio", "firmware", "reader", "restorer", "sim", "sim-web", "drivers/bus", "drivers/bk4829", "drivers/si4732", "drivers/st7789", "drivers/w25q", "drivers/keypad", "drivers/nmea", "digimodes/udsp", "digimodes/ufx25", "digimodes/uafsk", "digimodes/upocsag", "digimodes/udsc", "digimodes/uaprs", "digimodes/usstv"]
+members = ["crates/apex-core", "crates/apex-ui", "crates/apex-app", "crates/apex-store", "crates/apex-checks", "crates/apex-fuzzkit", "crates/apex-radio", "firmware", "reader", "restorer", "sim", "sim-web", "drivers/bus", "drivers/bk4829", "drivers/si4732", "drivers/st7789", "drivers/w25q", "drivers/keypad", "drivers/nmea", "digimodes/udsp", "digimodes/ufx25", "digimodes/uafsk", "digimodes/upocsag", "digimodes/udsc", "digimodes/uaprs", "digimodes/usstv"]
 # Plain `cargo test` / `cargo clippy` cover what runs on the PC; the firmware builds with `cargo fw` (radio only).
-default-members = ["crates/ferrite-core", "crates/ferrite-ui", "crates/ferrite-app", "crates/ferrite-store", "crates/ferrite-checks", "crates/ferrite-fuzzkit", "crates/ferrite-radio", "sim", "drivers/bus", "drivers/bk4829", "drivers/si4732", "drivers/st7789", "drivers/w25q", "drivers/keypad", "drivers/nmea", "digimodes/udsp", "digimodes/ufx25", "digimodes/uafsk", "digimodes/upocsag", "digimodes/udsc", "digimodes/uaprs", "digimodes/usstv"]
+default-members = ["crates/apex-core", "crates/apex-ui", "crates/apex-app", "crates/apex-store", "crates/apex-checks", "crates/apex-fuzzkit", "crates/apex-radio", "sim", "drivers/bus", "drivers/bk4829", "drivers/si4732", "drivers/st7789", "drivers/w25q", "drivers/keypad", "drivers/nmea", "digimodes/udsp", "digimodes/ufx25", "digimodes/uafsk", "digimodes/upocsag", "digimodes/udsc", "digimodes/uaprs", "digimodes/usstv"]
 
 [workspace.package]
-version = "0.9.10"
+version = "7.6.0"
 edition = "2021"
 license = "PolyForm-Noncommercial-1.0.0"
 repository = "https://github.com/FerriteFW/ferrite"
 publish = false
 
 [workspace.dependencies]
-ferrite-core = { path = "crates/ferrite-core" }
-ferrite-ui = { path = "crates/ferrite-ui" }
-ferrite-app = { path = "crates/ferrite-app", default-features = false } # the vt100 pages: each user says
-ferrite-store = { path = "crates/ferrite-store", default-features = false }
-ferrite-radio = { path = "crates/ferrite-radio" }
-ferrite-fuzzkit = { path = "crates/ferrite-fuzzkit" } # dev-dependency only: the deterministic fuzz tests
+apex-core = { path = "crates/apex-core" }
+apex-ui = { path = "crates/apex-ui" }
+apex-app = { path = "crates/apex-app", default-features = false } # the vt100 pages: each user says
+apex-store = { path = "crates/apex-store", default-features = false }
+apex-radio = { path = "crates/apex-radio" }
+apex-fuzzkit = { path = "crates/apex-fuzzkit" } # dev-dependency only: the deterministic fuzz tests
 ufmt = "0.2"
 embassy-sync = "0.8"
 

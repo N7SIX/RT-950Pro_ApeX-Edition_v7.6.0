@@ -43,8 +43,8 @@ use super::gpio::{pin, Mode, GPIOB, GPIOC};
 use super::regs::*;
 use super::{clock, modify, rd, wr};
 use core::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, Ordering::Relaxed};
-use ferrite_core::clocktree::Tree;
-use ferrite_core::screenpwm::{self as pwm, DITHER, STEPS};
+use apex_core::clocktree::Tree;
+use apex_core::screenpwm::{self as pwm, DITHER, STEPS};
 
 /// The keypad light's PWM frequency (DISP-23.1, ferrite#74, decision 427). At 25 kHz its edges were heard as noise
 /// on 2 m (146.075 MHz, a multiple of 25 kHz), gone with the key light off. A twelfth of the edges: about 11 dB

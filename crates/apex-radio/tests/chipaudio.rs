@@ -1,5 +1,5 @@
 //! Audio out, transition by transition (decision 494; WATCH-3, SQL-9, SQL-18.10, HOME-15, BCR-24, SND-11, SND-13,
-//! TX-46): on the chip owner simulator ([`ferrite_radio::chipsim`]: the firmware's own audio decision, the real chip
+//! TX-46): on the chip owner simulator ([`apex_radio::chipsim`]: the firmware's own audio decision, the real chip
 //! recipes, the sequencer's and path's plans), each transition the radio makes, then:
 //!
 //! - the audio out as the rules say (the simulator checks it after every tick: the slot heard has its chip receiving
@@ -13,8 +13,8 @@
 //!
 //! Then each past audio breakage that the simulator can model, as its own test (the `incident_` ones).
 
-use ferrite_core::chipown::{ChipMode, Use};
-use ferrite_radio::chipsim::{Ev, Excl, Key, Sim, AF_GAIN_RX, C};
+use apex_core::chipown::{ChipMode, Use};
+use apex_radio::chipsim::{Ev, Excl, Key, Sim, AF_GAIN_RX, C};
 use std::path::PathBuf;
 
 const A: u8 = 0;

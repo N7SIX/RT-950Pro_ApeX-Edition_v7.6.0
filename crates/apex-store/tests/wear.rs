@@ -5,16 +5,16 @@
 //! NOR flash like this radio's is usually rated for 100,000 erases a sector; at the budgets below the most-worn
 //! sector lasts the years the test prints.
 
-use ferrite_app::chan::{channel, ChanWrite, ChannelStore, NO_ZONE};
-use ferrite_app::data::{Data, Event, NoData, Op, Pos, Src, Waypoint, WpSrc};
-use ferrite_app::screens::alert::AlertInfo;
-use ferrite_app::settings::Settings;
-use ferrite_app::slot::DEFAULT_CFG;
-use ferrite_app::App;
-use ferrite_core::layout::{CHANNELS, EVENT_LOG, SCRATCH_RING, SETTINGS};
-use ferrite_store::sim::SimFlash;
-use ferrite_store::FlashStore;
-use ferrite_ui::text::Buf;
+use apex_app::chan::{channel, ChanWrite, ChannelStore, NO_ZONE};
+use apex_app::data::{Data, Event, NoData, Op, Pos, Src, Waypoint, WpSrc};
+use apex_app::screens::alert::AlertInfo;
+use apex_app::settings::Settings;
+use apex_app::slot::DEFAULT_CFG;
+use apex_app::App;
+use apex_core::layout::{CHANNELS, EVENT_LOG, SCRATCH_RING, SETTINGS};
+use apex_store::sim::SimFlash;
+use apex_store::FlashStore;
+use apex_ui::text::Buf;
 
 type Store = FlashStore<SimFlash, NoData>;
 
@@ -114,7 +114,7 @@ fn a_console_bulk_write() {
             n += 1;
         }
         if let Some(j) = s.next_job() {
-            ferrite_store::block(s.run(j));
+            apex_store::block(s.run(j));
         }
     }
     s.set_deferred(false);
@@ -148,7 +148,7 @@ fn a_console_position_import() {
             jobs.next();
         }
         if let Some(j) = s.next_job() {
-            ferrite_store::block(s.run(j));
+            apex_store::block(s.run(j));
         }
     }
     let w = worst(&before, &s.nor().erases);
@@ -164,7 +164,7 @@ fn a_console_position_import() {
     for n in 0..1000u16 {
         assert!(s.apply(ChanWrite::Pos { num: n, pos: Some(at(n)) }));
         while let Some(j) = s.next_job() {
-            ferrite_store::block(s.run(j));
+            apex_store::block(s.run(j));
         }
     }
     assert_eq!(s.nor().erases, before, "positions as stored: no erase");
@@ -184,18 +184,18 @@ fn a_console_position_import() {
 /// of its two copies), as the radio's own editors do. The link writes nothing for a record as stored.
 #[test]
 fn console_writes_the_lists() {
-    use ferrite_app::data::Dtmf;
+    use apex_app::data::Dtmf;
     let s: Store = FlashStore::mount(SimFlash::new(), NoData);
     let wp = |n: u32| Waypoint { name: Buf::from(format!("WP {n}").as_bytes()), pos: Pos { lat: n as i32 * 1000, lon: -(n as i32) }, src: WpSrc::Link };
     let before = s.nor().erases.clone();
     for n in 0..256 {
-        assert!(s.request(Op::PutWaypoint(ferrite_core::link::ADD, wp(n))));
+        assert!(s.request(Op::PutWaypoint(apex_core::link::ADD, wp(n))));
     }
     for i in 0..16u8 {
         assert!(s.request(Op::Dtmf(i, Dtmf::parse(b"*79#"))));
         assert!(s.request(Op::DtmfName(i, Buf::from(b"Link on"))));
         // DEC-24, LINK-75: the pager names likewise
-        assert!(s.request(Op::PagerName(i, ferrite_app::pager::PagerName::check(1000 + i as u32, b"Pager").ok())));
+        assert!(s.request(Op::PagerName(i, apex_app::pager::PagerName::check(1000 + i as u32, b"Pager").ok())));
     }
     assert_eq!(s.nor().erases, before, "added to blank flash: programmed only");
     assert_eq!(s.pager_name_of(1015).map(|n| n.as_bytes().to_vec()), Some(b"Pager".to_vec()));
@@ -205,7 +205,7 @@ fn console_writes_the_lists() {
     assert_eq!((s.waypoint(10), s.waypoint(9), s.waypoint(11), s.waypoints()), (Some(wp(1000)), Some(wp(246)), Some(wp(244)), 256), "in its place");
     assert!(s.request(Op::PutWaypoint(10, wp(1000))), "as stored: nothing to do");
     assert!(s.request(Op::DtmfName(3, Buf::from(b"IRLP 3500"))));
-    assert!(s.request(Op::PagerName(3, ferrite_app::pager::PagerName::check(1003, b"Fire hall").ok())));
+    assert!(s.request(Op::PagerName(3, apex_app::pager::PagerName::check(1003, b"Fire hall").ok())));
     let w = worst(&before, &s.nor().erases);
     let most = w.iter().filter(|(s, _)| region(*s) == "other").map(|x| x.1).max().unwrap_or(0);
     println!("a waypoint replaced and a DTMF name changed: {w:?}");
@@ -224,7 +224,7 @@ fn console_writes_the_lists() {
 /// deleting the preset before it moves its index, never its list.
 #[test]
 fn console_writes_preset_skips() {
-    use ferrite_app::data::{RangePreset, SKIP_CHUNK};
+    use apex_app::data::{RangePreset, SKIP_CHUNK};
     let s: Store = FlashStore::mount(SimFlash::new(), NoData);
     let pr = |n: &[u8], start: u32| RangePreset { name: Buf::from(n), start, end: start + 400_000, step: 10, mode: 0, narrow: true, skips: 0, resume: 0 };
     assert!(s.add_preset(&pr(b"2 m", 14_400_000)) && s.add_preset(&pr(b"70 cm", 43_000_000)));
@@ -238,7 +238,7 @@ fn console_writes_preset_skips() {
     }
     let mut runs = 0;
     while let Some(j) = s.next_job() {
-        assert!(ferrite_store::block(s.run(j)));
+        assert!(apex_store::block(s.run(j)));
         runs += 1;
     }
     s.set_deferred(false);

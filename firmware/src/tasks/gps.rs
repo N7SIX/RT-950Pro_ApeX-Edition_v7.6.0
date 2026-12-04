@@ -2,27 +2,27 @@
 //! its power on PA8 (low = on), which this task owns (decision 76).
 //!
 //! - **Power (GPS-1, GPS-4):** on or off with 0 6 1 (Auto: on while something needs a position, decided in the UI
-//!   task by `ferrite_app::gpsdata::auto_step`, GPS-1.5), and off around signals as 0 6 8 asks (the UI sends
+//!   task by `apex_app::gpsdata::auto_step`, GPS-1.5), and off around signals as 0 6 8 asks (the UI sends
 //!   [`GPS_CFG`]; the Radio task's [`RF_STATE`] says what it is doing). After a signal the module comes back
 //!   2 s later, so a burst of short signals doesn't cycle it. GPS off forgets the fix and publishes "off";
 //!   powered off with GPS on, the last fix stays with its age (GPS-25).
 //! - **PB10 while keyed (GPS-5, GPS-22):** USART3's TX pin is driven low while any chip transmits and handed
 //!   back to the UART after, as stock does (0x080252D8 / 0x0802530C).
-//! - **The power manager (GPS-26 to GPS-33, [`ferrite_core::gpspower`]):** with GPS on, the module sleeps between
+//! - **The power manager (GPS-26 to GPS-33, [`apex_core::gpspower`]):** with GPS on, the module sleeps between
 //!   fixes: `$PCAS12,N` on USART3 TX (CASIC standby, it wakes itself N s later), a wake byte when a GPS screen
 //!   or a beacon needs it sooner, a PA8 power cycle when that brings no NMEA (to confirm on the radio). The UI
 //!   sends who needs a position ([`GPS_DEMAND`]); nothing goes to the module while keyed.
-//! - **The NMEA set (GPS-34, [`ferrite_core::gpspower::NmeaSet`]):** once the module is heard after each power-up
+//! - **The NMEA set (GPS-34, [`apex_core::gpspower::NmeaSet`]):** once the module is heard after each power-up
 //!   and wake, `$PCAS03` cuts its output to GGA and RMC every fix and GSV and GSA every 5th (every fix while the
 //!   position or satellites page is open); a module still sending GLL, VTG or ZDA 2 s later is sent it again.
-//! - **The terminal's bench test (TERM-36, `ferrite_core::gpspower::GpsBench`; a bench build's, TERM-38):** `gps nmea off|on`, `gps standby
+//! - **The terminal's bench test (TERM-36, `apex_core::gpspower::GpsBench`; a bench build's, TERM-38):** `gps nmea off|on`, `gps standby
 //!   N [quiet]`, `gps query N`; from NMEA off or a standby until NMEA is on and the standby over, the manager is held
 //!   (nothing of its sent, no power cycle) and nothing else goes to the module during a standby.
-//! - **Parsing:** [`ferrite_core::gps::Nmea`] (about 260 B, here only). The fix goes to [`POSITION`] for the UI
+//! - **Parsing:** [`apex_core::gps::Nmea`] (about 260 B, here only). The fix goes to [`POSITION`] for the UI
 //!   and the APRS task at most twice a second and whenever it changes state; the satellites go to [`SKY`] once
 //!   a second for the sky plot.
 //! - **The clock and the screens** are the UI task's: it reads POSITION and SKY into the store's GPS data
-//!   (`ferrite_app::gpsdata`), and sets the clock from GPS time (GPS-7).
+//!   (`apex_app::gpsdata`), and sets the clock from GPS time (GPS-7).
 //! - **Slow flash** (memory.x, since Oct 13, 2026): the task and the parser run from the slow part. It is thread mode,
 //!   the UART interrupt (fast) fills the ring, and NMEA at 9600 bd is under 1 KB/s.
 
@@ -33,15 +33,15 @@ use crate::hal::uart;
 use crate::report::UART_GPS;
 use core::sync::atomic::Ordering::Relaxed;
 use embassy_time::{Instant, Timer};
-use ferrite_app::gpsdata::GpsCfg;
-use ferrite_core::gps::Nmea;
+use apex_app::gpsdata::GpsCfg;
+use apex_core::gps::Nmea;
 #[cfg(feature = "bench")]
-use ferrite_core::gpspower::GpsBench;
-use ferrite_core::gpspower::{casic, set_off, shown, GpsDemand, GpsManager, GpsOut, GpsPhase, NmeaSet, Stray, CASIC_MAX, CAS_NMEA, CAS_STANDBY, POKE};
+use apex_core::gpspower::GpsBench;
+use apex_core::gpspower::{casic, set_off, shown, GpsDemand, GpsManager, GpsOut, GpsPhase, NmeaSet, Stray, CASIC_MAX, CAS_NMEA, CAS_STANDBY, POKE};
 #[cfg(feature = "bench")]
-use ferrite_core::msg::{DebugAns, GGA_MAX, GPS_REPLY_MS};
-use ferrite_core::msg::{GpsFix, GpsSky};
-use ferrite_radio::gps::GpsPower;
+use apex_core::msg::{DebugAns, GGA_MAX, GPS_REPLY_MS};
+use apex_core::msg::{GpsFix, GpsSky};
+use apex_radio::gps::GpsPower;
 
 /// The ATGM336H's default rate.
 const BAUD: u32 = 9600;
@@ -183,7 +183,7 @@ pub async fn task() {
     let (tx, sky) = (POSITION.sender(), SKY.sender());
     tx.send(GpsFix::default());
     let mut cfg = GpsCfg::DEFAULT;
-    // The power and PB10 decisions (`ferrite_radio::gps`, host-tested), and when the fix and the sky were last
+    // The power and PB10 decisions (`apex_radio::gps`, host-tested), and when the fix and the sky were last
     // published.
     let mut power = GpsPower::default();
     let (mut mgr, mut demand) = (GpsManager::new(), GpsDemand::default());
@@ -401,7 +401,7 @@ pub struct GpsUi {
     clock: Option<(u32, u32)>,
     /// When the store's clock was last set (its log and message times), in UTC seconds.
     store_time: u32,
-    arrival: ferrite_app::gpsdata::Arrival,
+    arrival: apex_app::gpsdata::Arrival,
     /// Who needs a position, as last sent to the GPS task (GPS-26).
     demand: Option<GpsDemand>,
 }
@@ -414,15 +414,15 @@ impl GpsUi {
             cfg: None,
             clock: None,
             store_time: 0,
-            arrival: ferrite_app::gpsdata::Arrival::default(),
+            arrival: apex_app::gpsdata::Arrival::default(),
             demand: None,
         }
     }
 
     /// Once a turn of the UI loop.
-    pub fn step(&mut self, app: &mut ferrite_app::App, store: &crate::store::Store, dev: &mut ferrite_core::msg::Device) {
-        use ferrite_app::chan::ChannelStore;
-        use ferrite_app::data::Data;
+    pub fn step(&mut self, app: &mut apex_app::App, store: &crate::store::Store, dev: &mut apex_core::msg::Device) {
+        use apex_app::chan::ChannelStore;
+        use apex_app::data::Data;
         let now = now_ms();
         let g = &store.extra.gps;
         if let Some(f) = self.pos.try_changed() {
@@ -436,8 +436,8 @@ impl GpsUi {
         g.set_fixed(set.fixed_on.then_some(set.fixed));
         // GPS-1.5: Auto powers the module while something needs a position (and a minute after); the arrival
         // alarm armed is one of those needs, as it keeps the module running (GPS-28).
-        let alarm = self.arrival.armed(ferrite_app::gpsdata::arrival_radius_m(app.settings()));
-        ferrite_app::gpsdata::auto_step(app, store.data(), alarm, now);
+        let alarm = self.arrival.armed(apex_app::gpsdata::arrival_radius_m(app.settings()));
+        apex_app::gpsdata::auto_step(app, store.data(), alarm, now);
         let cfg = app.gps_cfg(); // 0 6 1 (Off, Auto, On), off in Low Power Mode (PWR-24)
         if self.cfg != Some(cfg) {
             GPS_CFG.signal(cfg);
@@ -446,7 +446,7 @@ impl GpsUi {
         (dev.gps, dev.sats) = g.state();
         // GPS-26 to GPS-28: who needs the module awake, sent when it changes (a beacon time that only moves with
         // the second's rounding isn't a change); and what the manager has it doing, for Status.
-        let d = ferrite_app::gpsdata::demand(app, store.data(), alarm, now);
+        let d = apex_app::gpsdata::demand(app, store.data(), alarm, now);
         let moved = |a: Option<u32>, b: Option<u32>| match (a, b) {
             (Some(a), Some(b)) => a.abs_diff(b) > 2000,
             (a, b) => a.is_some() != b.is_some(),
@@ -477,14 +477,14 @@ impl GpsUi {
         let set = app.settings();
         match utc {
             Some(u) => {
-                let (min, is_utc) = ferrite_app::gpsdata::local_clock(u, set.tz);
+                let (min, is_utc) = apex_app::gpsdata::local_clock(u, set.tz);
                 (dev.clock_min, dev.utc) = (Some(min), is_utc);
                 // The log's and messages' times (INBOX-6): set when first known and every 10 minutes after.
                 if self.store_time == 0 || u.wrapping_sub(self.store_time) >= 600 {
                     store.set_time(u);
                     if self.store_time == 0 {
                         // APRS-4: the restored stations' rows stamped in UTC have real ages now (INBOX-6.1).
-                        store.heard_rows(ferrite_app::aprs::HEARD_MAX as usize, &mut |s, seq| store.extra.aprs.restore(&s, seq, now / 1000));
+                        store.heard_rows(apex_app::aprs::HEARD_MAX as usize, &mut |s, seq| store.extra.aprs.restore(&s, seq, now / 1000));
                     }
                     self.store_time = u;
                 }
@@ -492,15 +492,15 @@ impl GpsUi {
             None => (dev.clock_min, dev.utc) = (None, false),
         }
         // GPS-12: the waypoint being gone to is the one the Go to page shows; the alarm keeps it after.
-        if let ferrite_app::Screen::Gps(s) = app.screen() {
-            if s.page == ferrite_app::screens::gps::Page::Go {
+        if let apex_app::Screen::Gps(s) = app.screen() {
+            if s.page == apex_app::screens::gps::Page::Go {
                 let wp = store.data().waypoint(s.cur.sel).map(|w| (s.cur.sel, w.pos));
                 self.arrival.target(wp);
             }
         }
-        let radius = ferrite_app::gpsdata::arrival_radius_m(set);
+        let radius = apex_app::gpsdata::arrival_radius_m(set);
         // Only a fresh fix moves the alarm (GPS-2): the last one, kept while the module sleeps, already counted.
-        if let Some(here) = g.fix().filter(|f| f.age_s != ferrite_app::gpsdata::FIXED_AGE && (f.age_s as u32) * 1000 < ferrite_app::gpsdata::STALE_MS).map(|f| f.pos) {
+        if let Some(here) = g.fix().filter(|f| f.age_s != apex_app::gpsdata::FIXED_AGE && (f.age_s as u32) * 1000 < apex_app::gpsdata::STALE_MS).map(|f| f.pos) {
             if let Some((i, m)) = self.arrival.check(here, radius) {
                 if let Some(w) = store.data().waypoint(i) {
                     arrived(app, store, &w, m);
@@ -511,16 +511,16 @@ impl GpsUi {
 }
 
 /// GPS-12: a toast with the waypoint and the distance, an event in the log, and the tone when 0 7 5 4 is on.
-fn arrived(app: &mut ferrite_app::App, store: &crate::store::Store, w: &ferrite_app::data::Waypoint, m: u32) {
-    use ferrite_app::data::{Event, Src};
-    let mut text = ferrite_ui::text::Buf::<64>::new();
+fn arrived(app: &mut apex_app::App, store: &crate::store::Store, w: &apex_app::data::Waypoint, m: u32) {
+    use apex_app::data::{Event, Src};
+    let mut text = apex_ui::text::Buf::<64>::new();
     let _ = ufmt::uwrite!(text, "Arrived, {} m", m);
     app.notify(w.name.as_bytes(), text.as_bytes(), false);
-    let mut name = ferrite_ui::text::Buf::<20>::new();
+    let mut name = apex_ui::text::Buf::<20>::new();
     name.set(w.name.as_bytes());
     let e = Event { src: Src::Gps, ago_s: 0, freq: 0, slot: 0, unread: true, id: 0, x: 0, y: 0, pos: Some(w.pos), name, text };
     store.log(&e);
     if app.settings().arrival_tone {
-        let _ = crate::chan::RADIO.try_send(ferrite_core::msg::RadioCmd::Beep { hz: 880, ms: 400 });
+        let _ = crate::chan::RADIO.try_send(apex_core::msg::RadioCmd::Beep { hz: 880, ms: 400 });
     }
 }

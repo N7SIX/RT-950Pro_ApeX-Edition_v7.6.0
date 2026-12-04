@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::data::{Data, Dtmf, Pos, RangePreset, Waypoint, WpSrc};
-use ferrite_core::link::{ADD, QUICK_OWN};
+use apex_core::link::{ADD, QUICK_OWN};
 
 /// Every record of `w` by `READ_MANY` from 0: (index, record).
 fn all(pc: &mut Pc, w: u8) -> Vec<(u16, Vec<u8>)> {
@@ -298,8 +298,8 @@ fn preset_skips_leave_blank_entries_out() {
 /// satellite store: busy). The declination record: cleared when empty, its length and its range checked.
 #[test]
 fn satellite_records_checked() {
-    use ferrite_core::link::{SATS_MAX, SAT_INFO_LEN, SAT_LEN};
-    use ferrite_core::sat::wire;
+    use apex_core::link::{SATS_MAX, SAT_INFO_LEN, SAT_LEN};
+    use apex_core::sat::wire;
     let mut pc = Pc::new(true);
     assert_eq!(pc.write_many(what::SAT, &[(ADD, Vec::new())]).0, 0, "all deleted: none there");
     assert_eq!(pc.write_many(what::SAT, &[(0, Vec::new())]).0, 0, "one deleted: none there");

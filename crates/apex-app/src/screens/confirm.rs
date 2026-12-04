@@ -14,13 +14,13 @@ use crate::data::Op;
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{chan_label, tone_text};
 use crate::{App, Screen, Slot, MENU_TIMEOUT_MS};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{RadioCmd, SLOTS};
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_core::msg::{RadioCmd, SLOTS};
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 
 /// What is being confirmed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -211,7 +211,7 @@ impl View for Confirm {
         }
     }
 
-    fn tick(self, app: &mut App, _: &ferrite_core::msg::LiveAll) {
+    fn tick(self, app: &mut App, _: &apex_core::msg::LiveAll) {
         if self.since != 0 && app.now.wrapping_sub(self.since) >= RESET_HOLD_MS {
             app.screen = Screen::Confirm(Confirm { since: 0, ..self });
             app.want_reset = true; // done in App::tick, which has the store
@@ -243,7 +243,7 @@ impl View for Confirm {
                         let mut full = what;
                         full.push(" \u{b7} ".as_bytes());
                         full.push(w::freq3(c.rx).as_bytes());
-                        if ferrite_ui::gfx::text4_width(full.as_bytes(), &UI_12B) <= 208 {
+                        if apex_ui::gfx::text4_width(full.as_bytes(), &UI_12B) <= 208 {
                             what = full;
                         }
                     }

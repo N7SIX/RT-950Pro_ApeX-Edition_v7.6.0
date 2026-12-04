@@ -3,7 +3,7 @@
 use super::*;
 use crate::chan::{MAX_CHANNELS, NO_ZONE};
 use crate::screens::save::Save;
-use ferrite_core::freq::mhz;
+use apex_core::freq::mhz;
 
 fn form(t: &T) -> Save {
     match t.screen() {
@@ -67,7 +67,7 @@ fn repeater_below_64() {
     t.app.screen = Screen::Save(s);
     t.draw();
     t.shows("Below 64 MHz: save it from HF mode");
-    assert!(t.px(100, 296, ferrite_ui::gfx::AMBER) > 0);
+    assert!(t.px(100, 296, apex_ui::gfx::AMBER) > 0);
     t.tap(Key::Menu);
     assert_eq!(t.toast(), "Not saved: / Below 64 MHz");
 }

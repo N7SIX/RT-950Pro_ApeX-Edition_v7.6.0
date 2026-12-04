@@ -9,13 +9,13 @@ use super::{Cx, Hints, View};
 use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::LiveAll;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_core::msg::LiveAll;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use super::parts;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -34,7 +34,7 @@ pub fn step(app: &mut App, d: i32) {
         let slot = app.mon_held - 1;
         app.mon_held = 0;
         if app.monitor & 1 << slot == 0 {
-            app.out.push(ferrite_core::msg::RadioCmd::Monitor { slot, on: false });
+            app.out.push(apex_core::msg::RadioCmd::Monitor { slot, on: false });
         }
     }
     app.step_squelch(d);
@@ -97,7 +97,7 @@ impl View for Squelch {
         if app.dirty(1, Mix::new().h(&a).h(&sq).get()) {
             w::badge(lcd, 8, 30, a, true, BG);
             w::field(lcd, 28, 200, 28, 46, 41, b"Squelch, active slot", const { &w::st(&UI_12, SUB, BG, Align::Left) });
-            ferrite_ui::canvas::banded(lcd, 0, 52, 240, 60, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 52, 240, 60, BG, |lcd| {
                 lcd.text4_rows(100, 104, &[b'0' + sq], &DIG_46, TEXT, BG, 60, 106);
                 // 0-9: the level's segments.
                 for i in 0..10 {

@@ -3,13 +3,13 @@
 //! fill of the sector (the appends and the change of sector both ways): the next power-on reads the settings
 //! before the save or after it, never anything else, and a save after that works.
 
-use ferrite_app::data::NoData;
-use ferrite_app::screens::alert::AlertInfo;
-use ferrite_app::settings::Settings;
-use ferrite_app::App;
-use ferrite_core::layout::SETTINGS;
-use ferrite_store::sim::SimFlash;
-use ferrite_store::FlashStore;
+use apex_app::data::NoData;
+use apex_app::screens::alert::AlertInfo;
+use apex_app::settings::Settings;
+use apex_app::App;
+use apex_core::layout::SETTINGS;
+use apex_store::sim::SimFlash;
+use apex_store::FlashStore;
 
 type Store = FlashStore<SimFlash, NoData>;
 

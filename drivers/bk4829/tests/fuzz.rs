@@ -3,7 +3,7 @@
 //! glitch on the 3-wire bus could give. No panic, every result inside its range.
 
 use bk4829::{scan_dhz, Bk4829, Bus};
-use ferrite_fuzzkit::Fuzz;
+use apex_fuzzkit::Fuzz;
 
 /// A chip whose registers read as the input's bytes, in turn.
 struct Regs<'a> {

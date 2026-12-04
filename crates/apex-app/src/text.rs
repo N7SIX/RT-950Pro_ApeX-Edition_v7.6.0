@@ -1,7 +1,7 @@
 //! The text pack (decision 335, UPD-22): long, rarely read text (notes, help, the terminal's usage lines) kept on the
 //! SPI flash instead of the MCU's. A call site names its text by the literal itself, `txt!("...")`, which build.rs
 //! turns into the text's number; the literal never reaches the MCU's flash. The pack is an SPI part
-//! ([`ferrite_core::part::TEXT`]) installed with every update; without it (missing, another build's, damaged) a text
+//! ([`apex_core::part::TEXT`]) installed with every update; without it (missing, another build's, damaged) a text
 //! reads empty and its user shows its short fallback, or nothing for a note.
 //!
 //! A text is read when it is drawn or sent, into the caller's [`Text`] (255 bytes at most, on the stack): two short
@@ -10,7 +10,7 @@
 //! The body (the part after its header): count u16, 0 u16, an entry per text (u32: the offset from the body's start,
 //! the length in the top 8 bits), then the texts, UTF-8.
 
-use ferrite_core::part;
+use apex_core::part;
 
 /// A text in the pack, by number (`txt!`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]

@@ -5,8 +5,8 @@ use super::*;
 use crate::sample::Sample;
 use crate::chan::FLAG_PRIORITY;
 use crate::screens::advanced::GROUPS;
-use ferrite_core::msg::GpsState;
-use ferrite_core::freq::mhz;
+use apex_core::msg::GpsState;
+use apex_core::freq::mhz;
 use std::string::String;
 use std::vec;
 use std::vec::Vec;
@@ -277,7 +277,7 @@ fn auto_starts_on_enter_with_the_banner() {
     assert!(top.starts_with(" Ferrite 0.9.10") && top.contains("RT-950 Pro") && top.contains("cable 115200"), "{top}");
     assert!(top.ends_with("14:32"), "the clock at the far right: {top}");
     assert!(r.vt.rev[0].iter().all(|&v| v), "the top line is reverse video, full width");
-    assert!(r.vt.has("FERRITE 0.9.10 - free firmware for the RT-950 Pro"));
+    assert!(r.vt.has("APEX ED 7.6.0 - free firmware for the RT-950 Pro"));
     assert!(r.vt.has("Press Enter for the menu, ? for help"));
     assert!(r.vt.line(23).contains("Enter Menu"), "keys on the bottom line");
     // No ASCII art: nothing but the banner's three lines in the body.
@@ -1120,7 +1120,7 @@ fn load_refuses_a_line_with_lost_bytes() {
     r.send(b"\r\r");
     r.cmd("load");
     // "ch 2 ..." lost its tail and "ch 3"'s head: what is left would read as channel 2 at 146.53
-    let lost = ferrite_core::link::LOST;
+    let lost = apex_core::link::LOST;
     let mut text = b"ch 1 \"One\" 146.52\r\nch 2 \"Two\" 14".to_vec();
     text.push(lost);
     text.extend_from_slice(b"6.53\r\nch 4 \"Four\" 146.54\r\n");
@@ -1305,9 +1305,9 @@ fn split_across_the_relay_refused() {
 
 // ---- Debug commands (TERM-21 to TERM-24) ----
 
-use ferrite_core::msg::{DebugAns, DebugReq};
+use apex_core::msg::{DebugAns, DebugReq};
 #[cfg(feature = "bench")]
-use ferrite_core::msg::DEBUG_MEM;
+use apex_core::msg::DEBUG_MEM;
 
 impl Rig<Sample> {
     /// Polls, answering each debug request with `f`; every request seen, in order.
@@ -1355,29 +1355,29 @@ fn regs(r: DebugReq) -> DebugAns {
         #[cfg(feature = "bench")]
         DebugReq::Linkz => DebugAns::Linkz([0; 11]),
         #[cfg(feature = "bench")]
-        DebugReq::BtStat { baud, pace } => DebugAns::BtStat(ferrite_core::msg::BtStats { rx: 12, tx: 340, framing: 1, overrun: 0, dropped: 0, baud: if baud == 0 { 9600 } else { baud }, on: true, pace: pace.unwrap_or_default() }),
+        DebugReq::BtStat { baud, pace } => DebugAns::BtStat(apex_core::msg::BtStats { rx: 12, tx: 340, framing: 1, overrun: 0, dropped: 0, baud: if baud == 0 { 9600 } else { baud }, on: true, pace: pace.unwrap_or_default() }),
         #[cfg(feature = "bench")]
         DebugReq::RxBoth(on) => DebugAns::RxBoth(on.unwrap_or(false)),
         #[cfg(feature = "bench")]
         DebugReq::Crash(_) => unreachable!("never answered: the radio restarts"),
         #[cfg(feature = "bench")]
-        DebugReq::Settle(s) => DebugAns::Settle(s.unwrap_or(ferrite_core::settle::Settle::DEFAULT)),
+        DebugReq::Settle(s) => DebugAns::Settle(s.unwrap_or(apex_core::settle::Settle::DEFAULT)),
         #[cfg(feature = "bench")]
         DebugReq::Save(c) => DebugAns::Save { cycle: c.flatten(), level: Some((300, 500)), asleep: false },
         #[cfg(feature = "bench")]
         DebugReq::Spi { half, reads, set } => DebugAns::Spi { half: half.unwrap_or(30), reads, rd: [0, if half == Some(10) { 3 } else { 0 }], wr: [0, 0], us: 250, now: set.unwrap_or([30, 15]) },
         #[cfg(feature = "bench")]
-        DebugReq::Turns { .. } => DebugAns::Turns(ferrite_core::watch::Turns { n: [27, 27, 0], ms: [4050, 1890, 0], steps: [40, 0, 0], step_ms: [2800, 0, 0], tunes: 94, tune_us: 470_000, tune_max_us: 9_100 }),
+        DebugReq::Turns { .. } => DebugAns::Turns(apex_core::watch::Turns { n: [27, 27, 0], ms: [4050, 1890, 0], steps: [40, 0, 0], step_ms: [2800, 0, 0], tunes: 94, tune_us: 470_000, tune_max_us: 9_100 }),
         #[cfg(feature = "bench")]
-        DebugReq::Lcd(l) => DebugAns::Lcd(ferrite_core::msg::LcdBench { idle: true, ..Default::default() }.apply(l)),
+        DebugReq::Lcd(l) => DebugAns::Lcd(apex_core::msg::LcdBench { idle: true, ..Default::default() }.apply(l)),
         #[cfg(feature = "bench")]
         DebugReq::RxAf(set) => DebugAns::RxAf(set.flatten()),
         #[cfg(feature = "bench")]
         DebugReq::RxIf(set) => DebugAns::RxIf(set.flatten()),
         #[cfg(feature = "bench")]
-        DebugReq::SynthFsk(_) => DebugAns::SynthFsk(ferrite_core::synthfsk::Report { steps: 57600, write_max_x10: 123, write_avg_x10: 45, late: 2, late_max_us: 31, freq_word: 44_647_500 }),
+        DebugReq::SynthFsk(_) => DebugAns::SynthFsk(apex_core::synthfsk::Report { steps: 57600, write_max_x10: 123, write_avg_x10: 45, late: 2, late_max_us: 31, freq_word: 44_647_500 }),
         #[cfg(feature = "bench")]
-        DebugReq::Pin { which, mode } => DebugAns::Pin { which, mode, high: mode == ferrite_core::msg::PinMode::High || mode == ferrite_core::msg::PinMode::PullUp },
+        DebugReq::Pin { which, mode } => DebugAns::Pin { which, mode, high: mode == apex_core::msg::PinMode::High || mode == apex_core::msg::PinMode::PullUp },
         #[cfg(feature = "bench")]
         DebugReq::Dac { hz, level } => DebugAns::Dac { hz, level },
         #[cfg(feature = "bench")]
@@ -1386,7 +1386,7 @@ fn regs(r: DebugReq) -> DebugAns {
         DebugReq::Swap(set) => DebugAns::Swap(set.unwrap_or(0)),
         #[cfg(feature = "bench")]
         DebugReq::Meter(set) => {
-            let mut r = ferrite_core::rxmeter::Report { on: set != Some(false), windows: 31, ..ferrite_core::rxmeter::Report::OFF };
+            let mut r = apex_core::rxmeter::Report { on: set != Some(false), windows: 31, ..apex_core::rxmeter::Report::OFF };
             r.db10[13] = -123;
             r.db10[24] = -5;
             DebugAns::Meter(r)
@@ -1394,18 +1394,18 @@ fn regs(r: DebugReq) -> DebugAns {
         #[cfg(feature = "bench")]
         DebugReq::Fsk(a) => DebugAns::Fsk(fsk_answer(a)),
         #[cfg(feature = "bench")]
-        DebugReq::Mic(_) => DebugAns::Mic(ferrite_core::vox::MicCapture::from_samples(&[0; 256], 32_000)),
+        DebugReq::Mic(_) => DebugAns::Mic(apex_core::vox::MicCapture::from_samples(&[0; 256], 32_000)),
         #[cfg(feature = "bench")]
-        DebugReq::TxTest(ferrite_core::txtest::Ask::Set(a)) => DebugAns::TxTest(a),
+        DebugReq::TxTest(apex_core::txtest::Ask::Set(a)) => DebugAns::TxTest(a),
         #[cfg(feature = "bench")]
-        DebugReq::TxTest(ferrite_core::txtest::Ask::Show) => DebugAns::TxTest(None),
+        DebugReq::TxTest(apex_core::txtest::Ask::Show) => DebugAns::TxTest(None),
         // The ATGM336H sentence suspected on the black radio: field 9 low, field 11 empty.
         DebugReq::Gga => gga(b"$GNGGA,143210.000,4525.2950,N,07541.8600,W,1,09,0.9,-12.3,M,,M,,*57", 12),
         #[cfg(feature = "bench")]
         // A module that answers its firmware version.
         DebugReq::Gps { .. } => {
             let s = b"$GPTXT,01,01,02,SW=URANUS5,V5.3.0.0*1D";
-            let mut data = [0u8; ferrite_core::msg::GGA_MAX];
+            let mut data = [0u8; apex_core::msg::GGA_MAX];
             data[..s.len()].copy_from_slice(s);
             DebugAns::GpsSent { data, n: s.len() as u8 }
         }
@@ -1414,8 +1414,8 @@ fn regs(r: DebugReq) -> DebugAns {
 
 /// A made-up `fsk` answer: a receive run with two frames counted, the last frame 3's bytes; a transmit run armed.
 #[cfg(feature = "bench")]
-fn fsk_answer(a: ferrite_core::fskbench::Ask) -> ferrite_core::fskbench::Report {
-    use ferrite_core::fskbench::{payload, Ask, Report, Stats, LEN};
+fn fsk_answer(a: apex_core::fskbench::Ask) -> apex_core::fskbench::Report {
+    use apex_core::fskbench::{payload, Ask, Report, Stats, LEN};
     let off = Report { cfg: None, tx: None, armed: false, chip: None, stats: Stats::default() };
     match a {
         Ask::Show | Ask::Off => off,
@@ -1501,14 +1501,14 @@ fn debug_bk_rxif_and_meter() {
     assert!(!super::cmd::writes(b"bk hold") && super::cmd::writes(b"bk hold 73 4692"));
     // TERM-45: `synthfsk`
     r.cmd("synthfsk 3000 4 2400 1290 10 40 70 100");
-    assert_eq!(r.serve(4, regs), vec![DebugReq::SynthFsk(ferrite_core::synthfsk::Cfg { cal: false, ms: 3000, sub: 4, shift_hz: 2400, dev: 1290, g: [10, 40, 70, 100] })]);
+    assert_eq!(r.serve(4, regs), vec![DebugReq::SynthFsk(apex_core::synthfsk::Cfg { cal: false, ms: 3000, sub: 4, shift_hz: 2400, dev: 1290, g: [10, 40, 70, 100] })]);
     assert!(r.raw().contains("synthfsk 4fsk: 57600 steps at 4 a symbol; gain write 4.5 us avg, 12.3 max; 2 late (worst 31 us)"), "{}", r.raw());
     r.send(b"\r");
     r.cmd("synthfsk cal 1800 2400 1290");
-    assert_eq!(r.serve(4, regs), vec![DebugReq::SynthFsk(ferrite_core::synthfsk::Cfg { cal: true, ms: 1800, sub: 1, shift_hz: 2400, dev: 1290, g: [0; 4] })]);
+    assert_eq!(r.serve(4, regs), vec![DebugReq::SynthFsk(apex_core::synthfsk::Cfg { cal: true, ms: 1800, sub: 1, shift_hz: 2400, dev: 1290, g: [0; 4] })]);
     r.send(b"\r");
     // TERM-46: `pin`
-    use ferrite_core::msg::PinMode;
+    use apex_core::msg::PinMode;
     r.cmd("pin PA15 0");
     assert_eq!(r.serve(4, regs), vec![DebugReq::Pin { which: 0, mode: PinMode::Low }]);
     assert!(r.raw().contains("pin pa15 driven low: reads 0"), "{}", r.raw());
@@ -1575,7 +1575,7 @@ fn debug_bk_rxaf() {
 #[cfg(feature = "bench")]
 #[test]
 fn debug_fsk() {
-    use ferrite_core::fskbench::{Ask, Cfg, Mode, Opts, Speed, BASE_FSK};
+    use apex_core::fskbench::{Ask, Cfg, Mode, Opts, Speed, BASE_FSK};
     let sp = |mode, baud| Speed { mode, baud };
     let mut r = Rig::main();
     r.cmd("fsk");
@@ -1636,7 +1636,7 @@ fn terminal_gps_casic() {
     assert!(raw.contains("answer: $GPTXT,01,01,02,SW=URANUS5,V5.3.0.0*1D"), "{raw}");
     r.send(b"\r");
     r.cmd("gps standby 60");
-    let data = [0u8; ferrite_core::msg::GGA_MAX];
+    let data = [0u8; apex_core::msg::GGA_MAX];
     assert_eq!(r.serve(4, |_| DebugAns::GpsSent { data, n: 0 }), vec![DebugReq::Gps { id: 12, arg: 60, quiet: false }]);
     assert!(r.raw().contains("sent $PCAS12,60*28 CR LF"), "{}", r.raw());
     // TERM-36.1, TERM-36.2, TERM-36.3, TERM-36.4, TERM-36.6, TERM-36.9: NMEA off and Ferrite's set on (CAS03,
@@ -1662,7 +1662,7 @@ fn terminal_gps_casic() {
 }
 
 fn gga(s: &[u8], age_s: u32) -> DebugAns {
-    let mut data = [0u8; ferrite_core::msg::GGA_MAX];
+    let mut data = [0u8; apex_core::msg::GGA_MAX];
     data[..s.len()].copy_from_slice(s);
     DebugAns::Gga { data, n: s.len() as u8, age_s }
 }
@@ -1753,7 +1753,7 @@ fn debug_rx_both() {
 /// TERM-32: `mic` asks the Radio task for a PA0 burst and prints its summary in three lines; it only reads.
 #[test]
 fn debug_mic() {
-    use ferrite_core::vox::MicCapture;
+    use apex_core::vox::MicCapture;
     let mut r = Rig::main();
     r.cmd("mic");
     let sine: Vec<u16> = (0..256).map(|i| (2048.0 + 600.0 * (i as f64 * core::f64::consts::TAU / 8.0 + 0.3).sin()) as u16).collect();
@@ -1770,7 +1770,7 @@ fn debug_mic() {
 /// TERM-32.1: `af` is the same burst from PA2, the receive audio; it only reads.
 #[test]
 fn debug_af() {
-    use ferrite_core::vox::MicCapture;
+    use apex_core::vox::MicCapture;
     let mut r = Rig::main();
     r.cmd("af");
     let cap = MicCapture::from_samples(&[1250; 256], 32_000);
@@ -1787,7 +1787,7 @@ fn debug_af() {
 /// build's refusal prints as one.
 #[test]
 fn debug_txtest() {
-    use ferrite_core::txtest::{Arm, Ask, Filters, Signal};
+    use apex_core::txtest::{Arm, Ask, Filters, Signal};
     let mut r = Rig::main();
     r.cmd("txtest");
     assert_eq!(r.serve(4, regs), vec![DebugReq::TxTest(Ask::Show)]);
@@ -1844,7 +1844,7 @@ fn debug_txtest() {
 /// and a third line the bypass and the equaliser's 1 kHz gain and gain stages.
 #[test]
 fn debug_txtest_data() {
-    use ferrite_core::txtest::{Arm, Ask, Eq, Filters, Signal};
+    use apex_core::txtest::{Arm, Ask, Eq, Filters, Signal};
     let mut r = Rig::main();
     let a = |s| Arm::new(s);
     for (line, arm) in [
@@ -1893,7 +1893,7 @@ fn debug_txtest_data() {
 /// refusal for a TX timeout too short prints as one.
 #[test]
 fn debug_txtest_suite() {
-    use ferrite_core::txtest::{Arm, Ask, Filters, Signal};
+    use apex_core::txtest::{Arm, Ask, Filters, Signal};
     let mut r = Rig::main();
     let arm = Arm { filters: Filters::Data, ..Arm::new(Signal::Suite) };
     r.cmd("txtest suite");
@@ -1927,7 +1927,7 @@ fn debug_txtest_suite() {
 /// extra words are refused before anything is sent; `bk save` and `lcd` alone only read (TERM-25).
 #[test]
 fn debug_bk_save() {
-    use ferrite_core::rxsleep::{Cycle, LOW_POWER};
+    use apex_core::rxsleep::{Cycle, LOW_POWER};
     let mut r = Rig::main();
     r.cmd("bk save");
     assert_eq!(r.serve(4, regs), vec![DebugReq::Save(None)]);
@@ -1958,7 +1958,7 @@ fn debug_bk_save() {
 /// anything is sent. DISP-23.1: `lcd hz` and `lcd dither` set the screen light's PWM, and the answer shows it.
 #[test]
 fn debug_lcd() {
-    use ferrite_core::msg::LcdSet;
+    use apex_core::msg::LcdSet;
     let mut r = Rig::main();
     r.cmd("lcd");
     assert_eq!(r.serve(4, regs), vec![DebugReq::Lcd(LcdSet::Ask)]);
@@ -2008,7 +2008,7 @@ fn debug_lcd() {
 /// paint new` paints each pixel once, `lcd paint` says which; nothing goes to the firmware; bad words are refused.
 #[test]
 fn debug_lcd_paint() {
-    use ferrite_ui::canvas::single_pass;
+    use apex_ui::canvas::single_pass;
     let mut r = Rig::main();
     assert!(single_pass(), "new by default");
     for (cmd, on, says) in [("lcd paint old", false, "paint old"), ("lcd paint", false, "paint old"), ("LCD PAINT NEW", true, "paint new")] {
@@ -2029,7 +2029,7 @@ fn debug_lcd_paint() {
 /// range or extra words are refused here, before anything is sent. `bk settle` alone is a read (TERM-25).
 #[test]
 fn debug_bk_settle() {
-    use ferrite_core::settle::Settle;
+    use apex_core::settle::Settle;
     let mut r = Rig::main();
     r.cmd("bk settle");
     assert_eq!(r.serve(4, regs), vec![DebugReq::Settle(None)]);
@@ -2151,7 +2151,7 @@ fn debug_bt_stat_and_baud() {
 /// back to back.
 #[test]
 fn debug_bt_pace() {
-    use ferrite_core::link::BtPace;
+    use apex_core::link::BtPace;
     let mut r = Rig::main();
     r.cmd("bt stat");
     assert_eq!(r.serve(4, regs), vec![DebugReq::BtStat { baud: 0, pace: None }]);
@@ -2241,15 +2241,15 @@ fn debug_mem() {
 }
 
 #[cfg(feature = "bench")]
-/// TERM-22: an address outside the readable map (`ferrite_core::memmap`) is refused before anything goes to the
+/// TERM-22: an address outside the readable map (`apex_core::memmap`) is refused before anything goes to the
 /// radio, saying what can be read, all of it within the 80-column bottom row; the AT32's user system data at
 /// 1FFFF800 (STM32's option-byte address) reads.
 #[test]
 fn debug_mem_refuses_unsafe_addresses() {
     let mut r = Rig::main();
     for (c, says) in [
-        ("mem 50000000", ferrite_core::memmap::READABLE),
-        ("mem32 1FFFF000", ferrite_core::memmap::READABLE),
+        ("mem 50000000", apex_core::memmap::READABLE),
+        ("mem32 1FFFF000", apex_core::memmap::READABLE),
         ("mem 080FFFF8 16", "only 080xxxxx"),
         ("mem 40010808", "use mem32"),
     ] {
@@ -2677,7 +2677,7 @@ fn settings_golden() {
         let _ = writeln!(out, "-- changed");
         let mut i = 0;
         let mut l = cmd::Line::new();
-        while cmd::list_line(&r.app, &r.store, &r.dev, &ferrite_core::msg::LiveAll::default(), cmd::List::Changed, i, &mut l) {
+        while cmd::list_line(&r.app, &r.store, &r.dev, &apex_core::msg::LiveAll::default(), cmd::List::Changed, i, &mut l) {
             let _ = writeln!(out, "{}", String::from_utf8_lossy(l.as_bytes()));
             i += 1;
         }
@@ -2783,15 +2783,15 @@ fn set_frequency_settings() {
     let mut r = Rig::main();
     r.cmd("set 0 5 4 145.495");
     assert!(r.bottom().contains("0 5 4 Frequency: 145.495"), "{}", r.bottom());
-    assert_eq!(r.app.aprs_freq(), ferrite_core::freq::mhz(145) + 49_500);
+    assert_eq!(r.app.aprs_freq(), apex_core::freq::mhz(145) + 49_500);
     r.cmd("set 0 5 4 446.000");
     assert!(r.bottom().contains("APRS takes 64-300 MHz"), "{}", r.bottom());
-    assert_eq!(r.app.aprs_freq(), ferrite_core::freq::mhz(145) + 49_500, "a refusal changes nothing");
+    assert_eq!(r.app.aprs_freq(), apex_core::freq::mhz(145) + 49_500, "a refusal changes nothing");
     r.cmd("set 0 4 2 3 439.9875");
     assert!(r.bottom().contains("0 4 2 3 Frequency: 439.987"), "{}", r.bottom());
-    assert_eq!(r.app.set.pocsag_freq, ferrite_core::freq::mhz(439) + 98_750);
+    assert_eq!(r.app.set.pocsag_freq, apex_core::freq::mhz(439) + 98_750);
     r.cmd("set 0 4 2 3 439.987"); // as `get` and `dump` show it: kept, not cut to 439.98700
-    assert_eq!(r.app.set.pocsag_freq, ferrite_core::freq::mhz(439) + 98_750);
+    assert_eq!(r.app.set.pocsag_freq, apex_core::freq::mhz(439) + 98_750);
 }
 
 /// SQL-18.3, SQL-18.7: 0 9 5 says who decides the squelch, the chip by default; `set 0 9 5 software` and

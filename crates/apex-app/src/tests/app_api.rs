@@ -5,7 +5,7 @@ use super::{store, T};
 use crate::chan::{ChanWrite, Channel, ChannelStore, Name, Table, NO_ZONE};
 use crate::uistate;
 use core::cell::RefCell;
-use ferrite_core::msg::Device;
+use apex_core::msg::Device;
 use std::vec::Vec;
 
 /// The tests' table with a queue of its own (LINK-41.1): it takes every write and keeps it.
@@ -37,7 +37,7 @@ impl ChannelStore for Queued {
 }
 
 fn on_calling(t: &mut T) -> Channel {
-    t.tap(ferrite_core::keys::Key::VfoMem);
+    t.tap(apex_core::keys::Key::VfoMem);
     let c = t.app.slot(0).ch.unwrap();
     assert_eq!(c.name(), b"Calling");
     c

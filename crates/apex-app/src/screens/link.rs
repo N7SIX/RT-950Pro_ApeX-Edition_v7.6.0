@@ -9,11 +9,11 @@ use super::{Cx, Hints, View};
 use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::App;
-use ferrite_core::keys::Key;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -129,7 +129,7 @@ impl View for Link {
                     let mut t = Buf::<8>::new();
                     let _ = uwrite!(t, "{} %", pct);
                     w::progress(lcd, 30, 210, 180, 6, pct, BLUE);
-                    w::field(lcd, 10, 220, 222, 240, 236, t.as_bytes(), &w::st(&ferrite_ui::assets::UI_12B, TEXT, BG, Align::Center));
+                    w::field(lcd, 10, 220, 222, 240, 236, t.as_bytes(), &w::st(&apex_ui::assets::UI_12B, TEXT, BG, Align::Center));
                 }
             }
         }

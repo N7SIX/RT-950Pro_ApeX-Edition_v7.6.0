@@ -4,9 +4,9 @@ use super::*;
 use crate::lights::BRIGHTNESS;
 use crate::screens::qmenu::{lines, IDLE_MS};
 use crate::settings::NIGHT_RED;
-use ferrite_core::keys::{PTT_A, PTT_B};
+use apex_core::keys::{PTT_A, PTT_B};
 use crate::persist::{Persist, Sink};
-use ferrite_core::txplan::Region;
+use apex_core::txplan::Region;
 use std::string::String;
 
 /// An app that can transmit (the tx build, a region), on home with slot A active.
@@ -71,7 +71,7 @@ fn ptt_a_is_reverse() {
     assert!(t.app.slot(0).cfg().reverse, "reversed at the press");
     assert_eq!(shown(&t, 0), "on");
     let c = t.cmds();
-    assert!(c.iter().any(|c| matches!(c, RadioCmd::SlotParam { slot: 0, param: ferrite_core::msg::Param::Reverse, value: 1 })), "{c:?}");
+    assert!(c.iter().any(|c| matches!(c, RadioCmd::SlotParam { slot: 0, param: apex_core::msg::Param::Reverse, value: 1 })), "{c:?}");
     assert!(!keyed(&c), "never keyed: {c:?}");
     up(&mut t, Key::Ptt(PTT_A));
     assert_eq!(t.app.screen(), Screen::Home);

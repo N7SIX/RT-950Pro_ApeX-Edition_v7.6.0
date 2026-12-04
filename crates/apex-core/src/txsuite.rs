@@ -4,7 +4,7 @@
 //! last holds [`HOLD`] (a 1 kHz tone from DAC1) until the release. Each step names what modulates the carrier
 //! ([`Src`]: DAC1 through the mic input, the BK4829's tone generator, or the sub-tone path alone), the TX audio
 //! set-up ([`Filters`]) and REG_40's deviation field; the Radio task changes only what differs from the step before
-//! and puts every register back at the unkey (`ferrite_radio::chip::suite_*`).
+//! and puts every register back at the unkey (`apex_radio::chip::suite_*`).
 //!
 //! **Sections** ([`SECTIONS`]): each starts with a marker so the analysis finds it without timing: [`MARKER_GAP_MS`]
 //! of silence (carrier only), then [`MARKER_MS`] of a tone from DAC1 in `data` at [`MARKER_AMP`], at

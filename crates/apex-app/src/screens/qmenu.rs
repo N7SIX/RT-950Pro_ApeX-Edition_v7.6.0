@@ -18,13 +18,13 @@ use crate::chan::ChannelStore;
 use crate::settings::{DAYLIGHT, NIGHT_RED};
 use crate::slot::Item;
 use crate::{App, Screen};
-use ferrite_core::keys::{Key, PTT_A, PTT_B};
-use ferrite_ui::assets::*;
-use ferrite_ui::canvas;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::{Key, PTT_A, PTT_B};
+use apex_ui::assets::*;
+use apex_ui::canvas;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// The box (x, y, w, h): five rows in the middle of the content area, 240 x 320 portrait.
@@ -257,8 +257,8 @@ pub(crate) fn repaint<S: ChannelStore>(app: &mut App, lcd: &mut impl Panel, cx: 
     canvas::banded_part(lcd, x, y, bw, bh, BG, |b| {
         // every band draws the whole of home afresh: what it drew is forgotten before each
         app.drawn.hash = [0; REGIONS];
-        app.drawn.meter = [None; ferrite_core::msg::SLOTS];
-        app.drawn.card = [0; ferrite_core::msg::SLOTS];
+        app.drawn.meter = [None; apex_core::msg::SLOTS];
+        app.drawn.card = [0; apex_core::msg::SLOTS];
         super::home::Home.render(app, b, cx); // the box is only ever over home
     });
     (app.drawn.hash, app.drawn.meter, app.drawn.card, app.knob_at) = (hash0, meter0, card0, knob0);

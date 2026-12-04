@@ -7,7 +7,7 @@ use super::*;
 impl Radio {
     /// Start or stop. XB-2 on the radio: two sides on different chips, neither on HF, the relay released as it is
     /// now (the repeater never moves it); a refusal goes back in `XbLive::stopped` for the UI to show.
-    pub(super) async fn crossband(&mut self, c: Option<ferrite_core::msg::XbCfg>) {
+    pub(super) async fn crossband(&mut self, c: Option<apex_core::msg::XbCfg>) {
         let now = now_ms() as u32;
         let Some(cfg) = c else {
             if let Some(x) = self.xb.take() {
@@ -24,7 +24,7 @@ impl Radio {
         let sides = [cfg.side1 % SLOTS as u8, cfg.side2 % SLOTS as u8];
         let f = sides.map(|s| self.slots[s as usize].freq);
         if let Err(why) = xb::sides_ok(f, self.path.relay()) {
-            self.live.mode = ModeLive::Xb(ferrite_core::msg::XbLive { stopped: why as u8, ..Default::default() });
+            self.live.mode = ModeLive::Xb(apex_core::msg::XbLive { stopped: why as u8, ..Default::default() });
             log(b"xb refused ", why as u32);
             return;
         }
@@ -103,7 +103,7 @@ impl Radio {
             let mut bk = self.chip(n);
             let (rssi, st) = (bk.rssi_dbm(), bk.status());
             let sl = self.slots[ls as usize];
-            let gate = x.rep.cfg.flags & ferrite_core::msg::XbCfg::TONE_GATE != 0 && sl.rx_tone != 0;
+            let gate = x.rep.cfg.flags & apex_core::msg::XbCfg::TONE_GATE != 0 && sl.rx_tone != 0;
             let open = st.squelch_open && (!gate || radio_chip::tone_heard(sl.rx_tone, &st));
             heard[listen as usize] = Some(open);
             self.live.slots[ls as usize].rssi = rssi;
@@ -130,7 +130,7 @@ impl Radio {
         // Audio (XB-15): the passing side's chip always (its audio is what goes out); the speaker per the
         // setting, or SIDE1's monitor on that side.
         let from = x.rep.from();
-        let spk_set = x.rep.cfg.flags & ferrite_core::msg::XbCfg::SPEAKER != 0;
+        let spk_set = x.rep.cfg.flags & apex_core::msg::XbCfg::SPEAKER != 0;
         let mut heard_slot = None;
         for i in 0..2u8 {
             let s = x.sides[i as usize];

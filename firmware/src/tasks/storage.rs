@@ -5,7 +5,7 @@
 use crate::chan::STORAGE;
 use crate::store::{STORE, WAKE};
 use embassy_futures::select::{select, Either};
-use ferrite_core::msg::StorageCmd;
+use apex_core::msg::StorageCmd;
 
 #[embassy_executor::task]
 pub async fn task() {

@@ -5,9 +5,9 @@
 mod common;
 
 use common::Radio;
-use ferrite_core::keys::Key;
-use ferrite_sim::simcore::{rgb565_to_rgb, Event, TextItem};
-use ferrite_ui::gfx::RED;
+use apex_core::keys::Key;
+use apex_sim::simcore::{rgb565_to_rgb, Event, TextItem};
+use apex_ui::gfx::RED;
 
 /// The text items drawn in the status bar (rows 0-19).
 fn bar(r: &mut Radio) -> Vec<TextItem> {
@@ -16,7 +16,7 @@ fn bar(r: &mut Radio) -> Vec<TextItem> {
 
 /// Every screen of the jump list in turn (0 = home), from a fresh radio each time.
 fn each_screen(mut f: impl FnMut(&mut Radio, &str)) {
-    let n = ferrite_app::screens::nav::ALL.len() + 1;
+    let n = apex_app::screens::nav::ALL.len() + 1;
     for i in 0..n {
         let mut r = Radio::new();
         r.sim.jump(i);
@@ -154,7 +154,7 @@ fn short_and_long_press() {
 /// through its close; BACK closes it; it closes by itself after 5 s; afterwards PTT keys as usual.
 #[test]
 fn quick_menu_on_hold_star() {
-    use ferrite_core::msg::RadioCmd;
+    use apex_core::msg::RadioCmd;
     let mut r = Radio::new();
     r.home();
     let keyed = |r: &mut Radio| r.take_cmds().iter().any(|c| matches!(c, RadioCmd::Transmit { on: true, .. }));
@@ -169,31 +169,31 @@ fn quick_menu_on_hold_star() {
     };
     assert_eq!(rows(&mut r), ["7", "off", "off", "on", "off"], "brightness, reverse, night red, GPS, Bluetooth (HOME-17.1)");
     r.take_cmds();
-    r.down(Key::Ptt(ferrite_core::keys::PTT_A)).wait(1500);
+    r.down(Key::Ptt(apex_core::keys::PTT_A)).wait(1500);
     r.expect_screen("Home");
     assert!(!keyed(&mut r), "PTT A in the menu never keys");
-    r.up(Key::Ptt(ferrite_core::keys::PTT_A)).wait(100);
+    r.up(Key::Ptt(apex_core::keys::PTT_A)).wait(100);
     r.press(Key::Side(1)).press(Key::Side(2)).knob(2).wait(300);
     assert_eq!(rows(&mut r), ["9", "on", "off", "off", "on"]);
     // PTT B: night red, then daylight, then back (HOME-17).
-    r.down(Key::Ptt(ferrite_core::keys::PTT_B)).wait(300);
+    r.down(Key::Ptt(apex_core::keys::PTT_B)).wait(300);
     assert_eq!(r.sim.app().settings().theme, 2, "night red");
-    r.up(Key::Ptt(ferrite_core::keys::PTT_B)).press(Key::Ptt(ferrite_core::keys::PTT_B)).wait(300);
+    r.up(Key::Ptt(apex_core::keys::PTT_B)).press(Key::Ptt(apex_core::keys::PTT_B)).wait(300);
     assert_eq!(r.sim.app().settings().theme, 1, "daylight");
-    r.press(Key::Ptt(ferrite_core::keys::PTT_B)).wait(300);
+    r.press(Key::Ptt(apex_core::keys::PTT_B)).wait(300);
     assert_eq!(r.sim.app().settings().theme, 0);
     assert!(!keyed(&mut r));
     // BACK closes it and does nothing else; the card shows the reverse.
     r.press(Key::Exit).wait(300);
     r.expect_no_text("Brightness").expect_screen("Home").expect_text("R-600k");
     // Held through the 5 s close: never keys; pressed again: keys.
-    r.hold(Key::Star).down(Key::Ptt(ferrite_core::keys::PTT_A)).wait(7000);
+    r.hold(Key::Star).down(Key::Ptt(apex_core::keys::PTT_A)).wait(7000);
     r.expect_no_text("Brightness");
     assert!(!keyed(&mut r), "held through the close: never keys");
-    r.up(Key::Ptt(ferrite_core::keys::PTT_A)).wait(200);
-    r.down(Key::Ptt(ferrite_core::keys::PTT_A)).wait(300);
+    r.up(Key::Ptt(apex_core::keys::PTT_A)).wait(200);
+    r.down(Key::Ptt(apex_core::keys::PTT_A)).wait(300);
     assert!(keyed(&mut r), "after the menu: PTT A keys");
-    r.up(Key::Ptt(ferrite_core::keys::PTT_A)).wait(1000);
+    r.up(Key::Ptt(apex_core::keys::PTT_A)).wait(1000);
 }
 
 /// Keys typed faster than a frame are all taken, in order (KEY-6).
@@ -334,7 +334,7 @@ fn compose_lists_repaint_by_row() {
 /// list's time to set and, over an hour away, the pointing page's rise fit their fields (the drop checks the cuts).
 #[test]
 fn sat_alarm_picker_stays_whole() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let box_px = |r: &Radio| -> Vec<u32> {
         let px = r.sim.screen_rgb();
         (84..234).flat_map(|y| (40..200).map(move |x| (x, y))).map(|(x, y)| px[y * 240 + x]).collect()

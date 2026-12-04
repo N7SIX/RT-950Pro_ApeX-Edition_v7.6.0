@@ -11,12 +11,12 @@ use crate::chan::ChannelStore;
 use crate::data::{Event, Op, Src};
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -344,10 +344,10 @@ fn detail(app: &mut App, lcd: &mut impl Panel, e: &Event, cx: &Cx<impl ChannelSt
         }
         Src::Pocsag => {
             if !e.name.is_empty() {
-                add("Capcode", ferrite_ui::v!(b, "{}", e.id)); // DEC-24.1: the name is the title
+                add("Capcode", apex_ui::v!(b, "{}", e.id)); // DEC-24.1: the name is the title
             }
-            add("Baud", ferrite_ui::v!(b, "{}", e.x));
-            add("Function", ferrite_ui::v!(b, "{} ({})", e.y, (b'A' + (e.y as u8 & 3)) as char));
+            add("Baud", apex_ui::v!(b, "{}", e.x));
+            add("Function", apex_ui::v!(b, "{} ({})", e.y, (b'A' + (e.y as u8 & 3)) as char));
             body = e.text.as_bytes();
         }
         Src::Same => {
@@ -357,24 +357,24 @@ fn detail(app: &mut App, lcd: &mut impl Panel, e: &Event, cx: &Cx<impl ChannelSt
                 add("Event", s.event.as_bytes());
             }
             if s.areas > 1 {
-                add("Areas", ferrite_ui::v!(b, "{} and {} more", Txt(s.first_area), s.areas - 1));
+                add("Areas", apex_ui::v!(b, "{} and {} more", Txt(s.first_area), s.areas - 1));
             } else {
                 add("Areas", s.first_area); // one area: no "and 0 more"
             }
             add("For", s.purge.as_bytes());
             add("Issued", s.issued.as_bytes());
-            add("From", ferrite_ui::v!(b, "{} {}", s.org, Txt(s.sender)));
+            add("From", apex_ui::v!(b, "{} {}", s.org, Txt(s.sender)));
             // The raw ZCZC header is not shown: every field of it is in the rows above.
         }
         Src::Dsc => {
             add("Category", ["Routine", "Safety", "Urgency", "Distress"][e.x as usize & 3].as_bytes());
-            add("MMSI", ferrite_ui::v!(b, "{}", e.id));
+            add("MMSI", apex_ui::v!(b, "{}", e.id));
             add("Call", e.text.as_bytes());
         }
         Src::Ais => {
             add("Vessel", e.name.as_bytes());
-            add("MMSI", ferrite_ui::v!(b, "{}", e.id));
-            add("Course", ferrite_ui::v!(b, "{}\u{b0} \u{b7} {}.{} kn", e.x, e.y / 10, e.y % 10));
+            add("MMSI", apex_ui::v!(b, "{}", e.id));
+            add("Course", apex_ui::v!(b, "{}\u{b0} \u{b7} {}.{} kn", e.x, e.y / 10, e.y % 10));
         }
         Src::Dtmf => {
             add("Sequence", e.text.as_bytes());
@@ -382,7 +382,7 @@ fn detail(app: &mut App, lcd: &mut impl Panel, e: &Event, cx: &Cx<impl ChannelSt
         }
         Src::Selcall => {
             add("Format", e.name.as_bytes());
-            add("Unit", ferrite_ui::v!(b, "{}", e.id));
+            add("Unit", apex_ui::v!(b, "{}", e.id));
             add("Sent", e.text.as_bytes());
         }
         Src::Gps => {
@@ -398,7 +398,7 @@ fn detail(app: &mut App, lcd: &mut impl Panel, e: &Event, cx: &Cx<impl ChannelSt
             let (m, deg) = dist_bearing(f.pos, p);
             let mut d = Buf::<12>::new();
             dist_text(m, app.set.units, &mut d);
-            add("Distance", ferrite_ui::v!(b, "{} {} {}\u{b0}", Txt(d.as_bytes()), compass_name(deg), deg));
+            add("Distance", apex_ui::v!(b, "{} {} {}\u{b0}", Txt(d.as_bytes()), compass_name(deg), deg));
         }
     }
     if e.freq != 0 {
@@ -407,7 +407,7 @@ fn detail(app: &mut App, lcd: &mut impl Panel, e: &Event, cx: &Cx<impl ChannelSt
         mhz_text(e.freq, &mut f);
         add("Freq", f.as_bytes());
     }
-    add("Heard", if e.ago_s == crate::data::AGO_UNKNOWN { &b"Before restart"[..] } else { ferrite_ui::v!(b, "{} ago", Txt(age.as_bytes())) }); // the clock time is in the header
+    add("Heard", if e.ago_s == crate::data::AGO_UNKNOWN { &b"Before restart"[..] } else { apex_ui::v!(b, "{} ago", Txt(age.as_bytes())) }); // the clock time is in the header
     let mut y = 58;
     for (i, (label, v)) in rows.iter().enumerate().take(n) {
         let c = if i == 0 && is_distress(e) { RED } else { TEXT };
@@ -416,7 +416,7 @@ fn detail(app: &mut App, lcd: &mut impl Panel, e: &Event, cx: &Cx<impl ChannelSt
     // The message itself, wrapped, under the rows.
     let y = y + 6;
     if app.dirty(R_NOTE, Mix::new().h(&body).h(&y).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, y - 6, 240, w::HINT_Y - y + 6, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, y - 6, 240, w::HINT_Y - y + 6, BG, |lcd| {
             wrap(lcd, 8, y, 224, w::HINT_Y - 2, body, TEXT);
         });
     }

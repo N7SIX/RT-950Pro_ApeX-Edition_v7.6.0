@@ -5,10 +5,10 @@
 //! recordings (`pocsag/`, `dsc/`, found by `testdata_dir`'s rule). Invariant: no panic, nothing slower than the
 //! limit, results inside their buffers.
 
-use ferrite_core::decoders::{Decoder, Found, RATE_HZ};
-use ferrite_core::dtmfrx::{Track, MAX as DTMF_MAX};
-use ferrite_core::same_rx::{Assembler, Orient, Repeats, Step};
-use ferrite_fuzzkit::{bytes_to_samples, mutate, read_wav, samples_to_bytes, testdata, Fuzz, Rng};
+use apex_core::decoders::{Decoder, Found, RATE_HZ};
+use apex_core::dtmfrx::{Track, MAX as DTMF_MAX};
+use apex_core::same_rx::{Assembler, Orient, Repeats, Step};
+use apex_fuzzkit::{bytes_to_samples, mutate, read_wav, samples_to_bytes, testdata, Fuzz, Rng};
 use std::sync::OnceLock;
 
 /// A recording at 24 kHz (linear interpolation: enough to give the decoders their kind of signal).
@@ -275,7 +275,7 @@ fn fuzz_same() {
             let mut rep = Repeats::new();
             if kind == b'T' {
                 // the text alone, twice: the second is a repeat
-                if let Some(h) = ferrite_core::same::parse(rest) {
+                if let Some(h) = apex_core::same::parse(rest) {
                     let _ = format!("{h:?}");
                     assert!(rep.take(rest, 10).is_some());
                     assert!(rep.take(rest, 20).is_none(), "a repeat within 5 minutes");
@@ -335,7 +335,7 @@ fn fuzz_dtmf_track() {
 /// codeword, a batch cut short, a frame run past its end).
 #[test]
 fn fuzz_pager_recovers() {
-    use ferrite_core::pagerrx::PagerRx;
+    use apex_core::pagerrx::PagerRx;
     let page = pocsag_words(1_234_567, b"FERRITE 73", true);
     let first = page.iter().position(|&w| w == upocsag::SYNC).expect("a sync codeword");
     let words: Vec<u16> = page[first + 1..].iter().flat_map(|&cw| [((cw >> 16) as u16).swap_bytes(), (cw as u16).swap_bytes()]).collect();
@@ -344,7 +344,7 @@ fn fuzz_pager_recovers() {
         |r| mutated(r, &corpus, 1200),
         |d| {
             let Some((&baud, rest)) = d.split_first() else { return };
-            let mut rx = PagerRx::new(ferrite_core::pagerrx::BAUDS[baud as usize & 1]);
+            let mut rx = PagerRx::new(apex_core::pagerrx::BAUDS[baud as usize & 1]);
             // the garbage: each 3 bytes an event (a word, now and then a sync or an end)
             for e in rest.as_chunks::<3>().0 {
                 match e[0] & 0x1F {
@@ -432,10 +432,10 @@ fn fuzz_same_recovers() {
                 // no start(): the words keep coming as the radio's FIFO could hand them
                 since += 1;
                 match a.push(u16::from_le_bytes([w[0], w[1]])) {
-                    Step::More => assert!(since <= ferrite_core::same_rx::MAX_LEN / 2 + 8, "a burst that never ends"),
+                    Step::More => assert!(since <= apex_core::same_rx::MAX_LEN / 2 + 8, "a burst that never ends"),
                     Step::Done | Step::Bad => since = 0,
                 }
-                assert!(a.text().len() <= 4 + ferrite_core::same_rx::MAX_LEN);
+                assert!(a.text().len() <= 4 + apex_core::same_rx::MAX_LEN);
             }
             let o = Orient::ALL[o as usize % 4];
             a.start();
@@ -480,7 +480,7 @@ fn fuzz_dtmf_clears() {
                 }
             }
             let Some(at) = last else { return };
-            let _ = t.tick(at.wrapping_add(ferrite_core::dtmfrx::HOLD_MS), false);
+            let _ = t.tick(at.wrapping_add(apex_core::dtmfrx::HOLD_MS), false);
             assert!(t.heard.is_empty(), "the digits stuck after the carrier went");
         },
     );
@@ -490,7 +490,7 @@ fn fuzz_dtmf_clears() {
 /// carrier flapping, other tones): no state keeps a new tone out.
 #[test]
 fn fuzz_tone_search_recovers() {
-    use ferrite_core::tonesearch::Search;
+    use apex_core::tonesearch::Search;
     Fuzz::new("tone_search_recovers", 0x7053, 20_000).run(
         |r| {
             let n = r.len(64);
@@ -513,12 +513,12 @@ fn fuzz_tone_search_recovers() {
     );
 }
 
-/// GPS-2, GPS-18: the firmware's NMEA reader (ferrite_core::gps, the GPS task's; drivers/nmea is the older
+/// GPS-2, GPS-18: the firmware's NMEA reader (apex_core::gps, the GPS task's; drivers/nmea is the older
 /// crate) on any bytes: sentences cut short, overlong, no `$`, bad checksums, odd fields, binary. Its tables stay in
 /// bounds, and the next good GGA and RMC still give the fix: no state outlives a `$`.
 #[test]
 fn fuzz_gps_recovers() {
-    use ferrite_core::gps::Nmea;
+    use apex_core::gps::Nmea;
     const LINES: [&str; 6] = [
         "GNGGA,183412.00,4900.60000,N,12305.40000,W,1,09,0.9,12.3,M,-17.0,M,,",
         "GNRMC,183413.50,A,4900.60000,N,12305.40000,W,23.4,271.5,290926,,,A",

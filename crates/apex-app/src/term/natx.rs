@@ -10,8 +10,8 @@ use crate::data::{Draft, MsgState, Op};
 use crate::slot::QUICK;
 use crate::slotctl::SlotChange;
 use crate::App;
-use ferrite_core::freq::Freq10;
-use ferrite_ui::text::Buf;
+use apex_core::freq::Freq10;
+use apex_ui::text::Buf;
 
 /// Why slot `s` can't be changed from here now (the keypad's checks), as the program's refusal codes: 2
 /// transmitting, 1 the APRS slot (APRS-19: the note says whose), 4 scanning; 0 it can.
@@ -41,7 +41,7 @@ impl Term {
         let a = x[0];
         match id {
             // the typed line as MHz (-1: not a frequency)
-            N_LMHZ => return ferrite_core::freq::parse(cmd_trim(self.pg.line.as_bytes())).map_or(-1, |f| f as i32),
+            N_LMHZ => return apex_core::freq::parse(cmd_trim(self.pg.line.as_bytes())).map_or(-1, |f| f as i32),
             // SIDE2 on home (SCAN-1): a scan on the active slot starts, or the one running stops
             N_SCAN => crate::screens::scan::side2(app, st),
             // slot a: 0 its VFO tuned to x[2], 1 V/M, 2 the active slot, 3 on channel x[2] (0-based). 0 done; 1

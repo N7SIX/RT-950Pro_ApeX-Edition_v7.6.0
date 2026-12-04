@@ -297,8 +297,8 @@ mod tests {
         extern crate std;
         use std::vec::Vec;
         for (name, want) in [("sigid_1200", &b"THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG 1234567890"[..]), ("sigid_1200_variant", b"FROM: sducad@fire.ca.gov")] {
-            let Some(path) = ferrite_fuzzkit::testdata_file(&std::format!("pocsag/{name}.9600.wav")) else { continue };
-            let (samples, rate) = ferrite_fuzzkit::read_wav(&path).expect("a wav");
+            let Some(path) = apex_fuzzkit::testdata_file(&std::format!("pocsag/{name}.9600.wav")) else { continue };
+            let (samples, rate) = apex_fuzzkit::read_wav(&path).expect("a wav");
             let mut rx: upocsag::Receiver = upocsag::Receiver::new(rate);
             let mut pages = Vec::new();
             for x in samples {

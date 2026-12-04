@@ -14,7 +14,7 @@ udsp = { path = "../udsp", version = "0.1" }
 ufx25 = { path = "../ufx25", version = "0.1" }
 
 [dev-dependencies]
-ferrite-fuzzkit.workspace = true # testdata_dir: where the test data is
+apex-fuzzkit.workspace = true # testdata_dir: where the test data is
 
 [lints]
 workspace = true

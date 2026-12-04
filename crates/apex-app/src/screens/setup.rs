@@ -17,12 +17,12 @@ use crate::keys::{KeyEvent, Press};
 use crate::settings::*;
 use crate::slot::Item;
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// What a page asks.
@@ -334,7 +334,7 @@ impl View for Setup {
         app.new_page(lcd, Mix::new().h(&page).get());
         // Top bar: "Setup 2 of 8" and eight dashes, the pages so far in blue.
         if app.dirty(R_LINE, Mix::new().h(&page).h(&single).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 0, 240, 19, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 0, 240, 19, BG, |lcd| {
                 let x = 8 + lcd.text4(8, 14, b"Setup", &UI_12B, TEXT, BG);
                 if !single {
                     let mut t = Buf::<12>::new();
@@ -390,7 +390,7 @@ impl View for Setup {
                     lcd.fill(10, 246, 220, 1, LINE);
                     let sel = row == REGION_ROWS;
                     let bg = if sel { FOCUS } else { BG };
-                    ferrite_ui::canvas::banded(lcd, 0, 247, 240, 23, BG, |lcd| {
+                    apex_ui::canvas::banded(lcd, 0, 247, 240, 23, BG, |lcd| {
                         lcd.fill_r(4, 248, 232, 21, 1, bg);
                         w::field(lcd, 10, 120, 249, 267, 262, b"Extend TX", &w::st(&UI_12, if sel { BLUE } else { TEXT }, bg, Align::Left));
                         w::field(lcd, 130, 100, 249, 267, 262, ON_OFF[ext as usize].as_bytes(), &w::st(&UI_12, SUB, bg, Align::Right));
@@ -419,7 +419,7 @@ impl View for Setup {
                 let s = *app.set;
                 let mut tz = Buf::<16>::new();
                 s.tz_text(&mut tz);
-                if cx.dev.gps == ferrite_core::msg::GpsState::Fix {
+                if cx.dev.gps == apex_core::msg::GpsState::Fix {
                     tz.push(b", GPS");
                 }
                 let vals: [&[u8]; 3] = [tz.as_bytes(), CLOCKS[s.clock as usize % 2].as_bytes(), UNITS[s.units as usize % 3].as_bytes()];
@@ -578,7 +578,7 @@ impl Setup {
 /// A choice in a rounded box: name at the left, a note at the right; the chosen one blue-edged (SetupRegion).
 fn choice(lcd: &mut impl Panel, y: i32, h: i32, name: &[u8], note: &[u8], sel: bool) {
     let (bg, edge) = if sel { (FOCUS, BLUE) } else { (BG, LINE) };
-    ferrite_ui::canvas::banded(lcd, 0, y - 2, 240, h + 4, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 0, y - 2, 240, h + 4, BG, |lcd| {
         lcd.fill_r(10, y, 220, h, 1, bg);
         lcd.frame_r(10, y, 220, h, 1, edge);
         let base = y + h / 2 + 5;
@@ -590,7 +590,7 @@ fn choice(lcd: &mut impl Panel, y: i32, h: i32, name: &[u8], note: &[u8], sel: b
 /// A text field in a box: label above, the text with a cursor when focused (SetupCall); `big` for the callsign.
 fn text_box(lcd: &mut impl Panel, y: i32, h: i32, label: &[u8], text: &[u8], focused: bool, big: bool) {
     let edge = if focused { BLUE } else { LINE };
-    ferrite_ui::canvas::banded(lcd, 0, y - 1, 240, h + 2, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 0, y - 1, 240, h + 2, BG, |lcd| {
         lcd.frame_r(10, y, 220, h, 2, edge);
         lcd.text4_rows(18, y + 14, label, &UI_12, SUB, BG, y + 1, y + 18);
         let (f, base) = if big { (&UI_15B, y + 37) } else { (&UI_12, y + 30) };
@@ -605,7 +605,7 @@ fn text_box(lcd: &mut impl Panel, y: i32, h: i32, label: &[u8], text: &[u8], foc
 /// A small picture of a home layout (0 watch, 1 single + scope, 2 watch + activity), 68 x 90.
 fn preview(lcd: &mut impl Panel, x: i32, y: i32, which: u8, chosen: bool, focus: bool) {
     let edge = if chosen { if focus { BLUE } else { SUB } } else { LINE };
-    ferrite_ui::canvas::banded(lcd, x, y, 68, 90, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, x, y, 68, 90, BG, |lcd| {
         lcd.frame_r(x, y, 68, 90, 2, edge);
         let cards: &[(i32, i32)] = match which {
             0 => &[(6, 36), (45, 18), (66, 18)],

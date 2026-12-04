@@ -7,13 +7,13 @@ use crate::screens::info::{Info, Page};
 use crate::screens::nav::Dest;
 use crate::screens::shortcut::SHORTCUTS;
 use crate::Screen;
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::{UI_12, UI_12B};
-use ferrite_ui::fb::FrameBuffer;
-use ferrite_ui::gfx::{text4_width, BG, TEXT};
-use ferrite_ui::theme::map;
-use ferrite_ui::qr::{MANUAL_QR, MANUAL_URL, QR_SIZE};
-use ferrite_ui::widgets::{hint_width, key_label};
+use apex_core::keys::Key;
+use apex_ui::assets::{UI_12, UI_12B};
+use apex_ui::fb::FrameBuffer;
+use apex_ui::gfx::{text4_width, BG, TEXT};
+use apex_ui::theme::map;
+use apex_ui::qr::{MANUAL_QR, MANUAL_URL, QR_SIZE};
+use apex_ui::widgets::{hint_width, key_label};
 
 fn page(t: &T) -> Page {
     match t.app.screen() {
@@ -63,7 +63,7 @@ fn help_pages_draw_and_hints_fit() {
     for _ in 0..9 {
         t.tap(Key::Right);
         t.render(&mut fb);
-        let lit = (21..300).flat_map(|y| (0..240).map(move |x| (x, y))).filter(|&(x, y)| fb.at(x, y) != ferrite_ui::gfx::BG).count();
+        let lit = (21..300).flat_map(|y| (0..240).map(move |x| (x, y))).filter(|&(x, y)| fb.at(x, y) != apex_ui::gfx::BG).count();
         assert!(lit > 1000, "{:?} drew its content", page(&t));
         let name = t.app.screen().name();
         assert!(crate::screens::short_title(name).len() <= 8, "{name}: status bar name over 8 characters (SBAR-5)");

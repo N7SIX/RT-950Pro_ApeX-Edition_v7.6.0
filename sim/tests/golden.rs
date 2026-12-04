@@ -15,7 +15,7 @@
 mod common;
 
 use common::Radio;
-use ferrite_sim::simcore::{jump_names, Event};
+use apex_sim::simcore::{jump_names, Event};
 use std::path::{Path, PathBuf};
 
 const W: usize = 240;
@@ -147,7 +147,7 @@ fn no_text_is_cut_off() {
         let mut r = Radio::new();
         r.sim.jump(i);
         r.wait(1000);
-        all.extend(ferrite_ui::clipcheck::take().into_iter().map(|c| format!("{n}: {c}")));
+        all.extend(apex_ui::clipcheck::take().into_iter().map(|c| format!("{n}: {c}")));
     }
     for layout in 0..3u8 {
         for theme in 0..5u8 {
@@ -158,7 +158,7 @@ fn no_text_is_cut_off() {
             }
             r.home();
             r.wait(1000);
-            all.extend(ferrite_ui::clipcheck::take().into_iter().map(|c| format!("home layout {layout} theme {theme}: {c}")));
+            all.extend(apex_ui::clipcheck::take().into_iter().map(|c| format!("home layout {layout} theme {theme}: {c}")));
         }
     }
     all.dedup();
@@ -175,7 +175,7 @@ fn help_pages_match_their_goldens() {
         r.sim.jump(about);
         r.wait(200);
         for _ in 0..=i {
-            r.press(ferrite_core::keys::Key::Right);
+            r.press(apex_core::keys::Key::Right);
         }
         r.wait(1000);
         failures.extend(check(&format!("help-{name}"), &r.sim.screen_rgb()));
@@ -193,8 +193,8 @@ fn tone_hint_matches_its_goldens() {
     r.wait(1000);
     let mut failures = Vec::new();
     failures.extend(check("tone-hint-home", &r.sim.screen_rgb()));
-    r.press(ferrite_core::keys::Key::Menu);
-    r.press(ferrite_core::keys::Key::Digit(4));
+    r.press(apex_core::keys::Key::Menu);
+    r.press(apex_core::keys::Key::Digit(4));
     r.wait(1000);
     failures.extend(check("tone-hint-quick", &r.sim.screen_rgb()));
     assert!(failures.is_empty(), "{}", failures.join("\n"));
@@ -205,7 +205,7 @@ fn tone_hint_matches_its_goldens() {
 /// on A); quick settings and the other two layouts with the broadcast slot.
 #[test]
 fn broadcast_slot_matches_its_goldens() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let mut failures = Vec::new();
     let mut r = Radio::new();
     r.home();
@@ -233,7 +233,7 @@ fn broadcast_slot_matches_its_goldens() {
 /// MODE-5 (decision 115): single + scope with B playing broadcast and A active: the strip sweeps around A.
 #[test]
 fn strip_beside_broadcast_matches_its_golden() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let mut r = Radio::new();
     r.event(Event::Layout);
     r.press(Key::Slot).event(Event::FmStation).wait(1000);
@@ -247,7 +247,7 @@ fn strip_beside_broadcast_matches_its_golden() {
 /// its fake carrier is on ("RX muted" on a compact card or line).
 #[test]
 fn quick_mute_matches_its_goldens() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let mut failures = Vec::new();
     for l in 0..3u8 {
         let mut r = Radio::new();
@@ -269,7 +269,7 @@ fn quick_mute_matches_its_goldens() {
 /// HOME-17: the quick menu over home (hold *), in dark and in night red (PTT B in the menu turns it on).
 #[test]
 fn quick_menu_matches_its_goldens() {
-    use ferrite_core::keys::{Key, PTT_B};
+    use apex_core::keys::{Key, PTT_B};
     let mut r = Radio::new();
     r.home();
     r.hold(Key::Star).wait(300);
@@ -292,7 +292,7 @@ fn shots_are_deterministic() {
 /// CHAN-34.4: on Local (its nearest four), home with B on Local, and Local without a position.
 #[test]
 fn zones_page_matches_its_goldens() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let mut failures = Vec::new();
     let mut r = Radio::new();
     r.home();
@@ -306,7 +306,7 @@ fn zones_page_matches_its_goldens() {
     failures.extend(check("zones-local", &r.sim.screen_rgb()));
     r.press(Key::Menu).wait(1000);
     failures.extend(check("home-on-local", &r.sim.screen_rgb()));
-    r.sim.app_mut().settings_mut().gps = ferrite_app::settings::GPS_OFF; // no fix, no fixed position: no location anywhere
+    r.sim.app_mut().settings_mut().gps = apex_app::settings::GPS_OFF; // no fix, no fixed position: no location anywhere
     r.home();
     r.menu("0 2 3").press(Key::Down).wait(1000);
     failures.extend(check("zones-no-fix", &r.sim.screen_rgb()));
@@ -319,7 +319,7 @@ fn zones_page_matches_its_goldens() {
 /// "Leaving" box half way through the SIDE1 + SIDE2 hold.
 #[test]
 fn low_power_home_matches_its_goldens() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let mut r = Radio::new();
     r.home();
     r.menu("0 7 7 2").knob(1).wait(6000); // Auto (the default) to On (PWR-24.1); the entering toast gone
@@ -339,7 +339,7 @@ fn low_power_home_matches_its_goldens() {
 /// KEY-11, VFO-26: hold 7 opens the shift's options; hold 8 the offset's amount, typed (7.6 here), all text uncut.
 #[test]
 fn offset_editors_match_their_goldens() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let mut failures = Vec::new();
     let mut r = Radio::new();
     r.home();
@@ -359,7 +359,7 @@ fn offset_editors_match_their_goldens() {
 /// slot says it's broadcast, receive only (the toast, then the refused screen), all text uncut.
 #[test]
 fn wfm_mode_and_refusal_match_their_goldens() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let mut failures = Vec::new();
     let mut r = Radio::new();
     r.home();
@@ -381,7 +381,7 @@ fn wfm_mode_and_refusal_match_their_goldens() {
 /// hint bar says "OK Pages".
 #[test]
 fn pager_card_matches_its_goldens() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let mut r = Radio::new();
     r.run("menu 0 4 2 2; press OK; home");
     r.wait(26_000);
@@ -398,7 +398,7 @@ fn pager_card_matches_its_goldens() {
 /// from Air Canada (its airline from the fixture table), then the uplink, and the one with a bad CRC.
 #[test]
 fn acars_matches_its_goldens() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let at = jump_names().position(|n| n.ends_with("ACARS")).expect("ACARS in the jump list");
     let mut failures = Vec::new();
     let mut r = Radio::new();

@@ -5,7 +5,7 @@ use crate::aprs::{beacon_due, AprsCfg, LastBeacon, APRS_SLOT, BEACON_STEPS, SMAR
 use crate::data::{Fix, Pos};
 use crate::data::{Data, Draft, MsgState, Op};
 use crate::sample::Sample;
-use ferrite_core::txplan::Region;
+use apex_core::txplan::Region;
 
 /// An app on the sample records, kept for the whole test.
 struct A {
@@ -523,7 +523,7 @@ fn beacon_after_voice_on_release() {
 fn aprs_flag_decodes_on_its_slot() {
     let mut a = A::new();
     assert!(!a.app.aprs_flag_decode());
-    let mut ch = crate::chan::channel(5, crate::chan::NO_ZONE, ferrite_core::freq::mhz(144) + 39_000, "APRS", crate::slot::DEFAULT_CFG);
+    let mut ch = crate::chan::channel(5, crate::chan::NO_ZONE, apex_core::freq::mhz(144) + 39_000, "APRS", crate::slot::DEFAULT_CFG);
     ch.flags |= crate::chan::FLAG_APRS;
     a.app.slots[0].ch = Some(ch);
     a.app.slots[0].vfo_mode = false;
@@ -652,7 +652,7 @@ fn power_on_the_aprs_slot_is_the_aprs_power() {
 /// (0 7 5 6, Max by default); Off plays nothing. The sound isn't for the log's other events.
 #[test]
 fn a_message_to_you_plays_the_message_sound() {
-    use ferrite_core::tonegen::{CHIMES, CHIME_DEFAULT, CHIME_NAMES};
+    use apex_core::tonegen::{CHIMES, CHIME_DEFAULT, CHIME_NAMES};
     let mut a = A::new();
     assert_eq!(CHIME_NAMES[a.app.aprs_cfg().sound as usize], "Packet", "decision 244");
     a.cmds();
@@ -664,8 +664,8 @@ fn a_message_to_you_plays_the_message_sound() {
     a.app.notify_message(b"VE7GPL", b"again");
     assert!(!a.cmds().iter().any(|c| matches!(c, RadioCmd::Chime { .. })), "Off");
     let ms = |i: usize| -> u32 {
-        if i == ferrite_core::tonegen::CHIME_PACKET as usize {
-            ferrite_core::tonegen::PACKET.iter().map(|p| p.1 as u32).sum::<u32>() * ferrite_core::tonegen::PACKET_REPEAT as u32
+        if i == apex_core::tonegen::CHIME_PACKET as usize {
+            apex_core::tonegen::PACKET.iter().map(|p| p.1 as u32).sum::<u32>() * apex_core::tonegen::PACKET_REPEAT as u32
         } else {
             CHIMES[i].iter().map(|x| x.1 as u32).sum()
         }
@@ -805,7 +805,7 @@ fn message_retries_row_steps_through_its_values() {
 #[test]
 fn aprs_from_an_am_slot_is_fm_and_the_strip_waits() {
     use crate::screens::activity::Mode;
-    let air = ferrite_core::freq::mhz(118) + 95_000;
+    let air = apex_core::freq::mhz(118) + 95_000;
     let mut a = A::new();
     a.app.active = APRS_SLOT;
     let s = &mut a.app.slots[APRS_SLOT as usize];
@@ -863,9 +863,9 @@ fn aprs_mode_selector_off_tracker_on_kiss() {
     use crate::screens::groups::{change, wired};
     let mut a = A::new();
     a.app.set.bt = true;
-    let dev = ferrite_core::msg::Device::default();
-    let mut b = ferrite_ui::text::Buf::<24>::new();
-    let shown = |a: &A, b: &mut ferrite_ui::text::Buf<24>| {
+    let dev = apex_core::msg::Device::default();
+    let mut b = apex_ui::text::Buf::<24>::new();
+    let shown = |a: &A, b: &mut apex_ui::text::Buf<24>| {
         wired(&a.app, &dev, &[5, 3], b);
         std::string::String::from_utf8_lossy(b.as_bytes()).into_owned()
     };
@@ -936,8 +936,8 @@ fn pager_slot_blocks_the_strip_like_aprs() {
 #[test]
 fn kiss_frame_keys_c_and_a_refusal_is_its_own() {
     use crate::screens::transmit::{data_key, data_refused};
-    use ferrite_core::msg::TxLive;
-    use ferrite_core::txplan::Refusal;
+    use apex_core::msg::TxLive;
+    use apex_core::txplan::Refusal;
     let mut a = A::new();
     a.app.radio.tx_built = true;
     a.app.set_region(Some(Region::Us), false);
@@ -1036,7 +1036,7 @@ fn kiss_queue_full_drops_the_newest() {
 #[test]
 fn kiss_burst_takes_what_fits() {
     use crate::aprs_live::{kiss_txdelay, KissQueue, KISS_TXDELAY_MIN};
-    use ferrite_core::audio::{burst_bits, BURST_MAX};
+    use apex_core::audio::{burst_bits, BURST_MAX};
     assert_eq!((kiss_txdelay(0), kiss_txdelay(9), kiss_txdelay(10), kiss_txdelay(50)), (10, 10, 10, 50));
     assert_eq!(KISS_TXDELAY_MIN, 10, "100 ms, the bottom of 0 5 9 3's range");
     let mut q = KissQueue::<1024>::new();
@@ -1054,7 +1054,7 @@ fn kiss_burst_takes_what_fits() {
         rest = &rest[2 + len..];
     }
     assert!(rest.is_empty());
-    let cfg = ferrite_core::audio::afsk_tx(200);
+    let cfg = apex_core::audio::afsk_tx(200);
     assert!(burst_bits(&buf[..used], 0, &cfg, &mut None).count() > 0);
     let (_, n, txd) = q.pop_burst(&mut buf).unwrap();
     assert_eq!((n, txd), (1, 40));

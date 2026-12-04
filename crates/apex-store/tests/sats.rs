@@ -3,14 +3,14 @@
 //! one rewrite a day); and power cuts at every point of a sync and of a choices write, after which every place holds
 //! the old satellite or the new one, never anything else.
 
-use ferrite_app::data::{Data, NoData, Op};
-use ferrite_core::layout::{SATELLITES, SCRATCH_RING};
-use ferrite_core::sat::data::Prefs;
-use ferrite_core::sat::wire::Info;
-use ferrite_core::sat::{Kind, Sat, SatSource, Status, Transponder, TPS};
-use ferrite_store::sats::StoreSats;
-use ferrite_store::sim::SimFlash;
-use ferrite_store::{FlashStore, SECTOR};
+use apex_app::data::{Data, NoData, Op};
+use apex_core::layout::{SATELLITES, SCRATCH_RING};
+use apex_core::sat::data::Prefs;
+use apex_core::sat::wire::Info;
+use apex_core::sat::{Kind, Sat, SatSource, Status, Transponder, TPS};
+use apex_store::sats::StoreSats;
+use apex_store::sim::SimFlash;
+use apex_store::{FlashStore, SECTOR};
 
 type Store = FlashStore<SimFlash, NoData>;
 
@@ -24,7 +24,7 @@ fn sat(id: u32, epoch: u32) -> Sat {
     name[..t.len()].copy_from_slice(t.as_bytes());
     let mut tps = [Transponder::default(); TPS];
     tps[0] = Transponder { up: 14_585_000, down: 43_679_500, tone: 670, arm: 744, kind: Kind::Voice };
-    let el = ferrite_core::sat::Elements { epoch, incl: 645_527_000, ecc: 68_979, n: 1_483_296_838, ..Default::default() };
+    let el = apex_core::sat::Elements { epoch, incl: 645_527_000, ecc: 68_979, n: 1_483_296_838, ..Default::default() };
     Sat { id, name, status: Status::Active, el, tps, ntp: 1, flags: 0 }
 }
 
@@ -106,7 +106,7 @@ fn choices_survive_a_resync() {
     let s = mount(f);
     StoreSats(&s).set_prefs(2, p);
     s.autosave(5_000, &app());
-    let fresh: Vec<Sat> = list.iter().rev().map(|x| Sat { el: ferrite_core::sat::Elements { epoch: 846_100_000, ..x.el }, ..*x }).collect();
+    let fresh: Vec<Sat> = list.iter().rev().map(|x| Sat { el: apex_core::sat::Elements { epoch: 846_100_000, ..x.el }, ..*x }).collect();
     sync(&s, &fresh, Info::default());
     let s = mount(s.into_parts().0);
     let src = StoreSats(&s);
@@ -116,10 +116,10 @@ fn choices_survive_a_resync() {
     assert_eq!(src.get(0).unwrap().el.epoch, 846_100_000);
 }
 
-fn app() -> ferrite_app::App {
-    let set: &'static mut ferrite_app::settings::Settings = Box::leak(Box::new(ferrite_app::settings::Settings::DEFAULT));
-    let alert: &'static mut ferrite_app::screens::alert::AlertInfo = Box::leak(Box::new(ferrite_app::screens::alert::AlertInfo::NONE));
-    ferrite_app::App::new(set, alert)
+fn app() -> apex_app::App {
+    let set: &'static mut apex_app::settings::Settings = Box::leak(Box::new(apex_app::settings::Settings::DEFAULT));
+    let alert: &'static mut apex_app::screens::alert::AlertInfo = Box::leak(Box::new(apex_app::screens::alert::AlertInfo::NONE));
+    apex_app::App::new(set, alert)
 }
 
 /// SAT-21's wear: a sync of 32 satellites over a full list rewrites each of the region's sectors once (its scratch
@@ -133,7 +133,7 @@ fn wear_of_a_sync_and_of_the_choices() {
     sync(&s, &list, Info::default());
     assert_eq!(erases(&s), e0, "an empty region: programs only");
     for day in 1..=10u32 {
-        let fresh: Vec<Sat> = list.iter().map(|x| Sat { el: ferrite_core::sat::Elements { epoch: 846_000_000 + day * 86_400, ..x.el }, ..*x }).collect();
+        let fresh: Vec<Sat> = list.iter().map(|x| Sat { el: apex_core::sat::Elements { epoch: 846_000_000 + day * 86_400, ..x.el }, ..*x }).collect();
         let (r, k) = erases(&s);
         sync(&s, &fresh, Info { decl: Some(160), stamp: day, written: day });
         let (r1, k1) = erases(&s);
@@ -207,13 +207,13 @@ fn power_cuts_during_a_sync() {
 
 // ---- the link (LINK-63 – LINK-65) ----
 
-use ferrite_app::link::Session;
-use ferrite_core::link::{self as wire, msg, what, MAX_WIRE};
-use ferrite_core::msg::{Device, LiveAll};
+use apex_app::link::Session;
+use apex_core::link::{self as wire, msg, what, MAX_WIRE};
+use apex_core::msg::{Device, LiveAll};
 
 struct Wire(Vec<u8>);
 
-impl ferrite_app::term::Sink for Wire {
+impl apex_app::term::Sink for Wire {
     fn room(&self) -> usize {
         4096
     }
@@ -223,7 +223,7 @@ impl ferrite_app::term::Sink for Wire {
 }
 
 /// The cable's other end on a real store: one request, polled until its answer (status, the rest).
-fn ask(app: &mut ferrite_app::App, link: &mut Session, s: &Store, now: &mut u32, ty: u8, p: &[u8]) -> (u8, Vec<u8>) {
+fn ask(app: &mut apex_app::App, link: &mut Session, s: &Store, now: &mut u32, ty: u8, p: &[u8]) -> (u8, Vec<u8>) {
     let mut w = [0u8; MAX_WIRE];
     let n = wire::build(ty, 7, p, &mut w).unwrap();
     for &c in &w[..n] {
@@ -261,12 +261,12 @@ fn over_the_link() {
     let mut a = app();
     let mut link = Session::new(true);
     let mut now = 1_000;
-    let (st, _) = ask(&mut a, &mut link, &s, &mut now, msg::HELLO, &[ferrite_core::link::PROTOCOL, b'T']);
+    let (st, _) = ask(&mut a, &mut link, &s, &mut now, msg::HELLO, &[apex_core::link::PROTOCOL, b'T']);
     assert_eq!(st, 0);
     let list: Vec<Sat> = (0..3).map(|i| sat(27_600 + i, 846_000_000)).collect();
     assert_eq!(ask(&mut a, &mut link, &s, &mut now, msg::WRITE_MANY, &many(what::SAT, &[(wire::ADD, &[])])).0, 0);
     for (k, x) in list.iter().enumerate() {
-        let r = ferrite_core::sat::wire::encode(x);
+        let r = apex_core::sat::wire::encode(x);
         let (st, ans) = ask(&mut a, &mut link, &s, &mut now, msg::WRITE_MANY, &many(what::SAT, &[(k as u16, &r)]));
         assert_eq!((st, ans.first().copied()), (0, Some(1)), "{ans:?}");
     }
@@ -281,16 +281,16 @@ fn over_the_link() {
     let (st, ans) = ask(&mut a, &mut link, &s, &mut now, msg::READ_MANY, &q);
     assert_eq!(st, 0);
     assert_eq!((ans[2], ans[3], ans[4] as usize), (0, 0, wire::SAT_LEN));
-    assert_eq!(ferrite_core::sat::wire::decode(&ans[5..5 + wire::SAT_LEN]), Ok(list[0]));
+    assert_eq!(apex_core::sat::wire::decode(&ans[5..5 + wire::SAT_LEN]), Ok(list[0]));
     // SAT-13: a 10 m downlink is refused with its reason
     let mut bad = list[1];
     bad.tps[0].down = 2_940_000;
-    let (st, ans) = ask(&mut a, &mut link, &s, &mut now, msg::WRITE_MANY, &many(what::SAT, &[(1, &ferrite_core::sat::wire::encode(&bad))]));
+    let (st, ans) = ask(&mut a, &mut link, &s, &mut now, msg::WRITE_MANY, &many(what::SAT, &[(1, &apex_core::sat::wire::encode(&bad))]));
     assert_eq!(st, wire::Status::Invalid as u8);
     assert!(String::from_utf8_lossy(&ans).contains("SAT-13"));
     // the same again: nothing written
     let ops = s.nor().ops;
-    ask(&mut a, &mut link, &s, &mut now, msg::WRITE_MANY, &many(what::SAT, &[(1, &ferrite_core::sat::wire::encode(&list[1]))]));
+    ask(&mut a, &mut link, &s, &mut now, msg::WRITE_MANY, &many(what::SAT, &[(1, &apex_core::sat::wire::encode(&list[1]))]));
     assert_eq!(s.nor().ops, ops);
     // LINK-65: the clock
     let (st, ans) = ask(&mut a, &mut link, &s, &mut now, msg::CLOCK, &1_793_541_600u32.to_le_bytes());

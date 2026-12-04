@@ -15,8 +15,8 @@
 //! DOWN, LEFT, RIGHT, SLOT, VM, STAR, HASH, 0-9, SIDE1, SIDE2, PTT (PTT A), PTTB.
 #![allow(dead_code)]
 
-use ferrite_core::keys::Key;
-use ferrite_sim::simcore::{Event, SimCore, Stored};
+use apex_core::keys::Key;
+use apex_sim::simcore::{Event, SimCore, Stored};
 
 /// DISP-31's misses known and logged (docs/fix-batch.md), each with what it is: a miss on that screen inside rows y0..y1 is left out,
 /// anything else on it still fails. Shrink this list; never widen an entry to make a test pass.
@@ -53,13 +53,13 @@ impl Radio {
 
     pub fn with(stored: Stored) -> Self {
         // Pictures and screen text don't change with each commit (SELF-5's build ID reads 0000000).
-        ferrite_core::BUILD_FIXED.store(true, core::sync::atomic::Ordering::Relaxed);
+        apex_core::BUILD_FIXED.store(true, core::sync::atomic::Ordering::Relaxed);
         let mut sim = SimCore::with_flash(1, false, stored);
         sim.set_clock(1_791_400_000); // a fixed clock: Oct 8, 2026, 19:06 UTC
         sim.log_cmds(true);
         let mut r = Radio { sim, t: 0, rec: None };
         #[cfg(test)] // the tests, not the video recorder (tools/promo), which builds this file without clipcheck
-        ferrite_ui::clipcheck::start(); // text cut off fails the test (Drop below)
+        apex_ui::clipcheck::start(); // text cut off fails the test (Drop below)
         r.wait(3000);
         r
     }
@@ -70,7 +70,7 @@ impl Radio {
         while self.t < end {
             self.t += FRAME;
             #[cfg(test)]
-            ferrite_ui::clipcheck::context(self.sim.screen_name());
+            apex_ui::clipcheck::context(self.sim.screen_name());
             self.sim.step(self.t);
             if let Some(rec) = &mut self.rec {
                 rec(&self.sim);
@@ -179,7 +179,7 @@ impl Radio {
     }
 
     /// The commands sent to the radio since the last call.
-    pub fn take_cmds(&mut self) -> Vec<ferrite_core::msg::RadioCmd> {
+    pub fn take_cmds(&mut self) -> Vec<apex_core::msg::RadioCmd> {
         core::mem::take(&mut self.sim.cmds)
     }
 
@@ -237,14 +237,14 @@ impl Radio {
     }
 }
 
-/// No text the radio drew was cut off without a [`ferrite_ui::widgets::fit`] asking for it (ferrite-ui's
+/// No text the radio drew was cut off without a [`apex_ui::widgets::fit`] asking for it (ferrite-ui's
 /// `clipcheck`): every journey is also a check of the screens it passes through.
 #[cfg(test)]
 impl Drop for Radio {
     fn drop(&mut self) {
-        let clips = ferrite_ui::clipcheck::take();
+        let clips = apex_ui::clipcheck::take();
         if !clips.is_empty() && !std::thread::panicking() {
-            panic!("text cut off (shorten it, widen its field, or w::fit it when the cut is meant):\n{}", ferrite_ui::clipcheck::report(&clips));
+            panic!("text cut off (shorten it, widen its field, or w::fit it when the cut is meant):\n{}", apex_ui::clipcheck::report(&clips));
         }
     }
 }
@@ -277,8 +277,8 @@ pub fn key(s: &str) -> Key {
         "HASH" | "#" => Key::Hash,
         "SIDE1" => Key::Side(1),
         "SIDE2" => Key::Side(2),
-        "PTT" | "PTTA" => Key::Ptt(ferrite_core::keys::PTT_A),
-        "PTTB" => Key::Ptt(ferrite_core::keys::PTT_B),
+        "PTT" | "PTTA" => Key::Ptt(apex_core::keys::PTT_A),
+        "PTTB" => Key::Ptt(apex_core::keys::PTT_B),
         d if d.len() == 1 && d.as_bytes()[0].is_ascii_digit() => Key::Digit(d.as_bytes()[0] - b'0'),
         _ => panic!("no key {s:?}"),
     }

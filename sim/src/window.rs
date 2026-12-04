@@ -9,9 +9,9 @@
 //!   radio's display bus;
 //! - F12 saves a screenshot of the whole window to `target/sim/`.
 //!
-//! The window is a thin shell over [`ferrite_sim::simcore::SimCore`], which the web page (`sim-web`) shares.
+//! The window is a thin shell over [`apex_sim::simcore::SimCore`], which the web page (`sim-web`) shares.
 //!
-//! The front panel ([`ferrite_sim::face`]) is clickable: mouse down and up are key down and up, so holds and long
+//! The front panel ([`apex_sim::face`]) is clickable: mouse down and up are key down and up, so holds and long
 //! presses work; the channel knob steps on a click (left half down, right half up) or the wheel. Pressed keys
 //! light up whichever way they were pressed. The indicator is green while the active slot receives and red while
 //! a PTT is held (a fake transmit: the app has no transmit yet).
@@ -21,14 +21,14 @@
 //! patch at boot, F11 a write from the web app (a fake write session, LINK-9), K a speaker mic in or out. Each calls
 //! the App hook the firmware calls.
 
-use ferrite_sim::face::Face;
-use ferrite_sim::simcore::{fit_scale, to_panel, Event, SimCore, Stored, KEYMAP, MAX_SCALE};
-use ferrite_ui::panel::{H, W};
+use apex_sim::face::Face;
+use apex_sim::simcore::{fit_scale, to_panel, Event, SimCore, Stored, KEYMAP, MAX_SCALE};
+use apex_ui::panel::{H, W};
 use minifb::{Key as K, KeyRepeat, MouseButton, MouseMode, ScaleMode, Window, WindowOptions};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
-use ferrite_core::keys::Key;
+use apex_core::keys::Key;
 
 fn map_key(k: K) -> Option<Key> {
     Some(match k {
@@ -162,7 +162,7 @@ pub fn run(scale: usize, bus_mbps: Option<f64>, owner_card: bool, term_tcp: Opti
                 K::F12 => {
                     let p: PathBuf = repo.join(format!("target/sim/shot-{shot}.png"));
                     let (w, h) = sim.size();
-                    ferrite_sim::save_rgb(sim.compose(show_flash, None), w, h, &p);
+                    apex_sim::save_rgb(sim.compose(show_flash, None), w, h, &p);
                     shot += 1;
                 }
                 _ => {

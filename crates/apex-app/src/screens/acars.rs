@@ -11,14 +11,14 @@ use crate::acars::SLOT;
 use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::acars::{data_kind, label, label_text, DataKind, Msg, CUT, GAP, JOIN_MAX, NAK};
-use ferrite_core::airlines::{self, Airline};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::acars::{data_kind, label, label_text, DataKind, Msg, CUT, GAP, JOIN_MAX, NAK};
+use apex_core::airlines::{self, Airline};
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// The airline table not looked at yet this time the screen is open (ACARS-6).
@@ -70,9 +70,9 @@ fn data_text(m: &Msg, text: &[u8], b: &mut Buf<32>) -> bool {
 
 /// ACARS-3: what the radio does, for the list's header: 2 a signal on the frequency shown, 1 listening there,
 /// 0 not (yet) listening.
-fn radio_state(app: &App, live: &ferrite_core::msg::LiveAll) -> u8 {
+fn radio_state(app: &App, live: &apex_core::msg::LiveAll) -> u8 {
     match live.mode {
-        ferrite_core::msg::ModeLive::Acars { freq, open, .. } if freq == app.acars_freq() => 1 + open as u8,
+        apex_core::msg::ModeLive::Acars { freq, open, .. } if freq == app.acars_freq() => 1 + open as u8,
         _ => 0,
     }
 }
@@ -161,7 +161,7 @@ impl Acars {
     }
 
     /// ACARS-5: slot B's frequency, mode and state, one line under the status bar.
-    fn strip(app: &mut App, lcd: &mut impl Panel, live: &ferrite_core::msg::LiveAll) {
+    fn strip(app: &mut App, lcd: &mut impl Panel, live: &apex_core::msg::LiveAll) {
         let s = STRIP_SLOT;
         let mut t = Buf::<48>::new();
         t.push(w::freq3(app.shown_freq(s, live)).as_bytes());
@@ -171,7 +171,7 @@ impl Acars {
         // (R_HELP: the list's gate is R_LINE's number)
         if app.dirty(R_HELP, Mix::new().h(&t).h(&state).h(&c).get()) {
             let y = HEAD_Y;
-            ferrite_ui::canvas::banded(lcd, 0, y, 240, STRIP_H, SURFACE, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, y, 240, STRIP_H, SURFACE, |lcd| {
                 w::badge(lcd, 8, y + 6, s, false, SURFACE);
                 lcd.text4(28, y + 17, t.as_bytes(), &UI_12B, TEXT, SURFACE);
                 let sw = text4_width(state.as_bytes(), &UI_12);
@@ -310,7 +310,7 @@ impl Acars {
         let meaning = if m.is_data() && data_text(&m, text, &mut kind) { kind.as_bytes() } else { lab.meaning.as_bytes() };
         let _ = uwrite!(chip, "{} \u{b7} {}", Txt(&label_text(m.label)), Txt(meaning));
         if app.dirty(R_TOP, Mix::new().h(&title).h(&who).h(&chip).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 20, 240, 70, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 20, 240, 70, BG, |lcd| {
                 lcd.text4(8, 42, title, &UI_15B, if m.crc_ok() { TEXT } else { RED }, BG);
                 lcd.text4(8, 61, w::fit(who.as_bytes(), &UI_12, 224), &UI_12, SUB, BG);
                 lcd.fill(0, 89, 240, 1, LINE);
@@ -334,7 +334,7 @@ impl Acars {
         let _ = uwrite!(rows[1].1, "{} \u{b7} block {}", if m.up() { "ground" } else { "aircraft" }, m.block as char);
         // Message: its number (downlinks) and the blocks joined
         let b = &mut rows[2].1;
-        let no = ferrite_core::acars::field(&m.msgno);
+        let no = apex_core::acars::field(&m.msgno);
         b.set(if no.is_empty() { b"-" } else { no });
         if m.blocks > 1 {
             let _ = uwrite!(b, " \u{b7} {} blocks", m.blocks);
@@ -393,7 +393,7 @@ impl Acars {
         }
         let skip = self.line.min(max) as i32;
         if app.dirty(R_NOTE, Mix::new().h(&text).h(&ty).h(&skip).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, ty - 6, 240, w::HINT_Y - ty + 6, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, ty - 6, 240, w::HINT_Y - ty + 6, BG, |lcd| {
                 if text.is_empty() {
                     lcd.text4(8, ty + 13, b"No text", &UI_12, DIM, BG);
                 }

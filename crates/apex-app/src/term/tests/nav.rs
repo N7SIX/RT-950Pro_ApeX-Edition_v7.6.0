@@ -317,7 +317,7 @@ fn help_per_page() {
 /// GPS-26: the main menu's radio line says the GPS state and the power manager's phase.
 #[test]
 fn main_menu_gps_line() {
-    use ferrite_core::gpspower::GpsPhase;
+    use apex_core::gpspower::GpsPhase;
     for (gps, phase, want) in [
         (GpsState::Searching, GpsPhase::Waking, "GPS searching, waking"),
         (GpsState::Fix, GpsPhase::Running, "GPS fix, awake"),

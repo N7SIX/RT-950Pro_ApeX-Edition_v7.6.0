@@ -5,7 +5,7 @@
 //! - [`ReadOnly`] owns the driver and the bus and hands out reads, the IDs and status register 1 (a read) only;
 //!   nothing here gives the raw bus back.
 use crate::bus::{BusyDelay, Flash};
-use ferrite_core::chipid;
+use apex_core::chipid;
 use w25q::W25q;
 
 const _: () = assert!(!w25q::WRITES, "the reader must be built without w25q's write feature");

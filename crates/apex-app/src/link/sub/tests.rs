@@ -4,9 +4,9 @@
 use super::*;
 use crate::data::Data;
 use crate::sample::Sample;
-use ferrite_core::link::what;
-use ferrite_core::keys::Key;
-use ferrite_core::liveview::{self, Lines};
+use apex_core::link::what;
+use apex_core::keys::Key;
+use apex_core::liveview::{self, Lines};
 use std::vec::Vec;
 
 struct Wire(Vec<u8>);
@@ -427,7 +427,7 @@ fn event_log_events() {
             assert_eq!(e[0], ev::LOG);
             let seq = u32::from_le_bytes(e[1..5].try_into().unwrap());
             assert_eq!(e[9], crate::data::Src::Dtmf as u8, "the source");
-            let (nl, at) = (e[1 + ferrite_core::link::LOG_FIXED] as usize, 2 + ferrite_core::link::LOG_FIXED);
+            let (nl, at) = (e[1 + apex_core::link::LOG_FIXED] as usize, 2 + apex_core::link::LOG_FIXED);
             let tl = e[at + nl] as usize;
             got.push((seq, std::string::String::from_utf8(e[at + nl + 1..at + nl + 1 + tl].to_vec()).unwrap()));
         }
@@ -511,7 +511,7 @@ fn aprs_record_carries_auto_reply() {
 /// changed (a slot's squelch opening: that slot's part alone), at most every gap; nothing while nothing changes.
 #[test]
 fn radio_state_events() {
-    use ferrite_core::link::state as m;
+    use apex_core::link::state as m;
     let mut pc = Pc::new(true);
     assert_eq!(pc.ask(msg::SUBSCRIBE, &[ev::SUB_STATE, 2]).0, 0);
     let e = pc.events(300);
@@ -537,7 +537,7 @@ fn radio_state_events() {
 #[test]
 fn lists_generation_and_events() {
     use crate::chan::{channel, ChanWrite, NO_ZONE};
-    use ferrite_core::link::PROTOCOL;
+    use apex_core::link::PROTOCOL;
     use crate::data::Op;
     let mut pc = Pc::new(false);
     let gen_of = |a: &[u8]| {

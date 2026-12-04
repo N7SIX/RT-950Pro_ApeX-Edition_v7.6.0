@@ -4,8 +4,8 @@
 use super::*;
 use crate::persist::{Persist, Sink};
 use crate::screens::home::card;
-use ferrite_core::keys::PTT_B;
-use ferrite_ui::gfx::{AMBER, DIM, SUB, SURFACE};
+use apex_core::keys::PTT_B;
+use apex_ui::gfx::{AMBER, DIM, SUB, SURFACE};
 use std::string::String;
 
 /// The readback's line starting with `head`.
@@ -108,7 +108,7 @@ fn aprs_mode_turns_c_back_on() {
 fn off_slot_refuses_ptt_scan_and_monitor() {
     let mut t = T::new();
     t.app.radio.tx_built = true;
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), false);
     t.tap(Key::Star);
     t.tap(Key::Star);
     t.wait(3500);

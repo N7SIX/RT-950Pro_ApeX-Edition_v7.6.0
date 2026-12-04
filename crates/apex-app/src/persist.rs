@@ -12,7 +12,7 @@ use crate::screens::hf::HfMem;
 use crate::settings::{Settings, Text};
 use crate::slot::SlotCfg;
 use crate::{App, SLOTS};
-use ferrite_core::msg::{RadioCmd, XbCfg};
+use apex_core::msg::{RadioCmd, XbCfg};
 
 /// Where bytes go (a CRC, a flash page buffer, a test vector).
 pub trait Sink {
@@ -216,7 +216,7 @@ impl App {
         }
         // MODE-6.5: everything App::new queued for the Radio task goes again below; its copies would overflow the
         // queue at power-on and push out the settings that matter (the active slot, the watch set, the APRS slot).
-        self.out.q = ferrite_core::cmdq::CmdRing::new();
+        self.out.q = apex_core::cmdq::CmdRing::new();
         self.active.load(r);
         self.active %= SLOTS as u8;
         self.watch.load(r);
@@ -425,14 +425,14 @@ mod tests {
     #[test]
     fn disp_18_2_the_colour_round_trips() {
         let mut v = Vec2(std::vec::Vec::new());
-        Settings { theme: ferrite_ui::theme::COLOR, theme_color: 5, ..Settings::DEFAULT }.save(&mut v);
+        Settings { theme: apex_ui::theme::COLOR, theme_color: 5, ..Settings::DEFAULT }.save(&mut v);
         let mut b = Settings::DEFAULT;
         b.load(&mut SliceSource(&v.0));
-        assert_eq!((b.theme, b.theme_color), (ferrite_ui::theme::COLOR, 5), "saved and loaded");
+        assert_eq!((b.theme, b.theme_color), (apex_ui::theme::COLOR, 5), "saved and loaded");
         let mut old = Settings { theme_color: 3, ..Settings::DEFAULT };
         old.load(&mut SliceSource(&v.0[..v.0.len() - 1])); // before 0 7 1 2's byte
         assert_eq!(old.theme_color, 3, "an older record leaves the colour as it was (Phosphor, the default, at power-on)");
-        assert_eq!(old.theme, ferrite_ui::theme::COLOR, "the settings before it load as saved");
+        assert_eq!(old.theme, apex_ui::theme::COLOR, "the settings before it load as saved");
         let mut fresh = Settings::DEFAULT;
         fresh.load(&mut SliceSource(&v.0[..v.0.len() - 1]));
         assert_eq!(fresh.theme_color, 0, "from the defaults: Phosphor");

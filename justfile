@@ -65,15 +65,15 @@ radio-add name *port:
 
 # Press keys on the radio over the link: just keys MENU 0 7
 keys +seq:
-    {{py}} tools/ferrite_link.py {{radio}} keys "$@"
+    {{py}} tools/apex_link.py {{radio}} keys "$@"
 
 # What the radio's screen shows, as text
 ui:
-    {{py}} tools/ferrite_link.py {{radio}} ui
+    {{py}} tools/apex_link.py {{radio}} ui
 
 # Terminal command lines over the link: just term slot "get squelch"
 term +lines:
-    {{py}} tools/ferrite_link.py {{radio}} term "$@"
+    {{py}} tools/apex_link.py {{radio}} term "$@"
 
 # The UI tests; no arguments: on simulators, in parallel (tools/uitest.py --help for the radio)
 uitest *args:

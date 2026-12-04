@@ -6,9 +6,9 @@
 //! Geometry is laid out for scale 2 (a 630 x 1012 window) and multiplied by scale / 2. The keys are drawn larger
 //! than the radio's, relative to the screen, so they are easy to click at 1x.
 
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::{UI_12, UI_12B, UI_15B};
-use ferrite_ui::font4::Font4;
+use apex_core::keys::Key;
+use apex_ui::assets::{UI_12, UI_12B, UI_15B};
+use apex_ui::font4::Font4;
 
 const BODY: u32 = 0x1A1D22;
 const BEZEL: u32 = 0x0B0C0E;
@@ -274,7 +274,7 @@ enum Align {
 }
 
 fn width(s: &str, f: &Font4) -> i32 {
-    ferrite_ui::gfx::text4_width(s.as_bytes(), f)
+    apex_ui::gfx::text4_width(s.as_bytes(), f)
 }
 
 /// A u32 RGB buffer to draw the panel into.

@@ -5,10 +5,10 @@
 mod common;
 
 use common::Radio;
-use ferrite_core::freq::mhz;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::RadioCmd;
-use ferrite_sim::simcore::Event;
+use apex_core::freq::mhz;
+use apex_core::keys::Key;
+use apex_core::msg::RadioCmd;
+use apex_sim::simcore::Event;
 
 /// Setup has no arming step and no licence page: eight pages of questions only (SETUP-6).
 #[test]
@@ -56,19 +56,19 @@ fn reverse() {
     let mut r = Radio::new(); // A: 146.520, -600 kHz
     let tx_plan = |r: &mut Radio| {
         r.take_cmds();
-        r.down(Key::Ptt(ferrite_core::keys::PTT_A)).wait(300);
+        r.down(Key::Ptt(apex_core::keys::PTT_A)).wait(300);
         let plan = r.take_cmds().into_iter().find_map(|c| match c {
             RadioCmd::TxPlan { tx, .. } => Some(tx),
             _ => None,
         });
-        r.up(Key::Ptt(ferrite_core::keys::PTT_A)).wait(800);
+        r.up(Key::Ptt(apex_core::keys::PTT_A)).wait(800);
         plan
     };
     assert_eq!(tx_plan(&mut r), Some(mhz(145) + 92_000), "TX on the input, 600 kHz down");
     r.take_cmds();
     r.run("hold STAR; press PTTA; expect text \"on\"; press BACK; expect text \"R-600k\"");
     assert!(
-        r.take_cmds().iter().any(|c| matches!(c, RadioCmd::SlotParam { param: ferrite_core::msg::Param::Reverse, value: 1, .. })),
+        r.take_cmds().iter().any(|c| matches!(c, RadioCmd::SlotParam { param: apex_core::msg::Param::Reverse, value: 1, .. })),
         "the Radio task is told to swap"
     );
     assert_eq!(tx_plan(&mut r), Some(mhz(146) + 52_000), "reversed: TX on the output");
@@ -299,7 +299,7 @@ fn cw_id_setting() {
 /// time an amateur slot is heard the broadcast goes quiet at once, and it comes back 2 s after the last one ends.
 #[test]
 fn broadcast_slot_and_audio_priority() {
-    use ferrite_core::msg::ModeLive;
+    use apex_core::msg::ModeLive;
     let mut r = Radio::new();
     r.home();
     // C's airband scan stops on a carrier every few seconds, each a slot heard: stop it, so B's signal (2 s in
@@ -358,7 +358,7 @@ fn strip_off_while_broadcast() {
 /// on its card) and a third \* back on, heard as before. On the broadcast slot \* keeps the broadcast off the speaker.
 #[test]
 fn quick_mute() {
-    use ferrite_core::msg::ModeLive;
+    use apex_core::msg::ModeLive;
     let mut r = Radio::new();
     r.home();
     // C's airband scan holds chip 0 on its hits: stop it, so A gets the chip.

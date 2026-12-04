@@ -17,7 +17,7 @@ fn star_mutes_the_active_slot() {
     t.app.set.backlight = 0;
     t.tap(Key::Star);
     assert_eq!(mutes(&mut t), [0b001]);
-    assert_eq!(t.app.state(0, &t.live), ("Muted", ferrite_ui::gfx::AMBER));
+    assert_eq!(t.app.state(0, &t.live), ("Muted", apex_ui::gfx::AMBER));
     t.live.slots[0].squelch_open = true;
     t.live.slots[0].rssi = -80;
     t.wait(100);

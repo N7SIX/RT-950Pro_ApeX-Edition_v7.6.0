@@ -17,4 +17,4 @@ uradio-bus = { path = "../bus" }
 workspace = true
 
 [dev-dependencies]
-ferrite-fuzzkit.workspace = true
+apex-fuzzkit.workspace = true

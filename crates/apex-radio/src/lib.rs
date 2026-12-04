@@ -3,7 +3,7 @@
 //! The Radio, GPS and link tasks (`firmware/src/tasks`) decide with the host-tested engines of `ferrite-core`;
 //! what they then do to the hardware lives here, written against small traits the firmware implements on its
 //! pins and its BK4829 bus:
-//! - [`run`]: a path plan ([`ferrite_core::path::Steps`]) carried out on the pins, the PA drive and the chips,
+//! - [`run`]: a path plan ([`apex_core::path::Steps`]) carried out on the pins, the PA drive and the chips,
 //!   in order, waits included (TX-23, TX-26, SAFE-20 – SAFE-23, decision 95), through [`Hw`];
 //! - [`chip`]: each BK4829 set-up the Radio task writes (tuning, AM, tones, the beep, the counter, the SAME
 //!   modem, keying with its read-back), through the bk4829 driver's [`bk4829::Bus`];

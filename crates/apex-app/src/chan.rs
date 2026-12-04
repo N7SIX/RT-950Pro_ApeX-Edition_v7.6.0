@@ -5,7 +5,7 @@
 
 use crate::data::{Data, NoData, Pos};
 use crate::slot::SlotCfg;
-use ferrite_core::freq::{mhz, Freq10};
+use apex_core::freq::{mhz, Freq10};
 
 /// Channels below this are HF channels (CHAN-26).
 pub const HF_TOP: Freq10 = mhz(64);
@@ -14,11 +14,11 @@ pub const CH_LO: Freq10 = 15_000;
 
 /// A frequency a channel can hold (CHAN-22): an HF one (150 kHz - 64 MHz, CHAN-26), or one the chips receive.
 pub fn rx_ok(f: Freq10) -> bool {
-    (CH_LO..HF_TOP).contains(&f) || ferrite_core::freq::receivable(f)
+    (CH_LO..HF_TOP).contains(&f) || apex_core::freq::receivable(f)
 }
 
 /// A zone's (or channel's) name: 16 bytes at most (CHAN-5).
-pub type Name = ferrite_ui::text::Buf<16>;
+pub type Name = apex_ui::text::Buf<16>;
 
 /// A zone's number: 2 bytes (decision 333). Stored zones are 0 to [`MAX_ZONES`] - 1; [`NO_ZONE`] and Local
 /// ([`crate::local::LOCAL`]) sit at the top, out of their way.
@@ -70,7 +70,7 @@ pub const FLAG_HIDDEN: u8 = 0x40;
 pub const FLAG_PRIORITY: u8 = 0x80;
 
 /// Channel numbers 0-999 (shown 1-1000).
-pub const MAX_CHANNELS: u16 = ferrite_core::scan::MAX_CHANNELS;
+pub const MAX_CHANNELS: u16 = apex_core::scan::MAX_CHANNELS;
 const _: () = assert!(MAX_CHANNELS == 4000, "the screens' and the terminal's texts say 4000 (decision 333)");
 
 /// A change to the stored channels, for whoever owns them (the Storage task; the simulator's RAM store),
@@ -167,7 +167,7 @@ impl Channel {
     pub fn set_name(&mut self, s: &[u8]) {
         self.name = [0; 16];
         for (d, &c) in self.name.iter_mut().zip(s) {
-            *d = ferrite_core::name::map_name(c);
+            *d = apex_core::name::map_name(c);
         }
     }
 }
@@ -278,7 +278,7 @@ pub trait ChannelStore {
         [0; 3]
     }
 
-    /// LINK-71: list sector `i`'s hash (`READ_MANY` of [`ferrite_core::link::what::LIST_HASH`]: 0-63 the channels,
+    /// LINK-71: list sector `i`'s hash (`READ_MANY` of [`apex_core::link::what::LIST_HASH`]: 0-63 the channels,
     /// 63 a sector; 64-68 the zones, 127 a sector; 69 the range presets). None past the last, or without them.
     fn sector_hash(&self, _i: u16) -> Option<u32> {
         None

@@ -15,15 +15,15 @@ use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{band_name, mode_chip, tone_text, Item};
 use crate::{App, Screen};
-use ferrite_core::freq::Freq10;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{LiveAll, RadioCmd, SLOTS};
-use ferrite_core::txplan::{self, Refusal};
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::Freq10;
+use apex_core::keys::Key;
+use apex_core::msg::{LiveAll, RadioCmd, SLOTS};
+use apex_core::txplan::{self, Refusal};
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// TX-30.2: the timeout bar turns to its warning colour this long before the timeout (the pre-alert is the bar,
@@ -220,7 +220,7 @@ pub const AX25_CALL: usize = 6;
 
 /// APRS-7, APRS-20: a data transmission on `slot` (the APRS task's frame): an automatic one's checks (TX-35,
 /// [`auto_tx`]), then the plan and the data key-up at `power` (0 5 6 3). No screen opens (the card shows it).
-/// True when it was asked for; the Radio task may still refuse ([`ferrite_core::msg::TxLive`]), and the caller
+/// True when it was asked for; the Radio task may still refuse ([`apex_core::msg::TxLive`]), and the caller
 /// unkeys with [`data_unkey`] once the frame is out.
 pub fn data_key(app: &mut App, slot: u8, power: u8, what: &[u8]) -> bool {
     // APRS-10.1: a data frame keys only while APRS mode, KISS or beacons hold C, so it goes on the APRS frequency,
@@ -259,7 +259,7 @@ pub fn sstv_key(app: &mut App, slot: u8, power: u8) -> bool {
 /// them (WFM's after some: never an automatic transmission's slot but SSTV's, which fits).
 #[inline(never)]
 pub fn not_sent(app: &mut App, what: &[u8], why: &[u8]) {
-    use ferrite_ui::widgets as w;
+    use apex_ui::widgets as w;
     let mut h = Buf::<24>::new();
     for i in 0..3 {
         h.clear();
@@ -278,12 +278,12 @@ pub fn not_sent(app: &mut App, what: &[u8], why: &[u8]) {
             break;
         }
     }
-    app.show_toast(h.as_bytes(), w::fit(why, &ferrite_ui::assets::UI_12, w::toast_room(h.as_bytes(), false)), false);
+    app.show_toast(h.as_bytes(), w::fit(why, &apex_ui::assets::UI_12, w::toast_room(h.as_bytes(), false)), false);
 }
 
 /// TX-50: the Radio task's answer to a data key-up asked for when its refusal count was `at_key`: the refusal,
 /// once the count has moved (a refusal from before isn't this one's), else None (keyed, or no answer yet).
-pub fn data_refused(tx: &ferrite_core::msg::TxLive, at_key: u8) -> Option<Refusal> {
+pub fn data_refused(tx: &apex_core::msg::TxLive, at_key: u8) -> Option<Refusal> {
     tx.refused.filter(|_| tx.refusals != at_key)
 }
 
@@ -401,7 +401,7 @@ pub fn power_name(app: &App, slot: u8) -> &'static str {
     }
     let p = if slot < SLOTS as u8 { app.tuned_cfg(slot).power } else { 0 }; // the APRS power on the APRS slot (APRS-19.1)
     // TX-9: 1.25 m keys Low whatever is chosen, and says so.
-    ["LOW", "MID", "HIGH"][ferrite_core::txcal::band_power(tx_freq(app, slot), p) as usize % 3]
+    ["LOW", "MID", "HIGH"][apex_core::txcal::band_power(tx_freq(app, slot), p) as usize % 3]
 }
 
 /// TX-12: the mic meter's segments (10, leaving room at the right for the mic in use, TX-12.4).
@@ -559,14 +559,14 @@ impl View for Transmit {
         // TX-12.4: with a speaker mic plugged in, which mic this key-up uses (the PTT pressed picks it, SND-12.7).
         let mine = live.tx.keyed && live.tx.slot == s;
         let mic = if mine { live.tx.mic } else { 0 };
-        let src = if mine { live.tx.mic_src } else { ferrite_core::msg::MIC_SRC_NONE };
+        let src = if mine { live.tx.mic_src } else { apex_core::msg::MIC_SRC_NONE };
         if app.dirty(6, Mix::new().h(&mic).h(&src).get()) {
             w::field(lcd, 15, 40, y + 110, y + 127, y + 123, b"Mic", const { &w::st(&UI_12, SUB, SURFACE, Align::Left) });
             let lit = ((mic as u32 * MIC_SEGS as u32 + 50) / 100) as u8;
             parts::segs(lcd, 56, y + 115, MIC_SEGS, lit, 8, 10, 8, if mic >= 90 { AMBER } else { GREEN }, SURFACE);
             let which: &[u8] = match src {
-                ferrite_core::msg::MIC_SRC_SPK => b"Spk mic",
-                ferrite_core::msg::MIC_SRC_RADIO => b"Radio mic",
+                apex_core::msg::MIC_SRC_SPK => b"Spk mic",
+                apex_core::msg::MIC_SRC_RADIO => b"Radio mic",
                 _ => b"",
             };
             w::field(lcd, 156, 70, y + 110, y + 127, y + 123, which, const { &w::st(&UI_12, TEXT, SURFACE, Align::Right) });
@@ -618,7 +618,7 @@ impl View for Transmit {
         if app.dirty(9, key.get()) {
             for o in (0..SLOTS as u8).filter(|&o| o != s) {
                 let (by, bh) = place(s, o);
-                ferrite_ui::canvas::banded(lcd, 6, by, 228, bh, BG, |lcd| {
+                apex_ui::canvas::banded(lcd, 6, by, 228, bh, BG, |lcd| {
                     lcd.frame_r(6, by, 228, bh, 3, LINE);
                     let ry = by + 3;
                     w::badge(lcd, 12, ry + 2, o, false, BG);
@@ -741,7 +741,7 @@ impl View for TxRefused {
             }
             // CAL-20 (issue #40): which check, so the owner isn't told "Ready" on About and "locked" here
             Refusal::Locked => {
-                use ferrite_core::msg::CalState;
+                use apex_core::msg::CalState;
                 let t = &cx.dev.selftest;
                 (a, more) = match (t.mcu_ok, t.cal) {
                     (false, _) => (Buf::from(b"Transmit is locked: the MCU isn't the one this radio has.".as_slice()), b"The check:".as_slice()),
@@ -762,7 +762,7 @@ impl View for TxRefused {
                         let _ = uwrite!(x, "Transmit is locked: a calibration value failed its check ({}).", super::lists::Txt(w.as_bytes()));
                         (x, b"The check:".as_slice())
                     }
-                    (_, CalState::CrcMismatch) if t.cal_fault == ferrite_core::msg::CalFault::Unchecked => (
+                    (_, CalState::CrcMismatch) if t.cal_fault == apex_core::msg::CalFault::Unchecked => (
                         Buf::from(b"Transmit is locked: the calibration couldn't be checked (the store isn't ready).".as_slice()),
                         b"Turn the radio off and on. The check:".as_slice(),
                     ),

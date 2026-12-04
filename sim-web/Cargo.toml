@@ -1,5 +1,5 @@
 [package]
-name = "ferrite-sim-web"
+name = "apex-sim-web"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,8 +11,8 @@ description = "The simulator for the browser: SimCore behind a plain C ABI for a
 crate-type = ["cdylib"]
 
 [dependencies]
-ferrite-core.workspace = true
-ferrite-sim = { path = "../sim" }
+apex-core.workspace = true
+apex-sim = { path = "../sim" }
 
 [lints]
 workspace = true

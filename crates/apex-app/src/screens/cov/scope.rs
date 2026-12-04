@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::screens::scope::{self, Scope};
-use ferrite_core::msg::{ModeLive, SCOPE_BARS};
-use ferrite_ui::text::Buf;
+use apex_core::msg::{ModeLive, SCOPE_BARS};
+use apex_ui::text::Buf;
 
 fn open() -> T {
     let mut t = T::ready();
@@ -67,7 +67,7 @@ fn recentre_while_listening() {
     t.tap(Key::Side(1));
     t.cmds();
     let cur = sc(&t);
-    let s = scope::recentre(&mut t.app, cur, ferrite_core::freq::mhz(146));
+    let s = scope::recentre(&mut t.app, cur, apex_core::freq::mhz(146));
     assert!(matches!(s, Screen::Scope(x) if x.listen == 0));
     assert!(t.cmds().iter().any(|c| matches!(c, RadioCmd::ScopeListen { freq: 0, .. })), "listening off");
 }
@@ -86,7 +86,7 @@ fn trigger_listens() {
     t.reads("hints \"PTT\" \"Talk\" \"BACK\" \"Stop\" \"OK\" \"Go\"");
     t.shows("60 bars \u{b7} 25k \u{b7} 10.0 ms \u{b7} Mon"); // the trigger named in the info line, all of it shown
     t.hides("Monitor");
-    assert!(t.px(50, 162, ferrite_ui::gfx::RED) > 0, "the trigger line and the bar over it red");
+    assert!(t.px(50, 162, apex_ui::gfx::RED) > 0, "the trigger line and the bar over it red");
     sweep(&mut t, 7, 120, 4, true);
     assert!(sc(&t).heard);
     sweep(&mut t, 7, 120, 5, false);

@@ -5,7 +5,7 @@
 mod common;
 
 use common::Radio;
-use ferrite_core::keys::Key;
+use apex_core::keys::Key;
 
 /// One terminal command line: Esc back to the menu first, then `:` and the command; the answer is the
 /// terminal's output with the escape sequences taken out.
@@ -52,14 +52,14 @@ fn goto_dial_course_up_when_moving() {
     assert!(!t.contains("ETA"), "no ETA when stopped:\n{t}");
     let n_still = n_pos(&mut r);
     let f = r.sim.store().extra.fix.get().expect("a fix");
-    r.sim.store().extra.fix.set(Some(ferrite_app::data::Fix { speed_kmh: 46, heading: 120, ..f }));
+    r.sim.store().extra.fix.set(Some(apex_app::data::Fix { speed_kmh: 46, heading: 120, ..f }));
     r.wait(1500);
     r.expect_text("Course up");
     r.expect_text("ETA");
     let n_moving = n_pos(&mut r);
     assert_ne!(n_still, n_moving, "N moves round the ring when course up");
     // Just under 3 km/h counts as stopped again.
-    r.sim.store().extra.fix.set(Some(ferrite_app::data::Fix { speed_kmh: 2, heading: 120, ..f }));
+    r.sim.store().extra.fix.set(Some(apex_app::data::Fix { speed_kmh: 2, heading: 120, ..f }));
     r.wait(1500);
     r.expect_text("North up");
     assert_eq!(n_pos(&mut r), n_still);
@@ -102,7 +102,7 @@ fn one_zone_per_channel_in_number_order() {
     let b = term(&mut r, ":ch 55 zone=1");
     assert!(a.contains("saved") && b.contains("saved"), "{a}\n{b}");
     let zone_of = |r: &Radio, n: u16| {
-        use ferrite_app::chan::ChannelStore;
+        use apex_app::chan::ChannelStore;
         r.sim.store().by_num(n).map(|(c, _)| c.zone)
     };
     assert_eq!(zone_of(&r, 59), Some(0));
@@ -110,7 +110,7 @@ fn one_zone_per_channel_in_number_order() {
     assert!(c.contains("Channel 60 saved"), "{c}");
     assert_eq!(zone_of(&r, 59), Some(1), "moved, not copied");
     // Zone 1's list: 55 is listed before anything numbered above it, and 60 is gone from it.
-    use ferrite_app::chan::ChannelStore;
+    use apex_app::chan::ChannelStore;
     let nums: Vec<u16> = (0..1000).filter(|&n| r.sim.store().by_num(n).is_some_and(|(c, _)| c.zone == 0)).collect();
     assert!(nums.windows(2).all(|w| w[0] < w[1]) && nums.contains(&54) && !nums.contains(&59), "{nums:?}");
 }
@@ -186,7 +186,7 @@ fn terminal_redraws_radio_edits() {
 /// scan's list with no frequency (no stop), and gives the others in the zone theirs (SCAN-9, SCAN-25).
 #[test]
 fn skipped_channels_are_never_stops() {
-    use ferrite_core::msg::RadioCmd;
+    use apex_core::msg::RadioCmd;
     let mut r = Radio::new();
     let out = term(&mut r, ":ch 3 skip");
     assert!(out.contains("Channel 3 saved"), "{out}");
@@ -200,7 +200,7 @@ fn skipped_channels_are_never_stops() {
     let mut answers = std::collections::BTreeMap::new();
     for c in cmds {
         if let RadioCmd::ScanEntry { slot: 0, pos, rx } = c {
-            let num = ferrite_app::chanscan::at(r.sim.app(), 0, pos, r.sim.store()).map(|c| c.num);
+            let num = apex_app::chanscan::at(r.sim.app(), 0, pos, r.sim.store()).map(|c| c.num);
             answers.insert(num, rx);
         }
     }
@@ -211,8 +211,8 @@ fn skipped_channels_are_never_stops() {
 /// The reset clears settings, channels and the rest, but never the SSB patch (HF-21, as SAFE-9.1).
 #[test]
 fn reset_keeps_the_ssb_patch() {
-    use ferrite_core::layout::SSB_PATCH;
-    use ferrite_sim::simcore::{Stored, FLASH_IMAGE};
+    use apex_core::layout::SSB_PATCH;
+    use apex_sim::simcore::{Stored, FLASH_IMAGE};
     let mut img = Radio::new().sim.flash_image();
     let at = (SSB_PATCH.start - FLASH_IMAGE.start) as usize;
     for (i, b) in img[at..at + 1024].iter_mut().enumerate() {
@@ -233,7 +233,7 @@ fn reset_keeps_the_ssb_patch() {
     r.up(Key::Hash);
     r.wait(4000);
     let after = r.sim.flash_image();
-    let ch = (ferrite_core::layout::CHANNELS.start - FLASH_IMAGE.start) as usize;
+    let ch = (apex_core::layout::CHANNELS.start - FLASH_IMAGE.start) as usize;
     assert!(after[ch..ch + 4096].iter().all(|&b| b == 0xFF), "the channels went");
     assert_eq!(&after[at..at + 1024], &patch[..], "the SSB patch stayed");
 }
@@ -245,7 +245,7 @@ fn radio_refusal_shows_the_refused_screen() {
     let mut r = Radio::new();
     r.home();
     r.run("type 14652; press OK; wait 1s");
-    let ptt = ferrite_core::keys::Key::Ptt(ferrite_core::keys::PTT_A);
+    let ptt = apex_core::keys::Key::Ptt(apex_core::keys::PTT_A);
     let mut refused = false;
     // TX-38's bucket is 240 s (High 4 min from cold, Mid 8): enough 100 s key-ups for either.
     for _ in 0..16 {

@@ -10,16 +10,16 @@
 //! seeded, mutated inputs in `cargo nextest run`. Both include this file. Each step panics on a broken invariant.
 #![allow(dead_code)]
 
-use ferrite_app::aprs_live::uaprs::ax25::{Address, Frame, Tnc2};
-use ferrite_app::aprs_live::FRAME_MAX;
-use ferrite_app::data::{Data, Event, Src};
-use ferrite_app::radio_data::RadioData;
-use ferrite_app::screens::nav::Dest;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{Device, LiveAll};
-use ferrite_store::sim::SimFlash;
-use ferrite_store::FlashStore;
-use ferrite_ui::text::Buf;
+use apex_app::aprs_live::uaprs::ax25::{Address, Frame, Tnc2};
+use apex_app::aprs_live::FRAME_MAX;
+use apex_app::data::{Data, Event, Src};
+use apex_app::radio_data::RadioData;
+use apex_app::screens::nav::Dest;
+use apex_core::keys::Key;
+use apex_core::msg::{Device, LiveAll};
+use apex_store::sim::SimFlash;
+use apex_store::FlashStore;
+use apex_ui::text::Buf;
 
 type Store = FlashStore<SimFlash, RadioData>;
 
@@ -27,15 +27,15 @@ type Store = FlashStore<SimFlash, RadioData>;
 pub const ME: &[u8] = b"VE7ABC";
 
 pub struct AprsUi {
-    app: Option<Box<ferrite_app::App>>,
+    app: Option<Box<apex_app::App>>,
     store: Option<Box<Store>>,
-    fb: ferrite_ui::fb::FrameBuffer,
+    fb: apex_ui::fb::FrameBuffer,
     /// The UI task's milliseconds.
     t: u32,
     live: LiveAll,
     dev: Device,
-    set: *mut ferrite_app::settings::Settings,
-    alert: *mut ferrite_app::screens::alert::AlertInfo,
+    set: *mut apex_app::settings::Settings,
+    alert: *mut apex_app::screens::alert::AlertInfo,
 }
 
 /// The screens a receive can be drawn under.
@@ -53,11 +53,11 @@ fn mount(f: SimFlash) -> Store {
 impl AprsUi {
     /// APRS mode on (slot C), our callsign set, popups on, the screen light on; `ssid` our SSID (0 5 5 1).
     pub fn new(flags: u8) -> Self {
-        let set = Box::into_raw(Box::new(ferrite_app::settings::Settings::DEFAULT));
-        let alert = Box::into_raw(Box::new(ferrite_app::screens::alert::AlertInfo::NONE));
+        let set = Box::into_raw(Box::new(apex_app::settings::Settings::DEFAULT));
+        let alert = Box::into_raw(Box::new(apex_app::screens::alert::AlertInfo::NONE));
         // SAFETY: both live until Drop, after the App that borrows them is gone
-        let app = Box::new(ferrite_app::App::new(unsafe { &mut *set }, unsafe { &mut *alert }));
-        let mut u = AprsUi { app: Some(app), store: Some(Box::new(mount(SimFlash::new()))), fb: ferrite_ui::fb::FrameBuffer::new(), t: 1000, live: Default::default(), dev: Default::default(), set, alert };
+        let app = Box::new(apex_app::App::new(unsafe { &mut *set }, unsafe { &mut *alert }));
+        let mut u = AprsUi { app: Some(app), store: Some(Box::new(mount(SimFlash::new()))), fb: apex_ui::fb::FrameBuffer::new(), t: 1000, live: Default::default(), dev: Default::default(), set, alert };
         {
             let s = u.app().settings_mut();
             s.set_callsign(ME);
@@ -74,7 +74,7 @@ impl AprsUi {
         u
     }
 
-    fn app(&mut self) -> &mut ferrite_app::App {
+    fn app(&mut self) -> &mut apex_app::App {
         self.app.as_deref_mut().unwrap()
     }
 
@@ -115,12 +115,12 @@ impl AprsUi {
         }
         if let Some((peer, text, st)) = rx.state {
             store.message_state(peer.as_bytes(), text.as_bytes(), st);
-            if st == ferrite_app::data::MsgState::Rejected {
-                ferrite_app::screens::msgs::rejected(app, peer.as_bytes());
+            if st == apex_app::data::MsgState::Rejected {
+                apex_app::screens::msgs::rejected(app, peer.as_bytes());
             }
         }
         if let Some(by) = rx.echo {
-            ferrite_app::screens::msgs::digipeated(app, by.as_bytes());
+            apex_app::screens::msgs::digipeated(app, by.as_bytes());
             store.log(&log_event(freq, by.as_bytes(), b"digipeated our frame"));
         }
         if rx.changed || rx.state.is_some() {
@@ -167,13 +167,13 @@ impl AprsUi {
         let store = self.store.as_deref().unwrap();
         let mut n = 0;
         while let Some(j) = store.next_job() {
-            let _ = ferrite_store::block(store.run(j));
+            let _ = apex_store::block(store.run(j));
             n += 1;
             assert!(n < 1000, "the store's queue never empties");
         }
         store.autosave(t, self.app.as_deref().unwrap());
         while let Some(j) = store.next_job() {
-            let _ = ferrite_store::block(store.run(j));
+            let _ = apex_store::block(store.run(j));
         }
     }
 
@@ -184,14 +184,14 @@ impl AprsUi {
         let (f, _) = old.into_parts();
         let s = Box::new(mount(f));
         let now_s = self.now_s();
-        s.heard_rows(ferrite_app::aprs::HEARD_MAX as usize, &mut |st, seq| s.extra.aprs.restore(&st, seq, now_s));
+        s.heard_rows(apex_app::aprs::HEARD_MAX as usize, &mut |st, seq| s.extra.aprs.restore(&st, seq, now_s));
         if let Some(n) = s.last_sent_id() {
             s.extra.aprs.after_id(n);
         }
         self.store = Some(s);
         let call = self.app().aprs_call();
         self.store().extra.set_callsign(call.as_bytes());
-        assert!(self.store().stations() <= ferrite_app::aprs::HEARD_MAX);
+        assert!(self.store().stations() <= apex_app::aprs::HEARD_MAX);
     }
 
     /// Time passing: the UI task's turns, 100 ms apart, or at most 20 of them over a long wait; the APRS task's
@@ -237,9 +237,9 @@ impl AprsUi {
     pub fn render(&mut self) {
         let (app, store) = (self.app.as_deref_mut().unwrap(), self.store.as_deref().unwrap());
         app.render(&mut self.fb, &self.live, &self.dev, store);
-        let mut l = ferrite_app::term::cmd::Line::new();
+        let mut l = apex_app::term::cmd::Line::new();
         for i in 0..512 {
-            if !ferrite_app::uistate::line(self.app.as_deref().unwrap(), self.store.as_deref().unwrap(), &self.dev, &self.live, i, &mut l) {
+            if !apex_app::uistate::line(self.app.as_deref().unwrap(), self.store.as_deref().unwrap(), &self.dev, &self.live, i, &mut l) {
                 break;
             }
         }
@@ -288,7 +288,7 @@ impl Drop for AprsUi {
     }
 }
 
-fn log_event(freq: ferrite_core::freq::Freq10, name: &[u8], text: &[u8]) -> Event {
+fn log_event(freq: apex_core::freq::Freq10, name: &[u8], text: &[u8]) -> Event {
     Event { src: Src::Aprs, ago_s: 0, freq, slot: 2, unread: true, id: 0, x: 0, y: 0, pos: None, name: Buf::from(name), text: Buf::from(text) }
 }
 

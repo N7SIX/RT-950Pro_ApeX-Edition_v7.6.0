@@ -8,8 +8,8 @@
 mod common;
 
 use common::Radio;
-use ferrite_core::keys::Key;
-use ferrite_sim::simcore::jump_names;
+use apex_core::keys::Key;
+use apex_sim::simcore::jump_names;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy)]

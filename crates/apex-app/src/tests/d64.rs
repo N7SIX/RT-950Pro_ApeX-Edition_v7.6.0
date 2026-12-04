@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::chan::ChanWrite;
-use ferrite_core::msg::ModeLive;
-use ferrite_core::txplan::Region;
+use apex_core::msg::ModeLive;
+use apex_core::txplan::Region;
 
 /// SETUP-7: a VFO in FM follows the region (NFM in the UK, Europe, Japan and Other); a band change too.
 #[test]

@@ -1,7 +1,7 @@
 //! POCSAG through the BK4829's own FSK modem (DEC-23, decision 453): on the chip that has slot C in Pager mode.
 
 use super::*;
-use ferrite_core::pagerrx::PagerRx;
+use apex_core::pagerrx::PagerRx;
 
 /// The pager receiver: the speed asked (0: off), the chip and what it is tuned to (a change ends the frame), the frame
 /// being read. Whether the modem is set up is the owner table's (TX-49.2).
@@ -71,7 +71,7 @@ impl Radio {
             self.pager.rx.sync(|p| {
                 let _ = crate::tasks::dsp::PAGES.try_send(p);
             });
-            (self.pager.left, self.pager.last, self.pager.at_sync, self.pager.read) = (ferrite_core::pagerrx::FRAME_BYTES / 2, now, now, 0);
+            (self.pager.left, self.pager.last, self.pager.at_sync, self.pager.read) = (apex_core::pagerrx::FRAME_BYTES / 2, now, now, 0);
         }
         // the words due by now: a word is 16 bits; one more word's time in hand, so a word is whole in the FIFO
         let due = if self.pager.left > 0 { (now.wrapping_sub(self.pager.at_sync) * baud as u32 / 16_000).saturating_sub(1) as u16 } else { 0 };

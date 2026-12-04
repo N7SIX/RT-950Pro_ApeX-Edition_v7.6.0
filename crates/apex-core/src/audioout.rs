@@ -1,6 +1,6 @@
 //! Audio out at home (WATCH-3, SQL-9, HOME-15, APRS-21.1, APRS-56.5, BCR-24, SND-13): which chip's audio is heard
 //! and which passes audio to the decoder, whether the speaker amp is on, whether a beep plays. The Radio task's
-//! receive tick and beeps call these; the chip owner simulator (`ferrite_radio::chipsim`) runs the same ones on the
+//! receive tick and beeps call these; the chip owner simulator (`apex_radio::chipsim`) runs the same ones on the
 //! register model, so its audio-out invariants test what runs.
 
 /// What the receive tick knows when it decides the audio (its step 5).

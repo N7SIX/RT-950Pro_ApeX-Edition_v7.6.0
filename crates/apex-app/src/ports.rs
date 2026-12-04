@@ -23,10 +23,10 @@ use crate::chan::ChannelStore;
 use crate::link::{self, Route, Session};
 use crate::term::{Sink, Term};
 use crate::App;
-use ferrite_core::msg::{DebugAns, DebugReq, Device, LiveAll};
+use apex_core::msg::{DebugAns, DebugReq, Device, LiveAll};
 
 /// Bluetooth's only rate (LINK-25, decision 152): the module's resting 9600.
-pub use ferrite_core::link::BT_BAUD;
+pub use apex_core::link::BT_BAUD;
 /// A Bluetooth connection is taken as over after this long with no byte from it.
 pub const BT_IDLE_MS: u32 = 120_000;
 /// A debug request waits this long for the firmware's answer before another may go (the asking command gives up
@@ -86,7 +86,7 @@ pub struct Ports {
     now: u32,
     /// Live View (LINK-47): what the PC has of the UI, for the one session that has it (the newest subscription;
     /// one at a time, 1.4 KB).
-    ui: ferrite_core::liveview::Track,
+    ui: apex_core::liveview::Track,
     ui_owner: Option<usize>,
     /// LINK-51: the one compression block, for the first session that asks (2.6 KB of windows, 0.5 KB of frames).
     z: link::z::Zip,
@@ -109,7 +109,7 @@ impl Ports {
     pub const fn new() -> Self {
         let mut bt = Session::new(false);
         bt.set_max_baud(0); // LINK-15.1: Bluetooth's `BAUD` takes only the module's two rates
-        Ports { term: Term::new(), links: [Session::new(true), bt], owner: Port::Cable, bt_last: 0, bt_seen: false, cable_last: None, dropped: 0, dbg: None, now: 0, ui: ferrite_core::liveview::Track::new(), ui_owner: None, z: link::z::Zip::new(), audio_at: 0, audio_noroom: 0 }
+        Ports { term: Term::new(), links: [Session::new(true), bt], owner: Port::Cable, bt_last: 0, bt_seen: false, cable_last: None, dropped: 0, dbg: None, now: 0, ui: apex_core::liveview::Track::new(), ui_owner: None, z: link::z::Zip::new(), audio_at: 0, audio_noroom: 0 }
     }
 
     /// LINK-13.4: blocks not sent for want of room in the cable's send ring (the bench's readback).
@@ -131,8 +131,8 @@ impl Ports {
 
     /// LINK-13.4: one block of receive audio for the cable's session: sent while a slot's squelch is open
     /// (with the slot heard), else only a keep-alive each [`AUDIO_KEEPALIVE_MS`]; nothing unless it listens.
-    pub fn audio(&mut self, blk: &ferrite_core::rxaudio::Block, live: &LiveAll, now: u32, cable: &mut impl Sink) {
-        use ferrite_core::rxaudio::{NO_SLOT, SQ_OPEN};
+    pub fn audio(&mut self, blk: &apex_core::rxaudio::Block, live: &LiveAll, now: u32, cable: &mut impl Sink) {
+        use apex_core::rxaudio::{NO_SLOT, SQ_OPEN};
         if self.links[0].audio_on(now) != 1 {
             return; // LINK-13.9: the raw stream is the DSP task's alone
         }
@@ -401,7 +401,7 @@ impl Ports {
     /// `link::ACTIVE_MS`), or a byte (terminal, link or KISS) from the cable, or from a connected Bluetooth device,
     /// within `clocktree::LINK_MS`.
     pub fn live(&self, app: &App, now: u32) -> bool {
-        use ferrite_core::clocktree::LINK_MS;
+        use apex_core::clocktree::LINK_MS;
         self.links.iter().any(|l| l.active(now))
             || self.cable_last.is_some_and(|t| now.wrapping_sub(t) < LINK_MS)
             || self.bt_connected(app, now) && now.wrapping_sub(self.bt_last) < LINK_MS

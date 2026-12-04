@@ -15,13 +15,13 @@ use crate::chan::{ChannelStore, MAX_CHANNELS};
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{band_name, band_of, band_near, chan_label, STEPS};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// What the typed value is for.
@@ -339,7 +339,7 @@ impl Entry {
         // VFO-18.2: on the 8.33 kHz step, an airband channel name typed with three decimals (118.010) is its
         // channel (118.00833); 118.020 isn't a name and waits
         if step == 833 && decimals == 3 {
-            if let Some(c) = ferrite_core::freq::channel_freq(f) {
+            if let Some(c) = apex_core::freq::channel_freq(f) {
                 return Some(c);
             }
         }
@@ -355,7 +355,7 @@ impl Entry {
     fn set_freq(&mut self, f: Freq10) {
         self.wide = f >= mhz(1000);
         let mut b = Buf::<12>::new();
-        let _ = uwrite!(b, "{}.{}", f / 100_000, ferrite_ui::text::Zero(f % 100_000, 5));
+        let _ = uwrite!(b, "{}.{}", f / 100_000, apex_ui::text::Zero(f % 100_000, 5));
         let n = b.as_bytes().len().min(self.buf.len());
         self.buf[..n].copy_from_slice(&b.as_bytes()[..n]);
         self.n = n as u8;
@@ -385,14 +385,14 @@ fn step_at(app: &App, f: Freq10) -> Freq10 {
 
 /// Why a frequency can't be tuned here, if it can't.
 /// Whether transmit is allowed at f, and the reason either way (VFO-12; the rules are chapter 15's,
-/// [`ferrite_core::txplan`]). Display only: the Radio task decides when it keys.
+/// [`apex_core::txplan`]). Display only: the Radio task decides when it keys.
 fn tx_text(app: &App, f: Freq10, tx_built: bool) -> Result<&'static str, &'static str> {
     let r = app.set.tx_region();
     if !tx_built {
         return Err("RX-only build");
     }
-    match ferrite_core::txplan::check(f, r, app.set.extend_tx) {
-        Ok(()) if ferrite_core::txplan::check(f, r, false).is_err() => Ok("Extend TX"),
+    match apex_core::txplan::check(f, r, app.set.extend_tx) {
+        Ok(()) if apex_core::txplan::check(f, r, false).is_err() => Ok("Extend TX"),
         Ok(()) => Ok("Allowed"),
         Err(_) if app.set.region().is_none() => Err("Region not set"),
         Err(_) => Err("Not amateur"),
@@ -404,7 +404,7 @@ fn tx_text(app: &App, f: Freq10, tx_built: bool) -> Result<&'static str, &'stati
 pub(crate) fn refuse(f: Freq10) -> Option<&'static str> {
     if f < LO {
         Some("< 18 MHz: HF mode, MENU 0 3 3") // VFO-14
-    } else if f > HI || !ferrite_core::freq::receivable(f) {
+    } else if f > HI || !apex_core::freq::receivable(f) {
         Some("Can't tune: 18-630, 756-1300 MHz")
     } else {
         None
@@ -473,7 +473,7 @@ impl View for Entry {
         let a = app.active;
         // What is typed, big, with a block cursor.
         if app.dirty(R_TOP, Mix::new().h(&a).any(&self.to).h(&self.typed()).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 21, 240, 92, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 21, 240, 92, BG, |lcd| {
                 w::badge(lcd, 8, 26, a, true, BG);
                 let what = self.what();
                 w::field(lcd, 28, 204, 24, 41, 37, what, const { &w::st(&UI_12, SUB, BG, Align::Left) });
@@ -661,7 +661,7 @@ match self.to {
     }
 
     /// The rows and note for what is typed so far.
-    pub fn info(self, app: &App, store: &impl ChannelStore, dev: &ferrite_core::msg::Device) -> Info {
+    pub fn info(self, app: &App, store: &impl ChannelStore, dev: &apex_core::msg::Device) -> Info {
             let mut rows: [(&'static [u8], Buf<40>, u16); 4] = [(b"", Buf::new(), TEXT), (b"", Buf::new(), TEXT), (b"", Buf::new(), TEXT), (b"", Buf::new(), TEXT)];
             let mut note: &'static [u8] = b"";
             if self.to == EntryFor::OffsetAmount {

@@ -2,8 +2,8 @@
 //! card, and the MHz text.
 
 use super::*;
-use ferrite_core::msg::ModeLive;
-use ferrite_ui::text::Buf;
+use apex_core::msg::ModeLive;
+use apex_ui::text::Buf;
 
 fn fm_live(t: &mut T, rt: &[u8], ps: &[u8; 8]) {
     let mut r = [0u8; 64];
@@ -18,7 +18,7 @@ fn fm_live(t: &mut T, rt: &[u8], ps: &[u8; 8]) {
 #[test]
 fn playing_with_rds() {
     let mut t = T::ready();
-    crate::screens::entry::tune_vfo(&mut t.app, 0, ferrite_core::freq::mhz(100) + 50_000);
+    crate::screens::entry::tune_vfo(&mut t.app, 0, apex_core::freq::mhz(100) + 50_000);
     t.wait(200);
     assert_eq!(t.app.bcast_slot(), Some(0));
     fm_live(&mut t, b"Morning show with news at the top of every hour", b"CBC     ");
@@ -45,9 +45,9 @@ fn ten_khz_frequencies() {
 /// channel number.
 #[test]
 fn programme_type_in_the_header() {
-    use ferrite_core::txplan::Region;
+    use apex_core::txplan::Region;
     let mut t = T::ready();
-    crate::screens::entry::tune_vfo(&mut t.app, 0, ferrite_core::freq::mhz(100) + 50_000);
+    crate::screens::entry::tune_vfo(&mut t.app, 0, apex_core::freq::mhz(100) + 50_000);
     t.wait(200);
     t.app.set.set_region(Some(Region::Canada));
     fm_live(&mut t, b"", b"CHEZ 99 ");
@@ -74,7 +74,7 @@ fn programme_type_in_the_header() {
 /// BCR-26.8: every name fits the header beside a three-digit channel number ("123 · "), both lists.
 #[test]
 fn programme_type_names_fit() {
-    use ferrite_core::txplan::Region;
+    use apex_core::txplan::Region;
     for r in [Region::Canada, Region::Europe] {
         for p in 0..32 {
             let n = crate::bcast::pty_name(p, Some(r));

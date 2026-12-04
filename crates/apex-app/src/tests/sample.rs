@@ -4,8 +4,8 @@
 use crate::chan::{ChanWrite, ChannelStore, Name, NO_ZONE};
 use crate::data::{Data, Draft, Op, RangePreset, ZoneCfg};
 use crate::sample::Sample;
-use ferrite_core::freq::mhz;
-use ferrite_ui::text::Buf;
+use apex_core::freq::mhz;
+use apex_ui::text::Buf;
 
 fn preset(name: &str) -> RangePreset {
     RangePreset { name: Buf::from(name.as_bytes()), start: mhz(430), end: mhz(440), step: 3, mode: 0, narrow: false, skips: 7, resume: 0 }

@@ -11,15 +11,15 @@ use crate::data::Data;
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{self, band_near, card_tone, mode_chip, shift_chip, shift_text, BANDS, STEPS};
 use crate::{App, Screen};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{LiveAll, ModeLive, RadioCmd, SLOTS};
-use ferrite_ui::assets::*;
-use ferrite_ui::canvas;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::keys::Key;
+use apex_core::msg::{LiveAll, ModeLive, RadioCmd, SLOTS};
+use apex_ui::assets::*;
+use apex_ui::canvas;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// Home has no state of its own: everything it shows is the App's.
@@ -449,7 +449,7 @@ fn aprs_card(app: &mut App, lcd: &mut impl Panel, data: &dyn Data, s: u8, y: i32
             });
         }
         if app.dirty(R_SUB + p, Mix::new().h(&k.line).h(&lc).h(&pw).h(&pc).get()) {
-            ferrite_ui::canvas::banded(lcd, 15, y + 51, 211, 15, SURFACE, |lcd| {
+            apex_ui::canvas::banded(lcd, 15, y + 51, 211, 15, SURFACE, |lcd| {
                 let lw = 211 - pw_w - 8;
                 // "Last " goes before the station's age would be clipped beside a countdown
                 let mut l = k.line.as_bytes();
@@ -756,7 +756,7 @@ fn render(app: &mut App, lcd: &mut canvas::Band, cx: &Cx<impl ChannelStore>) {
         lcd.fill(234, y, 6, h, BG);
     };
     for s in order {
-        let t0 = ferrite_ui::prof::now();
+        let t0 = apex_ui::prof::now();
         let p = s as usize;
         let (y, h) = card(s, app.active);
         if gaps && s != a {
@@ -784,7 +784,7 @@ fn render(app: &mut App, lcd: &mut canvas::Band, cx: &Cx<impl ChannelStore>) {
         if gaps && s == a {
             gap(lcd, s);
         }
-        ferrite_ui::prof::add(ferrite_ui::prof::CARD + p, t0);
+        apex_ui::prof::add(apex_ui::prof::CARD + p, t0);
     }
     if gaps {
         let (y, h) = card(SLOTS as u8 - 1, a);
@@ -1033,11 +1033,11 @@ fn draw_card(app: &mut App, lcd: &mut canvas::Band, cx: &Cx<impl ChannelStore>, 
         }
         if wide {
             let top = if big { y + 6 } else { hy };
-            ferrite_ui::canvas::banded(lcd, 226 - ww, top, ww + 2, 18, SURFACE, |lcd| {
+            apex_ui::canvas::banded(lcd, 226 - ww, top, ww + 2, 18, SURFACE, |lcd| {
                 w::field(lcd, 226 - ww, ww, hy, hy + 17, hb, ht.as_bytes(), &w::st(&UI_12, sc, SURFACE, Align::Right));
             });
         } else if big {
-            ferrite_ui::canvas::banded(lcd, sx, y + 6, 228 - sx, 18, SURFACE, |lcd| {
+            apex_ui::canvas::banded(lcd, sx, y + 6, 228 - sx, 18, SURFACE, |lcd| {
                 // the state at the right (a tag, or its word; idle shows nothing), the clarifier or APRS priority left of it
                 let right = if rxm {
                     // HOME-15.3: the RX tag at the right, "Muted" left of it
@@ -1077,9 +1077,9 @@ fn draw_card(app: &mut App, lcd: &mut canvas::Band, cx: &Cx<impl ChannelStore>, 
         }
     }
     if aprs {
-        let t0 = ferrite_ui::prof::now();
+        let t0 = apex_ui::prof::now();
         aprs_card(app, lcd, cx.store.data(), s, y, big);
-        ferrite_ui::prof::add(ferrite_ui::prof::APRS, t0);
+        apex_ui::prof::add(apex_ui::prof::APRS, t0);
         return;
     }
     if kind == 2 {
@@ -1335,7 +1335,7 @@ const MUTED: &[u8] = b"Muted";
 
 /// A compact card's header state: the clarifier (or APRS-21's priority) in its colour `cc` when idle with one, else the
 /// state (RX in bold; muted while receiving the bold RX, with "Muted" left of it, HOME-15.3).
-fn compact_state<'a>(state: &'a str, clr: &'a Buf<16>, sc: u16, cc: u16) -> (&'a [u8], u16, &'static ferrite_ui::font4::Font4) {
+fn compact_state<'a>(state: &'a str, clr: &'a Buf<16>, sc: u16, cc: u16) -> (&'a [u8], u16, &'static apex_ui::font4::Font4) {
     if state == "RX muted" {
         return (b"RX", GREEN, &UI_12B);
     }
@@ -1395,9 +1395,9 @@ fn toggle_vfo(app: &mut App, store: &impl ChannelStore) {
 #[cfg(test)]
 mod tests {
     use crate::slot::{card_tone, DEFAULT_CFG, DCS_FLAG, DCS_INV};
-    use ferrite_ui::assets::UI_12;
-    use ferrite_ui::gfx::text4_width;
-    use ferrite_ui::text::Buf;
+    use apex_ui::assets::UI_12;
+    use apex_ui::gfx::text4_width;
+    use apex_ui::text::Buf;
 
     /// HOME-4: the card's tone chip shows both tones: the same both ways as before, an RX-only tone as "R ...", a
     /// different RX tone as a "*" after the sent one; reverse swaps sent and heard. Each fits the tone slot (57 px,

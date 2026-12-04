@@ -12,10 +12,10 @@
 //! - One BK4829 awake at a time, as stock (WATCH-2, PWR-7, decision 111): the chip the hop selects; the other
 //!   sleeps until the hop comes back to it, and a key-up sleeps the chip not transmitting. APRS mode's C keeps its
 //!   chip awake beside it ([`RadioCmd::Awake`]), through Battery Save's sleep too (PWR-4).
-//! - Battery Save (`ferrite_core::rxsleep`) sleeps both chips together (WATCH-8, as stock's dual watch), but for
+//! - Battery Save (`apex_core::rxsleep`) sleeps both chips together (WATCH-8, as stock's dual watch), but for
 //!   a kept one.
 //!
-//! Every path select, the PA drive and the band relay change through the path machine (`ferrite_core::path`,
+//! Every path select, the PA drive and the band relay change through the path machine (`apex_core::path`,
 //! SAFE-11): it plans, [`Radio::run`] carries the plan out to the end. Watch, scan and the path hop ask with
 //! [`Cause::Auto`], which never moves the relay (SAFE-20, WATCH-10); only the active slot and HF mode do.
 //!
@@ -25,9 +25,9 @@
 //! Transmit is only in the `tx` build (milestone 4): without it the bk4829 crate's transmit methods don't exist,
 //! the transmit command does nothing and no transmit path pin or PA drive is ever raised (only a key-up plans
 //! one, and only the `tx` build asks for a key-up). With it, every key-up goes through the sequencer
-//! (`ferrite_core::txseq`, TX-17) with its own checks (region, calibration, battery, duty, PTT seen released
+//! (`apex_core::txseq`, TX-17) with its own checks (region, calibration, battery, duty, PTT seen released
 //! since boot), then the path machine's TX-23 order: PA 0, paths clear, the TX path, the chip to transmit with
-//! its read-back (TX-7), the PA ramp to the calibrated level (`ferrite_core::txcal`, stock's lookup).
+//! its read-back (TX-7), the PA ramp to the calibrated level (`apex_core::txcal`, stock's lookup).
 //!
 //! The crossband repeater (manual chapter 19, decision 93) is the `tx` build's too: [`Repeater`] decides, the
 //! receive path hops between the two sides while ready, and a pass keys the other chip with the receiving one
@@ -48,27 +48,27 @@ use bk4829::wire::ThreeWire;
 use bk4829::{int, AfOut, Bk4829};
 use embassy_futures::select::{select4, Either4};
 use embassy_time::{Instant, Timer};
-use ferrite_core::freq::{self, mhz, Freq10};
+use apex_core::freq::{self, mhz, Freq10};
 #[cfg(feature = "bench")]
-use ferrite_core::msg::{bk_write_refused, DebugAns, DebugReq};
-use ferrite_core::msg::{BroadcastCmd, LiveAll, ModeLive, Param, RadioCmd, SameDecoded, SiOpts, SLOTS};
-use ferrite_core::chipown::{Act, Owners, Use};
-use ferrite_core::same_rx::{Assembler, Repeats, Step};
+use apex_core::msg::{bk_write_refused, DebugAns, DebugReq};
+use apex_core::msg::{BroadcastCmd, LiveAll, ModeLive, Param, RadioCmd, SameDecoded, SiOpts, SLOTS};
+use apex_core::chipown::{Act, Owners, Use};
+use apex_core::same_rx::{Assembler, Repeats, Step};
 #[cfg(feature = "bench")]
-use ferrite_core::path::Blocked;
-use ferrite_core::path::{Cause, Path, Rx, Sel, Steps};
-use ferrite_radio::chip::{self as radio_chip, RxSetup};
-use ferrite_radio::Pin;
-use ferrite_core::rxsleep::{Action, Level, RxSleep};
-use ferrite_core::scan::{self, Check, Range, Scan};
-use ferrite_core::settle::Settle;
-use ferrite_core::sweephold::{self, SweepHold};
-use ferrite_core::tonegen;
-use ferrite_core::tonehint::{Act as HintAct, Hint};
-use ferrite_core::watch::{self, Hop, Watch};
+use apex_core::path::Blocked;
+use apex_core::path::{Cause, Path, Rx, Sel, Steps};
+use apex_radio::chip::{self as radio_chip, RxSetup};
+use apex_radio::Pin;
+use apex_core::rxsleep::{Action, Level, RxSleep};
+use apex_core::scan::{self, Check, Range, Scan};
+use apex_core::settle::Settle;
+use apex_core::sweephold::{self, SweepHold};
+use apex_core::tonegen;
+use apex_core::tonehint::{Act as HintAct, Hint};
+use apex_core::watch::{self, Hop, Watch};
 use si4732::{Mode as SiMode, Si4732, Sideband};
 #[cfg(feature = "tx")]
-use ferrite_core::{
+use apex_core::{
     msg::TxLive,
     txcal::{Gauge, TxCal},
     txplan::{Refusal, Region},
@@ -156,7 +156,7 @@ static RADIO_MIC: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBoo
 #[inline(never)]
 fn pb8(on: bool) {
     use core::sync::atomic::Ordering::Relaxed;
-    let held = crate::chan::ACCESSORY.load(Relaxed) & ferrite_core::acc::ON != 0 && !RADIO_MIC.load(Relaxed);
+    let held = crate::chan::ACCESSORY.load(Relaxed) & apex_core::acc::ON != 0 && !RADIO_MIC.load(Relaxed);
     AMP_EN[0].write(on || held);
 }
 
@@ -214,10 +214,10 @@ struct Radio {
     /// The MCU temperature (SBAR-20): when it was last read, and its smoothed tenths.
     temp: (Option<u32>, Option<i16>),
     /// MODE-3: the UI's lease on the exclusive mode running here.
-    lease: ferrite_core::lease::Lease,
+    lease: apex_core::lease::Lease,
     /// SQL-1: the calibration's squelch tables (stock's defaults until the UI task has read the sector), and what
     /// each chip was last given (REG_78, REG_4F), so a retune writes them only when they change.
-    sqcal: ferrite_core::sqcal::SqCal,
+    sqcal: apex_core::sqcal::SqCal,
     sq_regs: [Option<(u16, u16)>; 2],
     /// SQL-18.10: the receive set-up each chip has now (None once it slept, transmitted or was used by anything but
     /// a receive tune), and whether this tune may be the light one: `Some(same_slot)`.
@@ -230,9 +230,9 @@ struct Radio {
     rx_kept: u8,
     bcast_both: bool,
     /// SQL-18: each chip's software squelch, and the (slot, frequency) it is for (a retune starts it closed).
-    soft_sq: [ferrite_core::softsq::SoftSq; 2],
+    soft_sq: [apex_core::softsq::SoftSq; 2],
     /// SQL-19: the APRS slot's squelch over the chip's, per chip.
-    aprs_sq: [ferrite_core::aprssq::AprsSq; 2],
+    aprs_sq: [apex_core::aprssq::AprsSq; 2],
     /// PWR-26.9: the APRS slot's squelch as the DSP task last heard it ([`DspCmd::Squelch`]).
     aprs_open_sent: bool,
     ssb_at: SsbAt,
@@ -242,7 +242,7 @@ struct Radio {
     /// SQL-18.5: when each chip's squelch was last read (ms), so a reading counts for its own time.
     sq_at: [u32; 2],
     /// SQL-18.7: stock's debounce over each chip's own squelch bit (the default, 0 9 5 Chip).
-    chip_sq: [ferrite_core::softsq::ChipSq; 2],
+    chip_sq: [apex_core::softsq::ChipSq; 2],
     /// Bench: when each chip was last retuned, and whether its bit has read open since (the squelch timing log).
     #[cfg(feature = "bench")]
     sq_tuned: [(u32, bool); 2],
@@ -250,7 +250,7 @@ struct Radio {
     #[cfg(feature = "bench")]
     sq_bit_shut: [Option<u32>; 2],
     /// SQL-18.8: each chip's tone match, held through a short loss.
-    tone_hold: [ferrite_core::softsq::ToneHold; 2],
+    tone_hold: [apex_core::softsq::ToneHold; 2],
     /// SQL-17: each chip's squelch open delay as last written (true: 0, for a scan step or the strip's look; false:
     /// stock's 7); None after a sleep or a scope start, so the next look or tick writes it.
     open_fast: [Option<bool>; 2],
@@ -296,7 +296,7 @@ struct Radio {
     preset_arm: u8,
     preset_slot: u8,
     preset_n: u8,
-    preset_skips: [Freq10; ferrite_core::msg::RANGE_SKIPS],
+    preset_skips: [Freq10; apex_core::msg::RANGE_SKIPS],
     /// Channel scans: each slot's set of channel numbers and the frequencies asked for (SCAN-3, SCAN-12,
     /// SCAN-22; decision 86).
     chans: scan::ChanScans,
@@ -312,7 +312,7 @@ struct Radio {
     settle: Settle,
     /// WATCH-17.1 (decision 262): the turns each chip took, timed at the retune (`tune_start`; `bk turns`).
     #[cfg(feature = "bench")]
-    turns: ferrite_core::watch::TurnClock,
+    turns: apex_core::watch::TurnClock,
     /// When each chip's REG_37 supplies came on (ms), None while they are off: what is left of the wake settle
     /// counts from here, so a chip woken a tick early by the hop is tuned at once.
     woke: [Option<u32>; 2],
@@ -359,7 +359,7 @@ struct Radio {
     /// The frequency counter (TSRCH-10), while on.
     counter: Option<Counter>,
     /// Tone search (TSRCH-1 to TSRCH-3), while on: the slot searched and what was found.
-    tsearch: Option<(u8, ferrite_core::tonesearch::Search)>,
+    tsearch: Option<(u8, apex_core::tonesearch::Search)>,
     /// The band scope (SCOPE-4), while it runs; its points per sweep and dwell (0.1 ms) from the last ScopeCfg.
     scope: Option<ScopeRun>,
     /// SCOPE-14: the sweep waits after a key or knob step, so the UI handles it first.
@@ -369,7 +369,7 @@ struct Radio {
     same_on: bool,
     /// DEC-6: the DTMF detector wanted, and each slot's digits.
     dtmf_on: bool,
-    dtmf: [ferrite_core::dtmfrx::Track; SLOTS],
+    dtmf: [apex_core::dtmfrx::Track; SLOTS],
     same: SameRx,
     /// DEC-23: POCSAG on slot C's chip.
     pager: pager::PagerState,
@@ -383,7 +383,7 @@ struct Radio {
     rxif: Option<u16>,
     /// TERM-42.3 (decision 316): `bk hold`'s registers, written after every FM tune; register 0 an empty slot.
     #[cfg(feature = "bench")]
-    holds: [(u8, u16); ferrite_core::msg::HOLDS],
+    holds: [(u8, u16); apex_core::msg::HOLDS],
     /// TERM-43 (decision 305): the FSK modem test while it runs.
     #[cfg(feature = "bench")]
     fsk: Option<fskbench::FskRun>,
@@ -435,7 +435,7 @@ struct ScopeRun {
     dwell_us: u32,
     /// The point measured at the next wait (tuned already), and the raw level of each point last sweep.
     i: u8,
-    last: [u8; ferrite_core::msg::SCOPE_BARS],
+    last: [u8; apex_core::msg::SCOPE_BARS],
     sweeps: u8,
     started: u32,
     /// Listening on a frequency (SCOPE-11) instead of sweeping; its demod (0 FM, 1 NFM, 2 AM).
@@ -508,7 +508,7 @@ struct Tx {
     /// after it (TONE-11), the APRS power (0 5 6 3) instead of the slot's.
     data: Option<u8>,
     /// TX-42: every PTT input has read released since boot.
-    ptt: ferrite_radio::ptt::PttGuard,
+    ptt: apex_radio::ptt::PttGuard,
     /// The calibrated PA drive for the key-up being run (`Act::PaRamp`).
     pa: u8,
     /// The read-back failed during a key-up (TX-7): the plan stops and the safe state follows.
@@ -534,7 +534,7 @@ struct Tx {
     chip: Option<u8>,
     /// VOX (VOX-2, VOX-5, VOX-14): level 1-9 or 0 off, tail in 100 ms, the detector, and when PA0 was last read.
     vox: (u8, u8),
-    vox_det: ferrite_core::vox::Vox,
+    vox_det: apex_core::vox::Vox,
     vox_at: u32,
     /// VOX-3: the UI's screen lets VOX sample (home); false until the UI says so.
     vox_screen: bool,
@@ -561,7 +561,7 @@ struct Tx {
     /// APRS burst (every build), the chip whose registers the `flat` or `data` set-up changed (and what they were),
     /// and whether the DSP task is playing a test.
     #[cfg(feature = "bench")]
-    test: Option<ferrite_core::txtest::Arm>,
+    test: Option<apex_core::txtest::Arm>,
     test_regs: Option<(u8, radio_chip::TestRegs)>,
     /// TERM-33.15, TERM-33.16: what `bypass` and an equaliser changed on the keyed chip (and what was there).
     #[cfg(feature = "bench")]
@@ -766,7 +766,7 @@ fn si_apply(si: &mut Si4732<SiBus>, o: SiOpts) -> Result<(), si4732::Error> {
         }
         // HF-19: SSB's bandwidth from the same filter setting; then the AM settings stock also gives SSB
         Some(SiMode::Ssb) => {
-            let cfg = si4732::SsbConfig { audio_bw: ferrite_core::ssb::audio_bw(o.am_filter), sideband_cutoff: 1, avc_divider: 0, avc: true, soft_mute_snr: false, afc_off: true };
+            let cfg = si4732::SsbConfig { audio_bw: apex_core::ssb::audio_bw(o.am_filter), sideband_cutoff: 1, avc_divider: 0, avc: true, soft_mute_snr: false, afc_off: true };
             si.set_property(prop::SSB_MODE, cfg.bits(), d)?;
             si.set_property(prop::AM_AVC_MAX_GAIN, 0x7800, d)?;
             si.set_property(prop::AM_SOFT_MUTE_MAX_ATTENUATION, 0, d)?;
@@ -826,28 +826,28 @@ pub async fn task() {
         live: LiveAll::default(),
         save: RxSleep::new(DEFAULT_SAVE, now_ms()),
         temp: (None, None),
-        lease: ferrite_core::lease::Lease::new(),
+        lease: apex_core::lease::Lease::new(),
         bat_at: None,
-        sqcal: ferrite_core::sqcal::SqCal::DEFAULT,
+        sqcal: apex_core::sqcal::SqCal::DEFAULT,
         sq_regs: [None; 2],
         rx_set: [None; 2],
         light: [None; 2],
         receiving: 0,
         rx_kept: 0,
         bcast_both: false,
-        soft_sq: [ferrite_core::softsq::SoftSq::DEFAULT; 2],
-        aprs_sq: [ferrite_core::aprssq::AprsSq::NEW; 2],
+        soft_sq: [apex_core::softsq::SoftSq::DEFAULT; 2],
+        aprs_sq: [apex_core::aprssq::AprsSq::NEW; 2],
         aprs_open_sent: false,
         ssb_at: None,
         swap: 0,
         sq_key: [None; 2],
         sq_at: [0; 2],
-        chip_sq: [ferrite_core::softsq::ChipSq::DEFAULT; 2],
+        chip_sq: [apex_core::softsq::ChipSq::DEFAULT; 2],
         #[cfg(feature = "bench")]
         sq_tuned: [(0, false); 2],
         #[cfg(feature = "bench")]
         sq_bit_shut: [None; 2],
-        tone_hold: [ferrite_core::softsq::ToneHold::DEFAULT; 2],
+        tone_hold: [apex_core::softsq::ToneHold::DEFAULT; 2],
         open_fast: [None; 2],
         data_rx: [None; 2],
         path: Path::new(),
@@ -868,14 +868,14 @@ pub async fn task() {
         preset_arm: 0,
         preset_slot: u8::MAX,
         preset_n: 0,
-        preset_skips: [0; ferrite_core::msg::RANGE_SKIPS],
+        preset_skips: [0; apex_core::msg::RANGE_SKIPS],
         chans: scan::ChanScans::new(),
         scan_own: scan::ScanOwn::new(),
         tuned: [None; 2],
         maybe_awake: 0,
         settle: Settle::DEFAULT,
         #[cfg(feature = "bench")]
-        turns: ferrite_core::watch::TurnClock::new(),
+        turns: apex_core::watch::TurnClock::new(),
         woke: [None; 2],
         ldo_kept: 0,
         keep: 0,
@@ -902,7 +902,7 @@ pub async fn task() {
         scope_cfg: (60, 100, false),
         same_on: false,
         dtmf_on: false,
-        dtmf: [ferrite_core::dtmfrx::Track::NEW; SLOTS],
+        dtmf: [apex_core::dtmfrx::Track::NEW; SLOTS],
         same: SameRx { chip: None, at: None, asm: Assembler::new(), repeats: Repeats::new() },
         pager: pager::PagerState::new(),
         own: Owners::new(),
@@ -911,7 +911,7 @@ pub async fn task() {
         #[cfg(feature = "bench")]
         rxif: None,
         #[cfg(feature = "bench")]
-        holds: [(0, 0); ferrite_core::msg::HOLDS],
+        holds: [(0, 0); apex_core::msg::HOLDS],
         #[cfg(feature = "bench")]
         fsk: None,
         #[cfg(feature = "tx")]
@@ -923,7 +923,7 @@ pub async fn task() {
             power: [0; 4],
             plan: None,
             data: None,
-            ptt: ferrite_radio::ptt::PttGuard::default(),
+            ptt: apex_radio::ptt::PttGuard::default(),
             pa: 0,
             fault: false,
             reg3b: [0; 2],
@@ -943,13 +943,13 @@ pub async fn task() {
             dial: None,
             chip: None,
             vox: (0, 20),
-            vox_det: ferrite_core::vox::Vox::new(),
+            vox_det: apex_core::vox::Vox::new(),
             vox_at: 0,
             vox_screen: false,
             region: None,
             mic: 5,
             pre_raised: None,
-            meter_gain: (0x3F, ferrite_core::vox::PRE_STOCK),
+            meter_gain: (0x3F, apex_core::vox::PRE_STOCK),
             timeout_s: 120,
             narrow: false,
             #[cfg(feature = "bench")]
@@ -1002,7 +1002,7 @@ pub async fn task() {
         let tick_at = (!r.save.asleep() || r.kept() != 0 || r.hf.is_some() || r.sat.is_some() || r.acars.is_some() || r.fm.is_some() || r.seek.is_some()).then(|| {
             let period = if r.busy() { TICK_MS } else { POLL_MS };
             crate::tasks::dsp::TICK_PERIOD_MS.store(period as u32, core::sync::atomic::Ordering::Relaxed); // APRS-56.4
-            ferrite_core::scan::tick_wake(started, ticked, period, r.scan_due(now_ms()))
+            apex_core::scan::tick_wake(started, ticked, period, r.scan_due(now_ms()))
         });
         if let Some(t) = tick_at {
             at = at.min(t);
@@ -1109,7 +1109,7 @@ pub async fn task() {
                             let a = r.save.set_cycle(c, now_ms());
                             r.apply(a).await;
                         }
-                        DebugAns::Save { cycle: r.save.cycle(), level: ferrite_core::rxsleep::timing(r.save.level()), asleep: r.save.asleep() }
+                        DebugAns::Save { cycle: r.save.cycle(), level: apex_core::rxsleep::timing(r.save.level()), asleep: r.save.asleep() }
                     }
                     d => r.debug(d),
                 };

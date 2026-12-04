@@ -12,8 +12,8 @@
 
 pub use crate::aprs::AprsCfg;
 use crate::chan::ZoneId;
-use ferrite_core::freq::Freq10;
-use ferrite_ui::text::Buf;
+use apex_core::freq::Freq10;
+use apex_ui::text::Buf;
 
 /// A position, degrees x 1e7 (CHAN-2, GPS-10).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -447,7 +447,7 @@ pub enum Op {
     /// From the link (LINK-58): range preset i's skipped frequencies `at`.. (up to [`SKIP_CHUNK`] of `f`, those
     /// below `count`), and the list's length set to `count` (0 clears it). A whole list goes as up to four of these.
     PresetSkips { preset: u8, at: u8, count: u8, f: [Freq10; SKIP_CHUNK] },
-    /// From the link (LINK-55): waypoint i (newest first) replaced, or with i [`ferrite_core::link::ADD`] (any i
+    /// From the link (LINK-55): waypoint i (newest first) replaced, or with i [`apex_core::link::ADD`] (any i
     /// past the last) added as the newest; refused when the store is full.
     PutWaypoint(u16, Waypoint),
     /// A contact added, or renamed by its callsign (APRS-37); refused when the book is full.
@@ -461,9 +461,9 @@ pub enum Op {
     /// after it only programs erased bytes.
     ClearSats,
     /// The satellites' info (SAT-18, SAT-21, LINK-64): the declination and where the list came from; None clears it.
-    SatInfo(Option<ferrite_core::sat::wire::Info>),
+    SatInfo(Option<apex_core::sat::wire::Info>),
     /// A satellite's choices kept by its catalogue number (the store's own, written 2 s after the last change).
-    SatPrefs(u32, ferrite_core::sat::data::Prefs),
+    SatPrefs(u32, apex_core::sat::data::Prefs),
 }
 
 impl Op {
@@ -496,7 +496,7 @@ pub enum DataWrite {
     /// The 4 KB sector at this address erased.
     Erase(u32),
     /// `len` bytes of `bytes` programmed at `addr` (one page, erased bytes).
-    Program { addr: u32, len: u8, bytes: [u8; ferrite_core::link::data::PROGRAM_MAX] },
+    Program { addr: u32, len: u8, bytes: [u8; apex_core::link::data::PROGRAM_MAX] },
     /// The move finished (LINK-62, decision 339): this layout's header checked and the migration mark cleared; the
     /// radio restarts after.
     Stamp,
@@ -509,9 +509,9 @@ pub enum SsbWrite {
     /// The region erased; the patch stored until now is gone (HF mode hides USB, LSB and CW meanwhile).
     Begin,
     /// `len` bytes of `bytes` at `off` in the patch.
-    Program { off: u16, len: u8, bytes: [u8; ferrite_core::link::ssb::PROGRAM_MAX] },
+    Program { off: u16, len: u8, bytes: [u8; apex_core::link::ssb::PROGRAM_MAX] },
     /// The header written, only if what the region holds is this patch (length, records, SHA-256).
-    Finish(ferrite_core::ssb::Patch),
+    Finish(apex_core::ssb::Patch),
 }
 
 pub trait Data {
@@ -704,11 +704,11 @@ pub trait Data {
         0
     }
     /// The satellite in place `i` (0-31).
-    fn sat_rec(&self, _i: u8) -> Option<ferrite_core::sat::Sat> {
+    fn sat_rec(&self, _i: u8) -> Option<apex_core::sat::Sat> {
         None
     }
     /// The satellites' info (SAT-18, SAT-21), None when none is kept.
-    fn sat_info(&self) -> Option<ferrite_core::sat::wire::Info> {
+    fn sat_info(&self) -> Option<apex_core::sat::wire::Info> {
         None
     }
     /// Moves on whenever a satellite record or the info changes (prediction starts again, SAT-6).
@@ -716,13 +716,13 @@ pub trait Data {
         0
     }
     /// The choices kept for the satellite with this catalogue number (SAT-8, SAT-11, SAT-22).
-    fn sat_prefs(&self, _id: u32) -> Option<ferrite_core::sat::data::Prefs> {
+    fn sat_prefs(&self, _id: u32) -> Option<apex_core::sat::data::Prefs> {
         None
     }
     /// Satellite choices changed (the pass page's keys, the options page): kept now, written a little later.
-    fn sat_prefs_set(&self, _id: u32, _p: ferrite_core::sat::data::Prefs) {}
+    fn sat_prefs_set(&self, _id: u32, _p: apex_core::sat::data::Prefs) {}
     /// Stages a satellite record for [`Op::PutSat`] (one at a time: false while one waits to be written).
-    fn sat_stage(&self, _s: &ferrite_core::sat::Sat) -> bool {
+    fn sat_stage(&self, _s: &apex_core::sat::Sat) -> bool {
         false
     }
 
@@ -762,7 +762,7 @@ pub trait Data {
 
     /// HF-20: the SSB patch the store holds, verified (at boot, or by the write that stored it); None while a link
     /// write is under way, or with no flash here.
-    fn ssb(&self) -> Option<ferrite_core::ssb::Patch> {
+    fn ssb(&self) -> Option<apex_core::ssb::Patch> {
         None
     }
 
@@ -778,7 +778,7 @@ pub trait Data {
         false
     }
 
-    /// SSTV-4: a received row (`ferrite_core::sstv::ROW_LEN` bytes) to be written at `addr` (false: the rows
+    /// SSTV-4: a received row (`apex_core::sstv::ROW_LEN` bytes) to be written at `addr` (false: the rows
     /// waiting are full, or no flash here).
     fn picture_row(&self, _addr: u32, _row: &[u8]) -> bool {
         false

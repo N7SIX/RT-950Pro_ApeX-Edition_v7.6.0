@@ -4,8 +4,8 @@
 //! that is neither its old one nor its new one flickers on the radio's slow bus.
 mod common;
 use common::Radio;
-use ferrite_core::keys::Key;
-use ferrite_sim::simcore::{jump_names, Event};
+use apex_core::keys::Key;
+use apex_sim::simcore::{jump_names, Event};
 use std::collections::BTreeMap;
 
 #[derive(Default, Debug)]
@@ -334,7 +334,7 @@ fn no_flicker_and_overdraw_in_budget() {
 /// anywhere on the screen. Night red's pass redraws everything, as a theme change does, so it isn't live.
 #[test]
 fn quick_menu_has_no_flicker() {
-    use ferrite_core::keys::{PTT_A, PTT_B};
+    use apex_core::keys::{PTT_A, PTT_B};
     let mut bad = Vec::new();
     for layout in 0..3 {
         let mut r = radio();

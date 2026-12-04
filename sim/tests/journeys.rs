@@ -8,10 +8,10 @@
 mod common;
 
 use common::Radio;
-use ferrite_core::freq::mhz;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::RadioCmd;
-use ferrite_sim::simcore::Event;
+use apex_core::freq::mhz;
+use apex_core::keys::Key;
+use apex_core::msg::RadioCmd;
+use apex_sim::simcore::Event;
 
 /// First boot on a blank flash runs setup: eight pages, OK through them, the region picked on page 3, and the
 /// summary before home (SETUP-1, SETUP-2, SETUP-3, SETUP-4, SETUP-10, BOOT-12).
@@ -318,7 +318,7 @@ fn key_lock() {
     r.run("hold HASH; expect text \"Keys unlocked\"");
     assert!(!r.sim.app().locked());
     r.run("hold HASH; press STAR; expect text \"All keys locked\"; expect text \"PTT too\"");
-    assert_eq!(r.sim.app().lock_mode(), Some(ferrite_app::settings::Lock::All));
+    assert_eq!(r.sim.app().lock_mode(), Some(apex_app::settings::Lock::All));
     r.run("hold HASH; expect text \"Keys unlocked\"");
 }
 
@@ -519,7 +519,7 @@ fn home_layouts() {
 /// sweeps around 146.520 while B's broadcast plays on (its line says FM, or muted while A's call has the speaker).
 #[test]
 fn strip_beside_broadcast() {
-    use ferrite_core::msg::ModeLive;
+    use apex_core::msg::ModeLive;
     let mut r = Radio::new();
     r.event(Event::Layout); // single + scope
     r.press(Key::Slot).event(Event::FmStation).wait(3000); // B to 100.5 MHz
@@ -575,7 +575,7 @@ fn layout_change_on_home_leaves_nothing_behind() {
 /// (PWR-17.1); only a band change brings the new band's mode (NAV-2, VFO-4). From a Discord report (ferrite#97).
 #[test]
 fn vfo_fm_survives_slot_switch_and_power_cycle() {
-    use ferrite_core::txplan::Region;
+    use apex_core::txplan::Region;
     let mut r = Radio::new();
     r.sim.app_mut().settings_mut().set_region(Some(Region::Europe));
     r.sim.term_feed(b"\r:slot a vfo 145.500 fm active\r");

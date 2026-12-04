@@ -97,7 +97,7 @@ impl Out {
 fn main() {
     let mut args = std::env::args().skip(1);
     let out = Out(PathBuf::from(args.next().expect("usage: seeds OUT_DIR TNC2_FILE...")));
-    let tx = TxConfig { rate_hz: ferrite_core::decoders::RATE_HZ, preamble: 4, postamble: 2, amp: 12000 };
+    let tx = TxConfig { rate_hz: apex_core::decoders::RATE_HZ, preamble: 4, postamble: 2, amp: 12000 };
     let mut frames = Vec::new();
     let mut tnc2 = Vec::new();
     let (wavs, args): (Vec<String>, Vec<String>) = args.partition(|f| f.ends_with(".wav"));
@@ -156,11 +156,11 @@ fn main() {
     }
     // ACARS: each sample frame alone, then all of them in a row (SOH between)
     let mut all = Vec::new();
-    for (k, (_, f, _)) in ferrite_app::acars::sample::FRAMES.iter().enumerate() {
+    for (k, (_, f, _)) in apex_app::acars::sample::FRAMES.iter().enumerate() {
         let mut b = [0u8; 256];
-        let n = ferrite_core::acars::encode(f, &mut b);
+        let n = apex_core::acars::encode(f, &mut b);
         out.put("acars", &format!("sample-{k:02}"), &b[..n]);
-        all.push(ferrite_core::acars::SOH);
+        all.push(apex_core::acars::SOH);
         all.extend_from_slice(&b[..n]);
     }
     out.put("acars", "samples", &all);
@@ -168,9 +168,9 @@ fn main() {
     // test (no text) heard on an empty list
     for flags in 0..8u8 {
         let mut v = vec![flags];
-        for (k, (_, f, _)) in ferrite_app::acars::sample::FRAMES.iter().enumerate() {
+        for (k, (_, f, _)) in apex_app::acars::sample::FRAMES.iter().enumerate() {
             let mut b = [0u8; 256];
-            let n = ferrite_core::acars::encode(f, &mut b);
+            let n = apex_core::acars::encode(f, &mut b);
             v.extend([0, (n - 1) as u8]);
             v.extend_from_slice(&b[..n - 1]);
             v.extend([2, k as u8, 4, 30]);

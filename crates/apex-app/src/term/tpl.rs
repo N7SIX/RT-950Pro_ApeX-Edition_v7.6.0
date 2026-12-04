@@ -42,11 +42,11 @@ use crate::screens::advanced::GROUPS;
 use crate::screens::groups::{self, SUBS};
 use crate::slot::{mode_chip, tone_text, Item};
 use core::cmp::Ordering;
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::gpspower::GpsPhase;
-use ferrite_core::msg::SLOTS;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::gpspower::GpsPhase;
+use apex_core::msg::SLOTS;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 
 #[allow(dead_code)]
 mod pack {
@@ -106,12 +106,12 @@ pub fn body() -> &'static [u8] {
 
 /// Whether the template part is there (TERM-47, UPD-21: without it the terminal is the plain command line).
 pub(super) fn present() -> bool {
-    (cfg!(not(target_os = "none")) && !ferrite_core::part::has_reader()) || ferrite_core::part::ok(&ferrite_core::part::TERM)
+    (cfg!(not(target_os = "none")) && !apex_core::part::has_reader()) || apex_core::part::ok(&apex_core::part::TERM)
 }
 
 fn read(off: usize, b: &mut [u8]) -> bool {
     #[cfg(not(target_os = "none"))]
-    if !ferrite_core::part::has_reader() {
+    if !apex_core::part::has_reader() {
         return match PACK.get(off..off + b.len()) {
             Some(s) => {
                 b.copy_from_slice(s);
@@ -120,7 +120,7 @@ fn read(off: usize, b: &mut [u8]) -> bool {
             None => false,
         };
     }
-    ferrite_core::part::read_body(&ferrite_core::part::TERM, off as u32, b)
+    apex_core::part::read_body(&apex_core::part::TERM, off as u32, b)
 }
 
 fn u16_at(b: &[u8], i: usize) -> usize {

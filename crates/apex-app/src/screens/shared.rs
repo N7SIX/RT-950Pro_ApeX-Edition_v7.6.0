@@ -8,11 +8,11 @@ use crate::chan::ChannelStore;
 use crate::slot::band_name;
 use crate::App;
 use core::hash::{Hash, Hasher};
-use ferrite_core::msg::{Device, LiveAll};
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets::{self as w, Row, StatusBar};
+use apex_core::msg::{Device, LiveAll};
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets::{self as w, Row, StatusBar};
 
 // Regions. Screens reuse the numbers; a screen change clears the content and forgets every hash.
 /// A region's hash after its box was just filled with its background: [`App::dirty_shape`] draws it without a
@@ -345,9 +345,9 @@ impl App {
             gps: dev.gps,
             bt_on: self.bt_on(), // SBAR-8 (never in Low Power Mode, PWR-24)
             bt: dev.bt,
-            battery: ferrite_core::battery::bars(dev.battery_pct), // SBAR-9: stock's bars, at the thresholds
+            battery: apex_core::battery::bars(dev.battery_pct), // SBAR-9: stock's bars, at the thresholds
             battery_low: dev.battery_low,
-            battery_tier: ferrite_core::battery::tier(dev.battery_pct, dev.battery_low || dev.battery_cutoff),
+            battery_tier: apex_core::battery::tier(dev.battery_pct, dev.battery_low || dev.battery_cutoff),
             battery_cutoff: dev.battery_cutoff,
             blink_off: dev.battery_cutoff && (self.now / 500) % 2 == 1,
             alerts_paused: hf && self.set.same_on(),
@@ -434,7 +434,7 @@ impl App {
     /// A message page (prompts, power off): a centred heading in `c`, an optional second line, wrapped text.
     pub(crate) fn message(&mut self, lcd: &mut impl Panel, head: &[u8], line: &[u8], text: &[u8], c: u16) {
         if self.dirty(R_TOP, Mix::new().h(&head).h(&line).h(&text).get()) {
-            use ferrite_ui::assets::{UI_12, UI_15B};
+            use apex_ui::assets::{UI_12, UI_15B};
             w::field(lcd, 10, 220, 60, 86, 80, head, &w::st(&UI_15B, c, BG, Align::Center));
             w::field(lcd, 10, 220, 92, 116, 110, line, const { &w::st(&UI_15B, TEXT, BG, Align::Center) });
             w::wrap(lcd, 16, 208, 124, 290, 140, 15, text, &UI_12, SUB, BG);
@@ -448,7 +448,7 @@ impl App {
     pub(crate) fn head_text(&self, s: u8, live: &LiveAll, store: &impl ChannelStore, b: &mut Buf<32>) {
         // TX-39.1 (decision 438): a key-up's slot needn't be A-C (satellite mode keys SAT_SLOT, HF mode 3): named,
         // not looked up (a refused satellite key-up drew the TX refused screen here and faulted, Nov 22, 2026)
-        if s as usize >= ferrite_core::msg::SLOTS {
+        if s as usize >= apex_core::msg::SLOTS {
             b.set(if s == crate::sat::SAT_SLOT { b"Satellite".as_slice() } else { b"HF mode" });
             return;
         }
@@ -490,7 +490,7 @@ impl App {
     /// channel without a name, which show their frequency large instead.
     pub(crate) fn chan_name(&self, s: u8, live: &LiveAll) -> Buf<16> {
         let mut n = Buf::<16>::new();
-        if s as usize >= ferrite_core::msg::SLOTS {
+        if s as usize >= apex_core::msg::SLOTS {
             return n; // TX-39.1: no channel outside A-C
         }
         let sl = &self.slots[s as usize];
@@ -536,9 +536,9 @@ impl App {
     }
 
     /// f as slot s draws it: on the airband with the 8.33 kHz step, the channel name ("118.010" for 118.00833,
-    /// VFO-18.2), tagged [`ferrite_core::freq::NAMED`] for the widgets; else f.
+    /// VFO-18.2), tagged [`apex_core::freq::NAMED`] for the widgets; else f.
     pub(crate) fn label(&self, s: u8, f: u32) -> u32 {
-        if self.tuned_cfg(s).step == crate::slot::STEP_833 { ferrite_core::freq::shown_833(f) } else { f }
+        if self.tuned_cfg(s).step == crate::slot::STEP_833 { apex_core::freq::shown_833(f) } else { f }
     }
 
     /// The slot's frequency, or the scan's current step while it scans.
@@ -612,7 +612,7 @@ impl App {
 /// most 17 characters (120 px at UI_12), so a card's state field widens to fit it ([`HEARD_W`] at least).
 /// A state shown as text in a wider field: the tone hint (TSRCH-13) and the DTMF heard (DEC-6.1, "DTMF 101#"); false
 /// for the plain state words.
-pub(crate) fn wide_state(state: &str, lv: &ferrite_core::msg::SlotLive, own: u16, b: &mut Buf<24>) -> bool {
+pub(crate) fn wide_state(state: &str, lv: &apex_core::msg::SlotLive, own: u16, b: &mut Buf<24>) -> bool {
     match state {
         "heard" => heard_text(lv.heard_tone, own, b),
         "DTMF" => {
@@ -631,7 +631,7 @@ pub(crate) fn heard_text(t: u16, own: u16, b: &mut Buf<24>) {
     crate::slot::tone_text(t, &mut tone);
     let tb = tone.as_bytes();
     b.set(b"Heard ");
-    let Some(other) = ferrite_core::dcs::twin(t, &crate::slot::DCS) else {
+    let Some(other) = apex_core::dcs::twin(t, &crate::slot::DCS) else {
         b.push(tb.strip_prefix(b"T ").unwrap_or(tb));
         return;
     };

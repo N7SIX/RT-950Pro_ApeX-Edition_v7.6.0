@@ -2,9 +2,9 @@
 //! settings, the edit-in-place grid, their names, help lines, value texts and defaults, matching the manual's
 //! Appendix A.
 
-use ferrite_ui::text::{Buf, Zero};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::msg::Param;
+use apex_ui::text::{Buf, Zero};
+use apex_core::freq::{mhz, Freq10};
+use apex_core::msg::Param;
 use ufmt::uwrite;
 
 /// One slot's settings: a VFO's, or a copy of the channel it is on.
@@ -342,27 +342,27 @@ pub const BAND_UHF: usize = 6;
 
 /// A band's repeater offset amount in a region (VFO-26): 70 cm in Europe takes IARU Region 1's 7.6 MHz; elsewhere
 /// the band's own (600 kHz on 2 m, 5 MHz on 70 cm).
-pub fn band_shift(b: usize, r: Option<ferrite_core::txplan::Region>) -> i32 {
+pub fn band_shift(b: usize, r: Option<apex_core::txplan::Region>) -> i32 {
     match b {
-        BAND_UHF if r == Some(ferrite_core::txplan::Region::Europe) => 760_000,
+        BAND_UHF if r == Some(apex_core::txplan::Region::Europe) => 760_000,
         _ => BANDS[b].shift,
     }
 }
 
 /// The usual repeater shift for a frequency in a region (VFO-26): its band's amount, down on 2 m below 147 MHz
 /// and on 70 cm in Europe (Region 1's inputs sit 7.6 MHz below), else up.
-pub fn usual_shift(f: Freq10, r: Option<ferrite_core::txplan::Region>) -> i32 {
+pub fn usual_shift(f: Freq10, r: Option<apex_core::txplan::Region>) -> i32 {
     let b = band_near(f);
     let s = band_shift(b, r);
-    let down = f >= mhz(144) && f < mhz(147) || b == BAND_UHF && r == Some(ferrite_core::txplan::Region::Europe);
+    let down = f >= mhz(144) && f < mhz(147) || b == BAND_UHF && r == Some(apex_core::txplan::Region::Europe);
     if down { -s } else { s }
 }
 
 /// A band's default mode in a region (SETUP-7): its FM is wide FM in the Americas, Australia and New Zealand,
 /// NFM in the UK, Europe, Japan and Other; the airband is NAM everywhere (VFO-4.2), HF stays AM. No region
 /// chosen yet: wide.
-pub fn band_mode(b: usize, r: Option<ferrite_core::txplan::Region>) -> u8 {
-    use ferrite_core::txplan::Region::{Europe, Japan, Other, Uk};
+pub fn band_mode(b: usize, r: Option<apex_core::txplan::Region>) -> u8 {
+    use apex_core::txplan::Region::{Europe, Japan, Other, Uk};
     match BANDS[b].mode {
         0 if matches!(r, Some(Uk | Europe | Japan | Other)) => 1,
         _ if b == BAND_AIR => NAM,
@@ -372,8 +372,8 @@ pub fn band_mode(b: usize, r: Option<ferrite_core::txplan::Region>) -> u8 {
 
 /// A band's default step in a region (VFO-18): 2 m and 1.25 m in the US and Canada take 5 kHz, as their 15 and
 /// 20 kHz channel plans (146.520, 146.940, 147.225) need; elsewhere the band's own (12.5 kHz on 2 m, IARU R1).
-pub fn band_step(b: usize, r: Option<ferrite_core::txplan::Region>) -> u8 {
-    use ferrite_core::txplan::Region::{Canada, Us};
+pub fn band_step(b: usize, r: Option<apex_core::txplan::Region>) -> u8 {
+    use apex_core::txplan::Region::{Canada, Us};
     match b {
         BAND_VHF | BAND_125M if matches!(r, Some(Us | Canada)) => STEP_5K,
         _ => BANDS[b].step,

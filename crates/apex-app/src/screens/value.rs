@@ -12,12 +12,12 @@ use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{band_near, Item, QUICK};
 use crate::{App, MENU_TIMEOUT_MS};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets::{self as w, Row};
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets::{self as w, Row};
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -37,7 +37,7 @@ impl Value {
 /// VFO-16: Split's TX frequency typed (entry, prefilled with today's); its OK or BACK returns. OK on Split opens it
 /// from the value editor and the quick list alike (VFO-26: the toast says "OK sets the TX frequency").
 pub(crate) fn split_entry(app: &mut App) {
-    let tx = app.slot(app.active).cfg().offset.max(0) as ferrite_core::freq::Freq10;
+    let tx = app.slot(app.active).cfg().offset.max(0) as apex_core::freq::Freq10;
     app.open(super::nav::Dest::Entry(0));
     app.screen = crate::Screen::Entry(super::entry::Entry::with_freq(super::entry::EntryFor::SplitTx, tx));
 }
@@ -168,7 +168,7 @@ impl View for Value {
             _ => b"VFO",
         });
         if app.dirty(R_NOTE, Mix::new().any(&item).h(&def).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 41, 240, BOX_H + 6, BG, |b| {
+            apex_ui::canvas::banded(lcd, 0, 41, 240, BOX_H + 6, BG, |b| {
                 b.frame_r(6, BOX_Y, 228, BOX_H, 3, BLUE);
                 let mut h = Buf::<24>::new();
                 if let Some(i) = qi {
@@ -195,7 +195,7 @@ impl View for Value {
             let (y0, y1) = (BOX_Y + 28, BOX_Y + 70);
             // Squelch's level bars start at BOX_Y + 68: the band stops above them, as they draw only when they change.
             let bot = if item == Item::Squelch { BOX_Y + 68 } else { y1 };
-            ferrite_ui::canvas::banded(lcd, 12, y0, 216, bot - y0, BG, |b| {
+            apex_ui::canvas::banded(lcd, 12, y0, 216, bot - y0, BG, |b| {
                 let col = if grey.is_some() { DIM } else { TEXT };
                 let numeric = vt.as_bytes().iter().all(|c| c.is_ascii_digit());
                 let tw = if numeric {
@@ -221,7 +221,7 @@ impl View for Value {
             let y = BOX_Y + 74;
             match grey {
                 Some(why) => {
-                    ferrite_ui::canvas::banded(lcd, 12, y, 216, 82, BG, |b| {
+                    apex_ui::canvas::banded(lcd, 12, y, 216, 82, BG, |b| {
                         w::field(b, 14, 212, y + 4, y + 21, y + 17, why.as_bytes(), const { &w::st(&UI_12, AMBER, BG, Align::Center) });
                     });
                 }
@@ -262,7 +262,7 @@ impl Value {
     fn squelch(self, app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelStore>, v: i32) {
         let y = BOX_Y + 68;
         if app.dirty(R_SUB, Mix::new().h(&v).get()) {
-            ferrite_ui::canvas::banded(lcd, 11, y, 220, 41, BG, |b| {
+            apex_ui::canvas::banded(lcd, 11, y, 220, 41, BG, |b| {
                 for i in 0..10 {
                     let x = 15 + i * 22;
                     b.fill_r(x, y, 14, 5, 1, if i <= v { BLUE } else { LINE });
@@ -278,7 +278,7 @@ impl Value {
         let st = w::s_text(rssi);
         if app.dirty(R_INFO, Mix::new().h(&level).h(&open).h(&st).get()) {
             let by = y + 42;
-            ferrite_ui::canvas::banded(lcd, 12, by - 2, 216, 14, BG, |b| {
+            apex_ui::canvas::banded(lcd, 12, by - 2, 216, 14, BG, |b| {
                 b.fill_r(15, by, 210, 10, 1, LINE);
                 if level > 3 {
                     b.fill_r(15, by, level, 10, 1, SUB);

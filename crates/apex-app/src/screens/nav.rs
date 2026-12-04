@@ -38,7 +38,7 @@ use super::status::Status;
 use crate::chan::ChannelStore;
 use crate::slot::Item;
 use crate::{App, Screen};
-use ferrite_ui::text::Buf;
+use apex_ui::text::Buf;
 use ufmt::uwrite;
 
 /// Where a key can take you: one per screen (or screen family) in the manual. The groups and IDs are those of
@@ -420,7 +420,7 @@ pub fn enter(dest: Dest, app: &mut App) -> Screen {
         // Group B, radio activity.
         Dest::Transmit => Screen::Transmit(transmit::Transmit { slot: a, dial: false }),
         Dest::TxRefused => {
-            let why = transmit::refusal(app, a).unwrap_or(ferrite_core::txplan::Refusal::OutOfBand);
+            let why = transmit::refusal(app, a).unwrap_or(apex_core::txplan::Refusal::OutOfBand);
             Screen::TxRefused(transmit::TxRefused { why, slot: a })
         }
         Dest::Emergency => Screen::Emergency(transmit::Emergency { slot: a, aprs: false }),

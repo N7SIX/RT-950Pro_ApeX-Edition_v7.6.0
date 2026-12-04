@@ -4,8 +4,8 @@
 
 use crate::io::Flash;
 use crate::{Nor, NorError, Result, SECTOR};
-use ferrite_core::layout::SSB_PATCH;
-use ferrite_core::ssb::{self, Patch, HEADER};
+use apex_core::layout::SSB_PATCH;
+use apex_core::ssb::{self, Patch, HEADER};
 
 /// Where the patch's bytes start, after the header.
 const BODY: u32 = SSB_PATCH.start + HEADER as u32;
@@ -74,7 +74,7 @@ pub async fn seal<N: Nor>(f: &Flash<N>, p: Patch, source: u8) -> Result {
 /// Writes `patch` with its header, unless the same patch is there already and checks (false). Refuses a patch
 /// whose bytes don't match `p` (length, framing, hash) before erasing anything.
 pub async fn install<N: Nor>(f: &Flash<N>, p: Patch, patch: &[u8], source: u8) -> Result<bool> {
-    if patch.len() as u32 != p.len || !ssb::records_ok(patch) || ferrite_core::sha256::sha256(patch) != p.sha {
+    if patch.len() as u32 != p.len || !ssb::records_ok(patch) || apex_core::sha256::sha256(patch) != p.sha {
         return Err(NorError);
     }
     if check(f)?.is_some_and(|have| have == p) {

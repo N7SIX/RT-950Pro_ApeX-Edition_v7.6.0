@@ -3,9 +3,9 @@
 //! (`crates/ferrite-app/tests/fuzz_packets.rs`, which includes this file). Each panics on a broken invariant.
 #![allow(dead_code)]
 
-use ferrite_app::aprs::{AprsCfg, DIGI_ON};
-use ferrite_app::aprs_live::{AprsLive, Sending, FRAME_MAX};
-use ferrite_core::decoders::Found;
+use apex_app::aprs::{AprsCfg, DIGI_ON};
+use apex_app::aprs_live::{AprsLive, Sending, FRAME_MAX};
+use apex_core::decoders::Found;
 use std::fmt::Write;
 use uafsk::hdlc::{ax25_addresses_ok, Deframer, MAX_FRAME};
 use uaprs::ax25::{Address, Frame, Tnc2};
@@ -177,12 +177,12 @@ pub fn hdlc_bits(data: &[u8]) {
     }
 }
 
-/// The radio's AFSK decoder as the DSP task runs it (ferrite_core::decoders::Decoder::afsk at 24 kHz: three
+/// The radio's AFSK decoder as the DSP task runs it (apex_core::decoders::Decoder::afsk at 24 kHz: three
 /// slicers, repair, FX.25), on any audio: input bytes are little-endian 16-bit samples, fed in blocks. FX.25 blocks
 /// it hands over are corrected as the APRS task does.
 pub fn afsk_audio(data: &[u8]) {
     let samples: Vec<i16> = data.as_chunks::<2>().0.iter().map(|c| i16::from_le_bytes(*c)).collect();
-    let mut d = ferrite_core::decoders::Decoder::afsk();
+    let mut d = apex_core::decoders::Decoder::afsk();
     for block in samples.chunks(96) {
         d.push(block, |f| match f {
             Found::Frame(f) => {
@@ -215,7 +215,7 @@ pub fn aprs_live(data: &[u8]) {
         let rx = live.receive(f, now, me, &cfg);
         let _ = (rx.row, rx.inbound, rx.inbound_id, rx.state);
         let _ = live.tick(now, Sending::All, true, me, None, &cfg, &mut out);
-        let _ = ferrite_app::aprs::wx(f);
+        let _ = apex_app::aprs::wx(f);
         for i in 0..live.stations().min(4) {
             let _ = live.station(i);
         }
@@ -224,23 +224,23 @@ pub fn aprs_live(data: &[u8]) {
 }
 
 /// ACARS (chapter 27b): frames after their SOH through the parser, and into the RAM log as the Radio task will hand
-/// them (ferrite_app::acars::AcarsLive: copies dropped, blocks joined, the text pool). Input: frames separated by
+/// them (apex_app::acars::AcarsLive: copies dropped, blocks joined, the text pool). Input: frames separated by
 /// SOH (0x01, as each burst's sync ends); 7 s between frames, so copies, joins and overdue blocks all happen.
 pub fn acars(data: &[u8]) {
-    use ferrite_core::acars::{parse, JOIN_MAX, SOH, TEXT_MAX};
-    let live = ferrite_app::acars::AcarsLive::new();
+    use apex_core::acars::{parse, JOIN_MAX, SOH, TEXT_MAX};
+    let live = apex_app::acars::AcarsLive::new();
     let mut now = 1000u32;
     let mut text = [0u8; JOIN_MAX];
     for f in data.split(|&b| b == SOH) {
         if let Ok(p) = parse(f) {
             assert!(p.text().len() <= TEXT_MAX);
-            let _ = (p.reg(), ferrite_core::acars::label(p.label), p.up());
+            let _ = (p.reg(), apex_core::acars::label(p.label), p.up());
         }
-        let _ = live.frame(f, ferrite_app::acars::FREQS[now as usize % 7], now);
+        let _ = live.frame(f, apex_app::acars::FREQS[now as usize % 7], now);
         now += 7;
     }
     live.tick(now + 60);
-    assert!(live.len() as usize <= ferrite_app::acars::KEEP);
+    assert!(live.len() as usize <= apex_app::acars::KEEP);
     for i in 0..live.len() {
         let (m, n) = live.get(i, &mut text).expect("every message counted is there");
         assert!(n <= JOIN_MAX && m.blocks >= 1);
@@ -251,29 +251,29 @@ pub fn acars(data: &[u8]) {
 // ---- ACARS: the receiver's audio and the screen (chapter 27b, ACARS-4, ACARS-7, ACARS-11) ----------------------
 
 /// The ACARS screen on an App over the sample store, its frames handed in as the UI task does
-/// ([`ferrite_app::App::acars_heard`]), drawn into a frame buffer with the readback's lines after each draw.
+/// ([`apex_app::App::acars_heard`]), drawn into a frame buffer with the readback's lines after each draw.
 pub struct AcarsUi {
-    app: Option<Box<ferrite_app::App>>,
-    s: ferrite_app::sample::Sample,
-    fb: ferrite_ui::fb::FrameBuffer,
+    app: Option<Box<apex_app::App>>,
+    s: apex_app::sample::Sample,
+    fb: apex_ui::fb::FrameBuffer,
     t: u32,
-    live: ferrite_core::msg::LiveAll,
-    dev: ferrite_core::msg::Device,
-    set: *mut ferrite_app::settings::Settings,
-    alert: *mut ferrite_app::screens::alert::AlertInfo,
+    live: apex_core::msg::LiveAll,
+    dev: apex_core::msg::Device,
+    set: *mut apex_app::settings::Settings,
+    alert: *mut apex_app::screens::alert::AlertInfo,
 }
 
 impl AcarsUi {
     /// The screen open on an empty list (or the sample traffic), * on or off.
     pub fn new(samples: bool, only_text: bool) -> Self {
-        let set = Box::into_raw(Box::new(ferrite_app::settings::Settings::DEFAULT));
-        let alert = Box::into_raw(Box::new(ferrite_app::screens::alert::AlertInfo::NONE));
+        let set = Box::into_raw(Box::new(apex_app::settings::Settings::DEFAULT));
+        let alert = Box::into_raw(Box::new(apex_app::screens::alert::AlertInfo::NONE));
         // SAFETY: both live until Drop, after the App that borrows them is gone
-        let app = Box::new(ferrite_app::App::new(unsafe { &mut *set }, unsafe { &mut *alert }));
+        let app = Box::new(apex_app::App::new(unsafe { &mut *set }, unsafe { &mut *alert }));
         let mut u = AcarsUi {
             app: Some(app),
-            s: ferrite_app::sample::Sample::new(),
-            fb: ferrite_ui::fb::FrameBuffer::new(),
+            s: apex_app::sample::Sample::new(),
+            fb: apex_ui::fb::FrameBuffer::new(),
             t: 1000,
             live: Default::default(),
             dev: Default::default(),
@@ -286,20 +286,20 @@ impl AcarsUi {
         if !samples {
             u.log().clear();
         }
-        u.app.as_deref_mut().unwrap().open(ferrite_app::screens::nav::Dest::Acars);
+        u.app.as_deref_mut().unwrap().open(apex_app::screens::nav::Dest::Acars);
         u.wait(200);
         u
     }
 
-    fn log(&self) -> &ferrite_app::acars::AcarsLive {
-        use ferrite_app::data::Data;
+    fn log(&self) -> &apex_app::acars::AcarsLive {
+        use apex_app::data::Data;
         self.s.acars().expect("the sample store keeps ACARS")
     }
 
     /// A frame's bytes after SOH, heard now.
     pub fn heard(&mut self, f: &[u8]) {
         self.app.as_deref_mut().unwrap().acars_heard(&self.s, f);
-        assert!(self.log().len() as usize <= ferrite_app::acars::KEEP);
+        assert!(self.log().len() as usize <= apex_app::acars::KEEP);
     }
 
     /// Time passing: the UI task's turns, 100 ms apart, or at most 20 of them over a long wait (a late turn).
@@ -314,7 +314,7 @@ impl AcarsUi {
     }
 
     /// A key pressed and held `ms` (repeats past the hold time).
-    pub fn key(&mut self, k: ferrite_core::keys::Key, ms: u32) {
+    pub fn key(&mut self, k: apex_core::keys::Key, ms: u32) {
         self.app.as_deref_mut().unwrap().key_down(k, self.t, &self.s);
         self.wait(ms.max(50));
         self.app.as_deref_mut().unwrap().key_up(k, self.t, &self.s);
@@ -328,15 +328,15 @@ impl AcarsUi {
 
     /// Draws the screen (back to ACARS when a key left it) and reads every readback line.
     pub fn render(&mut self) {
-        use ferrite_app::Screen;
+        use apex_app::Screen;
         if !matches!(self.app.as_deref_mut().unwrap().screen(), Screen::Acars(_)) {
-            self.app.as_deref_mut().unwrap().open(ferrite_app::screens::nav::Dest::Acars);
+            self.app.as_deref_mut().unwrap().open(apex_app::screens::nav::Dest::Acars);
             self.wait(50);
         }
         self.app.as_deref_mut().unwrap().render(&mut self.fb, &self.live, &self.dev, &self.s);
-        let mut l = ferrite_app::term::cmd::Line::new();
+        let mut l = apex_app::term::cmd::Line::new();
         for i in 0..512 {
-            if !ferrite_app::uistate::line(self.app.as_deref().unwrap(), &self.s, &self.dev, &self.live, i, &mut l) {
+            if !apex_app::uistate::line(self.app.as_deref().unwrap(), &self.s, &self.dev, &self.live, i, &mut l) {
                 break;
             }
         }
@@ -344,7 +344,7 @@ impl AcarsUi {
 
     /// Every message's page: OK on the list, then each message drawn, scrolled to its end and stepped on.
     pub fn every_page(&mut self) {
-        use ferrite_core::keys::Key;
+        use apex_core::keys::Key;
         self.render();
         self.key(Key::Menu, 50);
         for _ in 0..=self.log().len() {
@@ -373,8 +373,8 @@ impl Drop for AcarsUi {
 }
 
 /// The keys the ACARS screen takes, and a few it doesn't.
-const ACARS_KEYS: [ferrite_core::keys::Key; 10] = {
-    use ferrite_core::keys::Key::*;
+const ACARS_KEYS: [apex_core::keys::Key; 10] = {
+    use apex_core::keys::Key::*;
     [Up, Down, Left, Right, Menu, Exit, Star, Hash, Digit(5), Slot]
 };
 
@@ -384,8 +384,8 @@ const ACARS_KEYS: [ferrite_core::keys::Key; 10] = {
 /// days), a draw, the radio listening or a signal, the list cleared, the clock, the sample feed. A draw after each
 /// operation; at the end every message's page.
 pub fn acars_screen(data: &[u8]) {
-    use ferrite_core::acars::{encode, Fields};
-    use ferrite_core::msg::ModeLive;
+    use apex_core::acars::{encode, Fields};
+    use apex_core::msg::ModeLive;
     let Some((&flags, mut d)) = data.split_first() else { return };
     let mut u = AcarsUi::new(flags & 1 != 0, flags & 2 != 0);
     if flags & 4 != 0 {
@@ -451,7 +451,7 @@ pub fn acars_screen(data: &[u8]) {
             8 => u.dev.clock_min = (arg & 1 != 0).then_some(arg as u16 * 7 % 1440),
             9 => {
                 let now = u.t / 1000;
-                let _ = ferrite_app::acars::sample::feed(u.log(), arg as usize % 12, ferrite_app::acars::FREQS[arg as usize % ferrite_app::acars::FREQS.len()], now);
+                let _ = apex_app::acars::sample::feed(u.log(), arg as usize % 12, apex_app::acars::FREQS[arg as usize % apex_app::acars::FREQS.len()], now);
             }
             _ => {}
         }
@@ -460,12 +460,12 @@ pub fn acars_screen(data: &[u8]) {
     u.every_page();
 }
 
-/// ACARS-11: any audio through the ACARS receiver (`ferrite_core::acarsrx`, as the DSP task runs it, in blocks),
+/// ACARS-11: any audio through the ACARS receiver (`apex_core::acarsrx`, as the DSP task runs it, in blocks),
 /// then every frame it gives into the screen. Input: a byte picking the rate (the DSP task's 24 kHz; 12, 16 and
 /// 48 kHz, the receiver's range, for recordings at their own rate) and the block size, then 16-bit samples. Each
-/// frame fits the DSP task's queue slot ([`ferrite_core::acarsrx::FRAME_MAX`]) and parses. Returns the frames.
+/// frame fits the DSP task's queue slot ([`apex_core::acarsrx::FRAME_MAX`]) and parses. Returns the frames.
 pub fn acars_audio(data: &[u8]) -> usize {
-    use ferrite_core::acarsrx::{Demod, FRAME_MAX};
+    use apex_core::acarsrx::{Demod, FRAME_MAX};
     let Some((&cfg, rest)) = data.split_first() else { return 0 };
     let rate = [24_000, 12_000, 16_000, 48_000][(cfg & 3) as usize];
     let block = 1 + (cfg >> 2) as usize * 16;
@@ -474,14 +474,14 @@ pub fn acars_audio(data: &[u8]) -> usize {
     let mut frames: Vec<Vec<u8>> = Vec::new();
     let mut got = |f: &[u8]| {
         assert!(f.len() <= FRAME_MAX, "a frame of {} bytes", f.len());
-        assert!(ferrite_core::acars::parse(f).is_ok(), "a frame that doesn't parse: {f:02x?}");
+        assert!(apex_core::acars::parse(f).is_ok(), "a frame that doesn't parse: {f:02x?}");
         frames.push(f.to_vec());
     };
     for b in x.chunks(block) {
         dm.feed(b, &mut got);
     }
     // quiet after: a held copy goes out within HOLD_BITS
-    dm.feed(&vec![0; (ferrite_core::acarsrx::HOLD_BITS as usize + 8) * rate as usize / 2400], &mut got);
+    dm.feed(&vec![0; (apex_core::acarsrx::HOLD_BITS as usize + 8) * rate as usize / 2400], &mut got);
     if frames.is_empty() {
         return 0;
     }

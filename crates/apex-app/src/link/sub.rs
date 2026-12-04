@@ -6,7 +6,7 @@
 //! - `HEARD` and `MSGS` read the heard list and the messages (LINK-44); `MSG_SEND` queues a message exactly as the
 //!   radio's compose does (LINK-45).
 //! - `SUBSCRIBE` (LINK-46): the session is sent `EVENT`s unasked: a station heard, a message in or out, a message's
-//!   state, and the Live View's UI updates ([`ferrite_core::liveview`], LINK-47, LINK-48), within a byte rate that
+//!   state, and the Live View's UI updates ([`apex_core::liveview`], LINK-47, LINK-48), within a byte rate that
 //!   leaves Bluetooth room for the answers (LINK-36). One subscription per session; it ends with the session (a new
 //!   `HELLO`, a new connection) or when the session has sent nothing for [`ev::QUIET_MS`].
 
@@ -18,10 +18,10 @@ use crate::persist::Sink as PSink;
 use crate::term::cmd::Line;
 use crate::term::Sink;
 use crate::App;
-use ferrite_core::link::{self as wire, event as ev, msg, Status, MAX_PAYLOAD, MAX_WIRE};
-use ferrite_core::liveview::{fnv, Track, DICT_VERSION, FNV0, MORE};
-use ferrite_core::msg::{Device, LiveAll};
-use ferrite_ui::text::Buf;
+use apex_core::link::{self as wire, event as ev, msg, Status, MAX_PAYLOAD, MAX_WIRE};
+use apex_core::liveview::{fnv, Track, DICT_VERSION, FNV0, MORE};
+use apex_core::msg::{Device, LiveAll};
+use apex_ui::text::Buf;
 
 /// The APRS record's length (LINK-43): eight bytes, the custom path, FX.25 on transmit (APRS-45), then (protocol
 /// 4, decision 347) the message sound (APRS-6.1), symbol (APRS-47), TX delay (APRS-48), TX level (APRS-49), the
@@ -347,7 +347,7 @@ impl Session {
     /// [`ev::LISTS_QUIET_MS`] (a `WRITE_MANY` of many records: one event): what, then the lists generation; one list
     /// a call (channels, zones, then presets), the rest next time.
     fn lists_event<S: ChannelStore>(&mut self, st: &S, now: u32, out: &mut dyn Sink) {
-        use ferrite_core::link::what;
+        use apex_core::link::what;
         let v = st.lists_versions();
         if v != self.sub.lists_seen {
             (self.sub.lists_seen, self.sub.lists_at) = (v, now);
@@ -371,7 +371,7 @@ impl Session {
     /// record after a subscription).
     #[inline(never)]
     fn state_event<S: ChannelStore>(&mut self, app: &App, st: &S, dev: &Device, live: &LiveAll, now: u32, out: &mut dyn Sink) {
-        use ferrite_core::link::state as m;
+        use apex_core::link::state as m;
         if !self.sub.state_all && now.wrapping_sub(self.sub.state_at) < self.sub.gap_ms || self.sub.budget < 0 {
             return;
         }
@@ -668,7 +668,7 @@ pub(super) fn aprs_apply(app: &mut App, rec: &[u8], o: &mut Out) -> Status {
         (c.ambiguity, c.mic_e, c.telemetry) = (last[0], last[1], last[2] == 1);
         let n = c.comment.iter().position(|&b| b == 0).unwrap_or(COMMENT_LEN);
         // As the menu and the terminal check them (APRS-6.1, APRS-47 - APRS-52, APRS-54).
-        if c.sound as usize >= ferrite_core::tonegen::CHIMES.len() || c.symbol as usize >= crate::aprs::SYMBOLS.len() {
+        if c.sound as usize >= apex_core::tonegen::CHIMES.len() || c.symbol as usize >= crate::aprs::SYMBOLS.len() {
             return invalid(o, "message sound or symbol out of range");
         }
         if !(crate::aprs::TXDELAY_MIN..=crate::aprs::TXDELAY_MAX).contains(&c.txdelay) || c.tx_level > 2 {

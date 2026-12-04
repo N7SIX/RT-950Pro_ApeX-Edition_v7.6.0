@@ -1,11 +1,11 @@
 //! Measurement on real recordings, against multimon-ng. Needs the test data's `pocsag/` (found by
-//! `ferrite_fuzzkit::testdata_dir`'s rule; the Signal Identification Wiki recordings come from the testdata repo's
+//! `apex_fuzzkit::testdata_dir`'s rule; the Signal Identification Wiki recordings come from the testdata repo's
 //! `fetch/all.sh`); a recording that is missing is skipped.
 //!
 //! `cargo test --release -p upocsag --test report -- --ignored --nocapture`
 
 use std::collections::HashMap;
-use ferrite_fuzzkit::testdata_file;
+use apex_fuzzkit::testdata_file;
 use std::path::{Path, PathBuf};
 use upocsag::{Message, Receiver};
 

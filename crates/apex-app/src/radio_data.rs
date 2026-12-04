@@ -9,8 +9,8 @@ use crate::aprs_live::AprsLive;
 use crate::data::{Beacon, Data, Draft, Fix, Op, Pos, Sat, Station};
 use crate::gpsdata::GpsData;
 use core::cell::Cell;
-use ferrite_core::msg::GpsFix;
-use ferrite_ui::text::Buf;
+use apex_core::msg::GpsFix;
+use apex_ui::text::Buf;
 
 pub struct RadioData {
     pub aprs: AprsLive,

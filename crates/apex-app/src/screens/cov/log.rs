@@ -5,8 +5,8 @@ use super::*;
 use crate::chan::{Channel, ChannelStore, Name};
 use crate::data::{Data, Event, Fix, Pos, Src};
 use crate::screens::log::Log;
-use ferrite_core::freq::mhz;
-use ferrite_ui::text::Buf;
+use apex_core::freq::mhz;
+use apex_ui::text::Buf;
 
 /// A store with only these events (and the sample's fix, for distances).
 struct Events {
@@ -117,7 +117,7 @@ fn dsc_detail() {
     for want in ["Marine DSC", "Distress", "316001234", "Distress: sinking", "Position", "Distance"] {
         assert!(s.contains(want), "{want:?} in {s}");
     }
-    assert!(t.px(50, 80, ferrite_ui::gfx::RED) > 10, "distress in red");
+    assert!(t.px(50, 80, apex_ui::gfx::RED) > 10, "distress in red");
 }
 
 /// INBOX-8: AIS, DTMF, Selcall and waypoint arrivals each name their fields.

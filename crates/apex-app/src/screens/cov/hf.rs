@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::screens::hf::{self, Hf};
-use ferrite_core::freq::mhz;
-use ferrite_core::msg::ModeLive;
+use apex_core::freq::mhz;
+use apex_core::msg::ModeLive;
 
 fn hf_live(t: &mut T, loading: u8) {
     let f = t.app.set.hf.freq;

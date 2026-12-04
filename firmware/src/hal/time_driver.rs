@@ -19,7 +19,7 @@ use core::task::Waker;
 use critical_section::{CriticalSection, Mutex};
 use embassy_time_driver::Driver;
 use embassy_time_queue_utils::Queue;
-use ferrite_core::clocktree::{tick_count_safe, Tree, TICK_HZ};
+use apex_core::clocktree::{tick_count_safe, Tree, TICK_HZ};
 
 pub const IRQ: u16 = 29; // TMR3 global
 const UIF: u32 = 1 << 0; // overflow

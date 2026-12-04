@@ -10,11 +10,11 @@ use super::shared::*;
 use crate::data::Pos;
 use crate::App;
 use core::hash::Hash;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// A region of their own: the gate (nothing read from the store while the page shows the same thing). The page
@@ -49,11 +49,11 @@ impl App {
     /// refuses moves to 145.500 or 433.500, in band in every region. Users who chose the UK in setup found every
     /// key-up refused (Nov 17, 2026). A frequency the user tuned is never touched.
     pub(crate) fn region_start(&mut self) {
-        use ferrite_core::freq::mhz;
+        use apex_core::freq::mhz;
         let region = self.set.tx_region();
         for (i, (factory, start)) in [(mhz(146) + 52_000, mhz(145) + 50_000), (mhz(443) + 47_500, mhz(433) + 50_000)].into_iter().enumerate() {
             let s = &mut self.slots[i];
-            if s.vfo_mode && s.vfo == factory && ferrite_core::txplan::check(factory, region, false).is_err() {
+            if s.vfo_mode && s.vfo == factory && apex_core::txplan::check(factory, region, false).is_err() {
                 s.vfo = start;
             }
         }
@@ -86,7 +86,7 @@ impl App {
     }
 
     /// "Go" (INBOX-10, MENU-26): the active slot to a VFO on that frequency, then home.
-    pub(crate) fn go_freq(&mut self, f: ferrite_core::freq::Freq10) {
+    pub(crate) fn go_freq(&mut self, f: apex_core::freq::Freq10) {
         use crate::slot::{band_near, band_step};
         let a = self.active as usize;
         let region = self.set.region();
@@ -281,7 +281,7 @@ pub(crate) const TAG_W: i32 = 46;
 
 /// A two-line row at y, off-screen in bands with its part of the scroll cue (DISP-25).
 pub(crate) fn row2(lcd: &mut impl Panel, y: i32, r: &Row2, cue: w::Cue) {
-    ferrite_ui::canvas::banded(lcd, 0, y, 240, r.h(), BG, |b| {
+    apex_ui::canvas::banded(lcd, 0, y, 240, r.h(), BG, |b| {
         row2_now(b, y, r);
         cue.draw(b);
     });
@@ -416,7 +416,7 @@ pub(crate) fn head(lcd: &mut impl Panel, left: &[u8], right: &[u8]) {
 pub(crate) fn head_at(lcd: &mut impl Panel, y: i32, left: &[u8], right: &[u8]) {
     let rw = text4_width(right, &UI_12);
     // in bands: the old line goes straight to the new (DISP-25)
-    ferrite_ui::canvas::banded(lcd, 0, y, 240, 21, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 0, y, 240, 21, BG, |lcd| {
         lcd.text4_rows(8, y + 14, w::fit(left, &UI_12, 224 - rw - 12), &UI_12, SUB, BG, y, y + 20);
         w::field(lcd, 232 - rw, rw + 8, y, y + 20, y + 14, right, const { &w::st(&UI_12, SUB, BG, Align::Left) });
         lcd.fill(0, y + 20, 240, 1, LINE);
@@ -505,7 +505,7 @@ pub fn ring(lcd: &mut impl Panel, cx: i32, cy: i32, r: i32, t: i32, c: u16) {
 
 /// The compass (AprsStation, waypoint go): a ring, N at the top, the arrow to the target; None draws a dash.
 pub fn compass(lcd: &mut impl Panel, cx: i32, cy: i32, r: i32, deg: Option<u16>) {
-    ferrite_ui::canvas::banded(lcd, cx - r - 1, cy - r - 1, 2 * r + 3, 2 * r + 3, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, cx - r - 1, cy - r - 1, 2 * r + 3, 2 * r + 3, BG, |lcd| {
         ring(lcd, cx, cy, r, 2, LINE);
         lcd.text4(cx - 4, cy - r + 17, b"N", &UI_12, SUB, BG);
         match deg {

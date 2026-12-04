@@ -9,12 +9,12 @@ use super::{Cx, Hints, View};
 use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// Which feature's page.
@@ -90,7 +90,7 @@ impl QGrid {
     }
 
     /// Cell `i`'s value as shown, and whether it is greyed (the UI readback reads it too).
-    pub(crate) fn value(app: &App, dev: &ferrite_core::msg::Device, p: &[u8]) -> (Buf<24>, bool, bool) {
+    pub(crate) fn value(app: &App, dev: &apex_core::msg::Device, p: &[u8]) -> (Buf<24>, bool, bool) {
         let mut v = Buf::<24>::new();
         let dot = match groups::wired(app, dev, p, &mut v) {
             Some(d) => d,

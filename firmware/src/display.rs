@@ -1,7 +1,7 @@
 //! The ST7789 (uradio) as the drawing layer's panel. Only the UI task has one.
 
 use crate::bus::Lcd;
-use ferrite_ui::panel::{Panel, H, W};
+use apex_ui::panel::{Panel, H, W};
 use st7789::St7789;
 
 pub struct Screen(pub St7789<Lcd>);

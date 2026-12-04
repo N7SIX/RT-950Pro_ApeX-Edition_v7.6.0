@@ -2,8 +2,8 @@
 //! broadcast FM, and with the S-meter in dBm.
 
 use super::*;
-use ferrite_core::freq::mhz;
-use ferrite_core::msg::{ModeLive, SlotLive};
+use apex_core::freq::mhz;
+use apex_core::msg::{ModeLive, SlotLive};
 
 fn layout(l: u8) -> T {
     let mut t = T::ready();
@@ -111,7 +111,7 @@ fn activity_cards() {
     let name = on_channel(&mut t, other);
     t.shows(&name);
     let f = t.app.slot(other).freq();
-    t.shows(&String::from_utf8_lossy(ferrite_ui::widgets::freq3(f).as_bytes()));
+    t.shows(&String::from_utf8_lossy(apex_ui::widgets::freq3(f).as_bytes()));
     let third = (t.app.active + 2) % 3;
     t.live.slots[third as usize] = SlotLive { freq: mhz(147), scanning: true, hits: 4, last_hit: mhz(146) + 52_000, ..Default::default() };
     t.wait(100);

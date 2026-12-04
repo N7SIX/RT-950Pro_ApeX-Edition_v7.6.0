@@ -37,11 +37,11 @@
 macro_rules! redraw_box {
     // The body is compiled once, as one closure on a `Band`: straight to the panel when not clearing (size review #9).
     ($clear:expr, $lcd:ident, ($x:expr, $y:expr, $w:expr, $h:expr, $bg:expr), $body:block) => {{
-        let mut draw = |$lcd: &mut ferrite_ui::canvas::Band| $body;
+        let mut draw = |$lcd: &mut apex_ui::canvas::Band| $body;
         if $clear {
-            ferrite_ui::canvas::banded($lcd, $x, $y, $w, $h, $bg, &mut draw);
+            apex_ui::canvas::banded($lcd, $x, $y, $w, $h, $bg, &mut draw);
         } else {
-            draw(&mut ferrite_ui::canvas::direct($lcd));
+            draw(&mut apex_ui::canvas::direct($lcd));
         }
     }};
 }
@@ -111,11 +111,11 @@ mod cov;
 use crate::chan::ChannelStore;
 use crate::keys::KeyEvent;
 use crate::App;
-use ferrite_core::msg::{Device, LiveAll, SLOTS};
-use ferrite_ui::gfx::{Gfx as _, BG};
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::msg::{Device, LiveAll, SLOTS};
+use apex_ui::gfx::{Gfx as _, BG};
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 pub use shared::{Cx, Hints};
 
 /// SAFE-14's popup head: home keeps drawing under it (it lasts as long as PTT is held).
@@ -288,7 +288,7 @@ pub trait View: Copy {
 
     /// A key went down or up, before any press is decided; `code` is the matrix code when the firmware knows it
     /// ([`App::raw_key`]). Only the key test listens.
-    fn raw(self, _app: &mut App, _key: Option<ferrite_core::keys::Key>, _code: Option<u8>, _down: bool) {}
+    fn raw(self, _app: &mut App, _key: Option<apex_core::keys::Key>, _code: Option<u8>, _down: bool) {}
 
     /// Hold MENU (MENU-25): open this screen's options (the shared options page, [`opts`], or the screen's own
     /// options page drawn the same way) and return true; false when it has none, and a toast says "No options
@@ -382,7 +382,7 @@ impl Screen {
         each!(self, s => s.modal())
     }
 
-    pub(crate) fn raw(self, app: &mut App, key: Option<ferrite_core::keys::Key>, code: Option<u8>, down: bool) {
+    pub(crate) fn raw(self, app: &mut App, key: Option<apex_core::keys::Key>, code: Option<u8>, down: bool) {
         each!(self, s => s.raw(app, key, code, down))
     }
 
@@ -410,7 +410,7 @@ impl Screen {
 impl App {
     /// LINK-19.5: the screen's content drawn again, all of it, as a new screen draws it, into `lcd` (the readback's
     /// text listener); what the drawing keeps of what is on the panel ([`crate::Drawn`]) is put back after, so the
-    /// panel's next render goes on as if this never ran. One copy: the screens draw through a [`ferrite_ui::canvas`]
+    /// panel's next render goes on as if this never ran. One copy: the screens draw through a [`apex_ui::canvas`]
     /// band, as on the panel.
     #[inline(never)]
     pub(crate) fn render_texts<S: ChannelStore>(&mut self, lcd: &mut dyn Panel, live: &LiveAll, dev: &Device, store: &S) {
@@ -419,7 +419,7 @@ impl App {
         self.drawn.meter = [None; SLOTS];
         let cx = Cx { live, dev, store };
         let screen = self.screen;
-        screen.render(self, &mut ferrite_ui::canvas::direct(lcd), &cx);
+        screen.render(self, &mut apex_ui::canvas::direct(lcd), &cx);
         self.drawn = before;
     }
 
@@ -435,10 +435,10 @@ impl App {
     }
 
     fn render_all(&mut self, lcd: &mut impl Panel, live: &LiveAll, dev: &Device, store: &impl ChannelStore) {
-        if ferrite_ui::theme::get() != self.set.theme || ferrite_ui::theme::color() != self.set.theme_color {
+        if apex_ui::theme::get() != self.set.theme || apex_ui::theme::color() != self.set.theme_color {
             // 0 7 1 1 or 0 7 1 2 changed (or the settings were loaded): everything again, in the new colours.
-            ferrite_ui::theme::set(self.set.theme);
-            ferrite_ui::theme::set_color(self.set.theme_color);
+            apex_ui::theme::set(self.set.theme);
+            apex_ui::theme::set_color(self.set.theme_color);
             self.drawn.screen = None;
             self.drawn.sbar = None;
         }
@@ -454,7 +454,7 @@ impl App {
             qmenu::unseen(self); // the quick menu's box went with the content: drawn again whole over the screen
         }
         self.note_device(dev);
-        let t0 = ferrite_ui::prof::now();
+        let t0 = apex_ui::prof::now();
         if self.screen.bar() && !self.lpm_home() {
             let sb = self.status_bar(live, dev);
             if self.drawn.sbar != Some(sb) {
@@ -464,7 +464,7 @@ impl App {
         } else {
             self.drawn.sbar = None; // the screen draws its own; the status bar comes back whole
         }
-        ferrite_ui::prof::add(ferrite_ui::prof::SBAR, t0);
+        apex_ui::prof::add(apex_ui::prof::SBAR, t0);
         let popup_gone = self.drawn.popup_gone;
         if popup_gone {
             self.drawn.popup = 0;
@@ -497,7 +497,7 @@ impl App {
         }
         // HOME-17: while the quick menu's box is up the screen under it waits, so nothing draws through the box
         // (DISP-25); a cleared screen (or one under a popup that just went) is drawn whole first, the box over it.
-        let t0 = ferrite_ui::prof::now();
+        let t0 = apex_ui::prof::now();
         if cleared {
             // DISP-29: a new screen (or the panel woken) is drawn once, recorded, with the background only where its
             // content doesn't paint: clearing the area first sent most pixels twice. A screen too big to record (or
@@ -505,17 +505,17 @@ impl App {
             let before = self.drawn;
             let screen = self.screen;
             let (x, y, h) = (0, w::SBAR_H, w::HINT_Y - w::SBAR_H);
-            if !ferrite_ui::canvas::fresh(lcd, x, y, 240, h, BG, &mut |b| screen.render(self, b, &cx)) {
+            if !apex_ui::canvas::fresh(lcd, x, y, 240, h, BG, &mut |b| screen.render(self, b, &cx)) {
                 self.drawn = before;
                 lcd.fill(x, y, 240, h, BG);
-                self.screen.render(self, &mut ferrite_ui::canvas::direct(lcd), &cx);
+                self.screen.render(self, &mut apex_ui::canvas::direct(lcd), &cx);
             }
         } else if popup_gone || !(qmenu::frozen(self) || popup_frozen) {
             // through a band that passes straight on, so each screen's drawing is compiled once (as `fresh`'s)
-            self.screen.render(self, &mut ferrite_ui::canvas::direct(lcd), &cx);
+            self.screen.render(self, &mut apex_ui::canvas::direct(lcd), &cx);
         }
-        ferrite_ui::prof::add(ferrite_ui::prof::SCREEN, t0);
-        let t0 = ferrite_ui::prof::now();
+        apex_ui::prof::add(apex_ui::prof::SCREEN, t0);
+        let t0 = apex_ui::prof::now();
         self.render_hint(lcd);
         qmenu::draw(self, lcd);
         // A shortcut's popup sits over the screen: drawn after it every time, as the screen may have drawn under it.
@@ -530,7 +530,7 @@ impl App {
         } else {
             self.drawn.popup = 0;
         }
-        ferrite_ui::prof::add(ferrite_ui::prof::HINT, t0);
+        apex_ui::prof::add(apex_ui::prof::HINT, t0);
     }
 }
 

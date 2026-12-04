@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::slot::{band_mode, mode_am, mode_narrow, on_833, step_833, Item, NAM, SLOT_MODE_IDS, STEP_833, STEPS};
-use ferrite_core::msg::Param;
-use ferrite_core::txplan::Region;
+use apex_core::msg::Param;
+use apex_core::txplan::Region;
 use std::vec::Vec;
 
 const MHZ118: Freq10 = 11_800_000;
@@ -98,7 +98,7 @@ fn nam_is_receive_only() {
     let mut t = T::new();
     t.app.radio.tx_built = true;
     t.app.slots[0].cfg_mut().mode = NAM;
-    assert_eq!(crate::screens::transmit::refusal(&t.app, 0), Some(ferrite_core::txplan::Refusal::AmRxOnly));
+    assert_eq!(crate::screens::transmit::refusal(&t.app, 0), Some(apex_core::txplan::Refusal::AmRxOnly));
 }
 
 /// VFO-18.1: on the 8.33 kHz step, typing three decimals within 50 Hz of a channel (118.008, 118.017) tunes that

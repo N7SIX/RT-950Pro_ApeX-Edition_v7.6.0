@@ -1,16 +1,16 @@
 //! Renders of APRS mode (manual chapter 25, APRS-15 to APRS-20) into `target/sim/`: slot C's APRS card, small
 //! and large, the beacon waiting for the relay, and the messages list with sent messages in their states. The
-//! simulated APRS task ([`ferrite_app::sample::Sample::aprs_tick`]) runs once a second as in the simulator.
+//! simulated APRS task ([`apex_app::sample::Sample::aprs_tick`]) runs once a second as in the simulator.
 
-use ferrite_app::data::{Data, Draft, Op};
-use ferrite_app::sample::Sample;
-use ferrite_app::screens::nav::Dest;
-use ferrite_app::App;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::Device;
-use ferrite_sim::fake;
-use ferrite_ui::fb::FrameBuffer;
-use ferrite_ui::text::Buf;
+use apex_app::data::{Data, Draft, Op};
+use apex_app::sample::Sample;
+use apex_app::screens::nav::Dest;
+use apex_app::App;
+use apex_core::keys::Key;
+use apex_core::msg::Device;
+use apex_sim::fake;
+use apex_ui::fb::FrameBuffer;
+use apex_ui::text::Buf;
 
 struct Shot {
     app: App,
@@ -35,15 +35,15 @@ impl Shot {
             self.radio.step(self.t as f32 / 1000.0, self.app.active());
             if self.t.is_multiple_of(1000) {
                 let a = &mut self.app;
-                let ok = ferrite_core::txplan::relay_ok(a.tuned_freq(a.active()), a.aprs_freq());
+                let ok = apex_core::txplan::relay_ok(a.tuned_freq(a.active()), a.aprs_freq());
                 // APRS-29: beacons alone run the beacon's timer too (the card's countdown).
-                let on = a.aprs_on() || a.aprs_holder() == Some(ferrite_app::aprs::Holder::Beacon);
+                let on = a.aprs_on() || a.aprs_holder() == Some(apex_app::aprs::Holder::Beacon);
                 let n = self.store.aprs_tick(self.t / 1000, on, ok);
                 if let Some((from, text)) = n.inbound {
                     a.notify(from.as_bytes(), text.as_bytes(), false);
                 }
                 if let Some(what) = n.tx {
-                    if ferrite_app::screens::transmit::auto_tx(a, 2, what.as_bytes()) {
+                    if apex_app::screens::transmit::auto_tx(a, 2, what.as_bytes()) {
                         self.radio.burst(2);
                     }
                 }

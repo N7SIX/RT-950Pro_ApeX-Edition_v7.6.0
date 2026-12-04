@@ -176,7 +176,7 @@ class FakeRadio:
         self.chip = bytearray(b"\xff" * (4 << 20))
         self.ops, self.n, self.stamped = [], 0, False
         # protocol 1's HELLO answer: protocol, max payload, may go on, version, build, caps, layouts, lists generation
-        self.hello = bytes([1, 240, 1, 7]) + b"Ferrite" + bytes([1, 0]) + bytes(layouts) + bytes(4)
+        self.hello = bytes([1, 240, 1, 7]) + b"ApeX  " + bytes([1, 0]) + bytes(layouts) + bytes(4)
 
     def ask(self, ty, p):
         self.n += 1

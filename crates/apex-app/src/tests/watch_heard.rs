@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::persist::{Persist, Sink, SliceSource};
-use ferrite_core::watch::{self, Watch};
+use apex_core::watch::{self, Watch};
 
 /// The settings record's bytes after its flag byte (the `then` fields: the power-on message, the subtone level,
 /// the scan resume and priority check, the Transmit group's tones, the GPS settings, the KISS port, the pager

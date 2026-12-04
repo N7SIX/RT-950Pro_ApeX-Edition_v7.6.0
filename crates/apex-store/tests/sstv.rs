@@ -2,21 +2,21 @@
 //! rows, end), the next slot gets ready, the screen shows it, and a picture written over the link lands in a
 //! "to send" slot without stopping the store (SSTV-4.5).
 
-use ferrite_app::chan::ChannelStore;
-use ferrite_app::data::NoData;
-use ferrite_app::settings::Settings;
-use ferrite_app::sstv::{headers, VIEW_CARD};
-use ferrite_app::App;
-use ferrite_core::sstv::{self, Event, Header, HEADER_LEN, ROW_LEN, WIDTH};
-use ferrite_core::usstv;
-use ferrite_store::sim::SimFlash;
-use ferrite_store::FlashStore;
+use apex_app::chan::ChannelStore;
+use apex_app::data::NoData;
+use apex_app::settings::Settings;
+use apex_app::sstv::{headers, VIEW_CARD};
+use apex_app::App;
+use apex_core::sstv::{self, Event, Header, HEADER_LEN, ROW_LEN, WIDTH};
+use apex_core::usstv;
+use apex_store::sim::SimFlash;
+use apex_store::FlashStore;
 
 type Store = FlashStore<SimFlash, NoData>;
 
 fn app() -> App {
     let set: &'static mut Settings = Box::leak(Box::new(Settings::DEFAULT));
-    let alert: &'static mut ferrite_app::screens::alert::AlertInfo = Box::leak(Box::new(ferrite_app::screens::alert::AlertInfo::NONE));
+    let alert: &'static mut apex_app::screens::alert::AlertInfo = Box::leak(Box::new(apex_app::screens::alert::AlertInfo::NONE));
     App::new(set, alert)
 }
 
@@ -117,7 +117,7 @@ fn oldest_received_is_written_over() {
 /// SSTV-4.5: a link write inside the picture slots is a picture's: the store keeps running (no update state).
 #[test]
 fn console_picture_write_leaves_the_store_running() {
-    use ferrite_app::data::DataWrite;
+    use apex_app::data::DataWrite;
     let st = mount();
     let a0 = sstv::slot_addr(0);
     assert!(st.data().picture_write(DataWrite::Erase(a0)));
@@ -133,7 +133,7 @@ fn console_picture_write_leaves_the_store_running() {
 /// goes in, so the picture isn't programmed over them.
 #[test]
 fn old_bytes_in_a_slot_are_erased_first() {
-    use ferrite_app::data::DataWrite;
+    use apex_app::data::DataWrite;
     let st = mount();
     // old bytes in slot 1, header sector and pixels, no magic
     for off in [0u32, 4096, 4096 + 100 * 640] {
@@ -158,7 +158,7 @@ fn old_bytes_in_a_slot_are_erased_first() {
 /// is left alone.
 #[test]
 fn a_picture_holds_the_squelch_open() {
-    use ferrite_core::msg::RadioCmd;
+    use apex_core::msg::RadioCmd;
     let st = mount();
     let mut a = app();
     a.sstv_open(&st);
@@ -181,9 +181,9 @@ fn a_picture_holds_the_squelch_open() {
 
 /// The readback's lines (LINK-19) as text.
 fn readback(a: &App, st: &Store) -> Vec<String> {
-    let (dev, live) = (ferrite_core::msg::Device::default(), ferrite_core::msg::LiveAll::default());
-    let mut l = ferrite_app::term::cmd::Line::new();
-    (0..).map_while(|i| ferrite_app::uistate::line(a, st, &dev, &live, i, &mut l).then(|| String::from_utf8_lossy(l.as_bytes()).into_owned())).collect()
+    let (dev, live) = (apex_core::msg::Device::default(), apex_core::msg::LiveAll::default());
+    let mut l = apex_app::term::cmd::Line::new();
+    (0..).map_while(|i| apex_app::uistate::line(a, st, &dev, &live, i, &mut l).then(|| String::from_utf8_lossy(l.as_bytes()).into_owned())).collect()
 }
 
 fn sstv_line(a: &App, st: &Store) -> String {
@@ -193,7 +193,7 @@ fn sstv_line(a: &App, st: &Store) -> String {
 /// SSTV-3.1: the readback's `sstv` line: the picture shown and what it is, the Send page's mode, a picture coming in.
 #[test]
 fn readback_says_what_the_sstv_screen_shows() {
-    use ferrite_core::keys::Key;
+    use apex_core::keys::Key;
     let st = mount();
     let mut a = app();
     let mut t = 1000;
@@ -205,7 +205,7 @@ fn readback_says_what_the_sstv_screen_shows() {
     for k in [Key::Menu, Key::Digit(0), Key::Digit(3), Key::Digit(7)] {
         press(&mut a, k); // MENU 0 3 7 (SSTV-1)
     }
-    assert!(matches!(a.screen(), ferrite_app::screens::Screen::Sstv(_)), "MENU 0 3 7 opens SSTV");
+    assert!(matches!(a.screen(), apex_app::screens::Screen::Sstv(_)), "MENU 0 3 7 opens SSTV");
     a.sstv_prepare(&st);
     let t = sstv_line(&a, &st);
     assert!(t.contains("view=\"card\"") && t.contains("page=\"main\"") && !t.contains(" rx="), "{t}");
@@ -232,9 +232,9 @@ fn readback_says_what_the_sstv_screen_shows() {
 
 /// The SSTV screen's three lines under the picture (SSTV-3), as text.
 fn info(a: &App, st: &Store) -> [String; 3] {
-    use ferrite_ui::text::Buf;
+    use apex_ui::text::Buf;
     let (mut l1, mut l2, mut l3) = (Buf::<40>::new(), Buf::<40>::new(), Buf::<40>::new());
-    ferrite_app::screens::sstv::Sstv::info(a, st, None, &mut l1, &mut l2, &mut l3);
+    apex_app::screens::sstv::Sstv::info(a, st, None, &mut l1, &mut l2, &mut l3);
     [l1, l2, l3].map(|l| String::from_utf8_lossy(l.as_bytes()).into_owned())
 }
 
@@ -244,9 +244,9 @@ fn info(a: &App, st: &Store) -> [String; 3] {
 /// (the older pictures stay); a picked mode's picture ends back on Auto. Every line fits the screen's 224 px.
 #[test]
 fn hash_picks_the_receive_mode() {
-    use ferrite_core::keys::Key;
-    use ferrite_ui::assets::{UI_12, UI_12B};
-    use ferrite_ui::gfx::text4_width;
+    use apex_core::keys::Key;
+    use apex_ui::assets::{UI_12, UI_12B};
+    use apex_ui::gfx::text4_width;
     let st = mount();
     let mut a = app();
     let mut t = 1000;

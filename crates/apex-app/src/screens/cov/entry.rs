@@ -4,8 +4,8 @@
 use super::*;
 use crate::data::Data;
 use crate::screens::entry::{self, Entry, EntryFor, FreqSet};
-use ferrite_core::freq::mhz;
-use ferrite_core::txplan::Region;
+use apex_core::freq::mhz;
+use apex_core::txplan::Region;
 
 fn digits(t: &mut T, ds: &[u8]) {
     for &d in ds {
@@ -82,7 +82,7 @@ fn range_edges() {
     entry::open_setting(&mut t.app, FreqSet::RangeEnd(0));
     t.draw();
     t.shows("Range end, MHz");
-    t.shows(&String::from_utf8_lossy(ferrite_ui::widgets::freq3(p.end).as_bytes()));
+    t.shows(&String::from_utf8_lossy(apex_ui::widgets::freq3(p.end).as_bytes()));
     let f = p.start + 100_000;
     t.app.screen = Screen::Entry(Entry::with_freq(EntryFor::Setting(FreqSet::RangeEnd(0)), f));
     t.tap(Key::Menu);

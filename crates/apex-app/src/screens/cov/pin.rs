@@ -46,7 +46,7 @@ fn power_on_misses_and_wait() {
         t.tap(Key::Menu);
         if k == 0 {
             t.shows("2 attempts left");
-            assert!(t.px(150, 200, ferrite_ui::gfx::AMBER) > 0);
+            assert!(t.px(150, 200, apex_ui::gfx::AMBER) > 0);
         }
         if k == 1 {
             t.shows("1 attempt left");

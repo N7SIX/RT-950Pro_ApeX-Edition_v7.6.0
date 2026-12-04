@@ -12,20 +12,20 @@ use super::Cx;
 use crate::chan::ChannelStore;
 use crate::slot::{band_name, card_tone, mode_chip, shift_text, Item, STEPS};
 use crate::App;
-use ferrite_core::msg::{LiveAll, ModeLive, RadioCmd, SCOPE_BARS, SLOTS};
-use ferrite_ui::assets::*;
-use ferrite_ui::canvas;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::msg::{LiveAll, ModeLive, RadioCmd, SCOPE_BARS, SLOTS};
+use apex_ui::assets::*;
+use apex_ui::canvas;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 
 /// The strip's step: 4 kHz, so 56 bars cover about ±112 kHz.
 pub const STRIP_STEP: u16 = 400;
 
 /// The strip's start (MODE-2, from [`App::reconcile_mode`]): stock's 10 ms a point (dwell is in 0.1 ms; at 1 ms
 /// the strip starved the UI on the radio, Oct 12, 2026) around the active frequency.
-pub(crate) fn send_strip(app: &mut App, f: ferrite_core::freq::Freq10) {
+pub(crate) fn send_strip(app: &mut App, f: apex_core::freq::Freq10) {
     app.out.push(RadioCmd::ScopeCfg { bars: scope::STRIP_BARS as u8, dwell: 100, strip: true });
     app.out.push(RadioCmd::Sweep { centre: f, step: STRIP_STEP, on: true });
 }

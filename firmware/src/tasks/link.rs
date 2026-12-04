@@ -1,15 +1,15 @@
 //! Link: the programming cable (UART4) and Bluetooth (USART1 to the BT513, roadmap 3d). Each port carries the
 //! terminal (manual chapter 37), the link protocol (chapter 29) or KISS (chapter 26): received bytes go to the
-//! UI task, which runs them next to the App ([`ferrite_app::ports`] decides which), and what they send comes
+//! UI task, which runs them next to the App ([`apex_app::ports`] decides which), and what they send comes
 //! back here. This task owns both UARTs and the module's power: the cable's rate changes `BAUD` agrees (LINK-11)
 //! happen here, after the answer has gone; Bluetooth runs at the module's resting 9600 (LINK-25), its bytes sent
 //! only when USART1 can take one without waiting (about 1 ms each), in bursts with gaps the module can forward over
 //! BLE (LINK-36).
 
 use crate::board::BT_PWR;
-use ferrite_radio::bt::BtPower;
-use ferrite_radio::cable::Flow;
-use ferrite_core::link::{bt_other_rate, BtPace, BtPacer, BT_BAUD, BT_FAST};
+use apex_radio::bt::BtPower;
+use apex_radio::cable::Flow;
+use apex_core::link::{bt_other_rate, BtPace, BtPacer, BT_BAUD, BT_FAST};
 use crate::chan::{BT_HELLOS, BT_IN, BT_LINK_BAUD, BT_LINK_ON, BT_ON, BT_OUT, BT_PACE, BT_PACE_FAST, BT_RATE, CABLE_BAUD, DRY_TX, LINK_BAUD, LINK_HELLOS, LINK_ON, RF_BUSY_KEYED, RF_STATE, TERM_IN, TERM_OUT, TERM_WAKE};
 use crate::hal::uart;
 use crate::report::{UART_BT, UART_CPS};
@@ -58,7 +58,7 @@ impl Port {
     /// Whether a byte may go now (TX-43: never on the cable while keyed, but with Dry TX on; SND-14: never
     /// on the cable with a speaker mic connected).
     fn may_send(&self) -> bool {
-        !self.cable || ferrite_radio::cable::may_send(RF_STATE.load(Relaxed) & RF_BUSY_KEYED != 0, DRY_TX.load(Relaxed), spkmic())
+        !self.cable || apex_radio::cable::may_send(RF_STATE.load(Relaxed) & RF_BUSY_KEYED != 0, DRY_TX.load(Relaxed), spkmic())
     }
 
     /// Received bytes into the UI's ring (only what it has room for: the rest waits in the UART's ring, never
@@ -138,7 +138,7 @@ impl Port {
 /// A speaker mic is in the side connector (SND-12, the input task's debounced state), or PC15 reads low (connected)
 /// while that is still being decided (the boot check, a change): the cable goes quiet at the first sign of one.
 fn spkmic() -> bool {
-    use ferrite_core::acc::{CHANGING, ON};
+    use apex_core::acc::{CHANGING, ON};
     let a = crate::chan::ACCESSORY.load(Relaxed);
     a & ON != 0 || a & CHANGING != 0 && !crate::board::ACC_DET.read()
 }
@@ -203,7 +203,7 @@ pub async fn task() {
     let mut bt_probation: Option<(Instant, u16)> = None;
     let mut bt_framing = uart::errors(UART_BT).0;
     let mut bt_swapped = Instant::now();
-    // 0 9 2 1 and PB9 (`ferrite_radio::bt`, host-tested).
+    // 0 9 2 1 and PB9 (`apex_radio::bt`, host-tested).
     let mut bt_pw = BtPower::default();
     // Whose turn it is to send when both ports have bytes waiting.
     let mut bt_turn = false;

@@ -1,11 +1,11 @@
 //! Satellite mode's records (manual chapter 28a, SAT-2; decision 340): up to 32 satellites in the 8 KB region at
-//! 0x006000 (layout 3, `ferrite_core::layout::SATELLITES`), the satellites' info (the declination and where the list
+//! 0x006000 (layout 3, `apex_core::layout::SATELLITES`), the satellites' info (the declination and where the list
 //! came from, SAT-18, SAT-21) and each satellite's choices (trim, FD/HD, transponder, uplink power: SAT-8, SAT-11,
 //! SAT-22) kept by its catalogue number, so a list Console writes again keeps them.
 //!
 //! Two sectors, each:
 //! - 16 records of [`REC`] bytes from its start (sector 0: places 0-15, sector 1: 16-31): the link's 152-byte
-//!   record (`ferrite_core::sat::wire`), 0xFF to byte 190, then a CRC-16 of the 190 before; erased or a bad CRC is
+//!   record (`apex_core::sat::wire`), 0xFF to byte 190, then a CRC-16 of the 190 before; erased or a bad CRC is
 //!   an empty place;
 //! - from byte 3072 to the scratch footer's 32 bytes, a log: sector 0 holds the info (31 slots of 32 bytes: the
 //!   16-byte info, 0xFF, a CRC-16 at 30), sector 1 the choices (62 slots of 16 bytes: catalogue number, the 6 bytes
@@ -21,11 +21,11 @@
 use crate::scratch::{self, FOOTER_AT};
 use crate::{crc16, u32_at, Nor, Result, SECTOR};
 use core::cell::{Cell, RefCell};
-use ferrite_app::data::{Data, Op};
-use ferrite_core::layout::SATELLITES;
-use ferrite_core::sat::data::Prefs;
-use ferrite_core::sat::wire::{self, Info, INFO_LEN, REC_LEN};
-use ferrite_core::sat::{Sat, SatSource};
+use apex_app::data::{Data, Op};
+use apex_core::layout::SATELLITES;
+use apex_core::sat::data::Prefs;
+use apex_core::sat::wire::{self, Info, INFO_LEN, REC_LEN};
+use apex_core::sat::{Sat, SatSource};
 
 /// A record's length in flash (the link's record, padding, CRC-16).
 pub const REC: usize = 192;

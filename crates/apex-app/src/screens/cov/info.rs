@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::screens::info::{Info, Page};
-use ferrite_core::msg::CalState;
+use apex_core::msg::CalState;
 
 fn page(t: &mut T, page: Page) -> String {
     t.app.open(Dest::About);
@@ -126,7 +126,7 @@ fn accepting_a_changed_calibration() {
 /// "Not checked", not "Changed", and About offers no OK for it.
 #[test]
 fn calibration_page_names_the_check() {
-    use ferrite_core::msg::CalFault;
+    use apex_core::msg::CalFault;
     let mut t = T::ready();
     healthy(&mut t);
     assert!(page(&mut t, Page::Calibration).contains("Passed"));

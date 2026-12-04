@@ -2,13 +2,13 @@
 //! warning, the PIN, About and its pages, the key test, the link screens, FM broadcast, HF mode, the alert and
 //! the menu's groups. Each is reached the way the radio reaches it (keys, or the hook the firmware calls).
 
-use ferrite_sim::fake;
-use ferrite_app::screens::alert::AlertInfo;
-use ferrite_app::screens::nav::Dest;
-use ferrite_app::App;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::Device;
-use ferrite_ui::fb::FrameBuffer;
+use apex_sim::fake;
+use apex_app::screens::alert::AlertInfo;
+use apex_app::screens::nav::Dest;
+use apex_app::App;
+use apex_core::keys::Key;
+use apex_core::msg::Device;
+use apex_ui::fb::FrameBuffer;
 
 struct Shot {
     app: App,
@@ -89,7 +89,7 @@ pub fn run(scale: u32) {
     s.run(500);
 
     // Setup, from the first-boot hook (BOOT-12), with the mock-ups' answers: from nothing set.
-    s.app.settings_mut().callsign = ferrite_app::settings::Text::EMPTY;
+    s.app.settings_mut().callsign = apex_app::settings::Text::EMPTY;
     s.app.settings_mut().set_region(None);
     s.app.first_boot();
     s.save("setup-1-welcome");
@@ -143,7 +143,7 @@ pub fn run(scale: u32) {
     s.keys(&[D(5), D(0), Key::Menu]);
     // With an owner card (PIN-2.1).
     let keep = (s.app.settings().owner, s.app.settings().boot_card);
-    ferrite_app::sample::owner_card(s.app.settings_mut());
+    apex_app::sample::owner_card(s.app.settings_mut());
     s.app.ask_pin();
     s.save("pin-owner");
     s.keys(&[D(1), D(9), D(5), D(0), Key::Menu]);

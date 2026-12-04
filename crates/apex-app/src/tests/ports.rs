@@ -5,13 +5,13 @@
 
 use crate::link;
 use crate::chan::ChannelStore;
-use ferrite_core::link::what;
+use apex_core::link::what;
 use crate::ports::{Port, Ports, To, BT_IDLE_MS};
 use crate::sample::Sample;
 use crate::term::Sink;
 use crate::{App, Screen};
-use ferrite_core::link::{self as wire, msg, Status, MAX_WIRE};
-use ferrite_core::msg::{Device, LiveAll};
+use apex_core::link::{self as wire, msg, Status, MAX_WIRE};
+use apex_core::msg::{Device, LiveAll};
 use std::vec::Vec;
 
 #[derive(Default)]
@@ -235,7 +235,7 @@ fn kiss_over_bluetooth_in_ble_writes() {
 fn bluetooth_goes_quiet() {
     let mut r = Rig::new();
     assert_eq!(crate::ports::BT_BAUD, 9_600, "the module's resting rate (LINK-25)");
-    for rate in ferrite_core::link::RATES.into_iter().filter(|&x| x != 115_200) {
+    for rate in apex_core::link::RATES.into_iter().filter(|&x| x != 115_200) {
         assert_eq!(r.ask(Port::Bt, msg::BAUD, &rate.to_le_bytes()), Status::Refused as u8, "{rate}: not a module rate");
     }
     assert_eq!(r.ask(Port::Bt, msg::BAUD, &115_200u32.to_le_bytes()), 0, "the unlocked rate");
@@ -277,7 +277,7 @@ fn bluetooth_off_by_default() {
 #[test]
 fn a_session_on_each_port() {
     let mut r = Rig::new();
-    let hello = [ferrite_core::link::PROTOCOL];
+    let hello = [apex_core::link::PROTOCOL];
     assert_eq!(r.ask(Port::Cable, msg::HELLO, &hello), 0);
     assert_eq!(r.ask(Port::Bt, msg::HELLO, &hello), 0);
     assert!(r.p.link_on(Port::Cable, r.now) && r.p.link_on(Port::Bt, r.now), "both running");
@@ -307,20 +307,20 @@ fn a_session_on_each_port() {
 #[test]
 fn writes_one_port_at_a_time() {
     let mut r = Rig::new();
-    let hello = [ferrite_core::link::PROTOCOL];
+    let hello = [apex_core::link::PROTOCOL];
     assert_eq!(r.ask(Port::Cable, msg::HELLO, &hello), 0);
     assert_eq!(r.ask(Port::Bt, msg::HELLO, &hello), 0);
     assert_eq!(r.ask(Port::Cable, msg::BEGIN, &1u16.to_le_bytes()), 0);
     assert_eq!(r.ask(Port::Bt, msg::BEGIN, &1u16.to_le_bytes()), Status::Busy as u8);
-    assert_eq!(r.ask(Port::Bt, msg::DELETE, &[ferrite_core::link::what::CHANNEL, 0, 0]), Status::Busy as u8);
-    let read = [ferrite_core::link::what::SETTINGS, 0, 0, 0, 0, 100];
+    assert_eq!(r.ask(Port::Bt, msg::DELETE, &[apex_core::link::what::CHANNEL, 0, 0]), Status::Busy as u8);
+    let read = [apex_core::link::what::SETTINGS, 0, 0, 0, 0, 100];
     assert_eq!(r.ask(Port::Bt, msg::READ, &read), 0, "reads go on");
     assert_eq!(r.ask(Port::Cable, msg::END, &[]), 0);
     assert_eq!(r.ask(Port::Bt, msg::BEGIN, &1u16.to_le_bytes()), 0, "free again");
     assert_eq!(r.ask(Port::Cable, msg::BEGIN, &1u16.to_le_bytes()), Status::Busy as u8, "and the other way");
     assert_eq!(r.ask(Port::Bt, msg::END, &[]), 0);
     // a record half written counts too
-    let mut w = std::vec![ferrite_core::link::what::SETTINGS, 0, 0, 0, 0];
+    let mut w = std::vec![apex_core::link::what::SETTINGS, 0, 0, 0, 0];
     w.extend_from_slice(&300u16.to_le_bytes());
     w.extend_from_slice(&[0u8; 100]);
     assert_eq!(r.ask(Port::Cable, msg::WRITE, &w), 0, "the first part of three");
@@ -332,10 +332,10 @@ fn writes_one_port_at_a_time() {
 /// either port unkeys.
 #[test]
 fn one_remote_keyer() {
-    use ferrite_core::link::{key, Ptt};
+    use apex_core::link::{key, Ptt};
     let mut r = Rig::new();
     r.app.radio.tx_built = true;
-    r.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    r.app.set_region(Some(apex_core::txplan::Region::Us), false);
     while r.app.pop_cmd().is_some() {}
     let ptt = |p: Ptt| {
         let mut b = [0u8; 3];
@@ -392,15 +392,15 @@ fn live_for_the_clock() {
 
 /// A PC's side of LINK-51: its windows and counts, its requests coded, the radio's frames decoded.
 struct Pc {
-    up: ferrite_core::linkz::LzEnc<{ ferrite_core::linkz::UP }>,
-    down: ferrite_core::linkz::LzDec<{ ferrite_core::linkz::DOWN }>,
+    up: apex_core::linkz::LzEnc<{ apex_core::linkz::UP }>,
+    down: apex_core::linkz::LzDec<{ apex_core::linkz::DOWN }>,
     up_n: u8,
     down_n: u8,
 }
 
 impl Pc {
     fn new() -> Self {
-        Pc { up: ferrite_core::linkz::LzEnc::new(), down: ferrite_core::linkz::LzDec::new(), up_n: 0, down_n: 0 }
+        Pc { up: apex_core::linkz::LzEnc::new(), down: apex_core::linkz::LzDec::new(), up_n: 0, down_n: 0 }
     }
 
     /// A request's wire bytes (coded when shorter).
@@ -449,7 +449,7 @@ impl Pc {
 /// (The caps byte is the seventh from last: the two layout bytes, LINK-62, and the lists generation, LINK-71, end the
 /// answer.)
 fn compression_first_come_first_served() {
-    use ferrite_core::link::caps;
+    use apex_core::link::caps;
     let mut r = Rig::new();
     let mut hello = std::vec![wire::PROTOCOL, 1, 0, 0, 0, 0, 0, 0, 0];
     hello.extend_from_slice(b"test");
@@ -525,7 +525,7 @@ fn compression_first_come_first_served() {
 /// `HELLO`, or the session going quiet, stops it.
 #[test]
 fn receive_audio_cable_only_and_opt_in() {
-    use ferrite_core::rxaudio::{self, Block, NO_SLOT, SQ_OPEN};
+    use apex_core::rxaudio::{self, Block, NO_SLOT, SQ_OPEN};
     let mut r = Rig::new();
     assert_eq!(r.ask(Port::Cable, msg::HELLO, &[wire::PROTOCOL, 0]), 0);
     assert_eq!(r.p.audio_wanted(r.now), 0, "off until asked");
@@ -567,7 +567,7 @@ fn receive_audio_cable_only_and_opt_in() {
 /// ([`Ports::audio`]) leaves to the DSP task.
 #[test]
 fn raw_audio_bench_only() {
-    use ferrite_core::rawaudio::{BLOCK, MODE_12K, MODE_16K};
+    use apex_core::rawaudio::{BLOCK, MODE_12K, MODE_16K};
     let mut r = Rig::new();
     assert_eq!(r.ask(Port::Cable, msg::HELLO, &[wire::PROTOCOL, 0]), 0);
     for (m, hz) in [(MODE_12K, 12_000u16), (MODE_16K, 16_000)] {
@@ -577,7 +577,7 @@ fn raw_audio_bench_only() {
             want.extend_from_slice(&(BLOCK as u16).to_le_bytes());
             assert_eq!((s, rest), (0, want));
             assert_eq!(r.p.audio_wanted(r.now), m);
-            r.p.audio(&[0; ferrite_core::rxaudio::BLOCK], &LiveAll::default(), r.now + 2000, &mut r.cable);
+            r.p.audio(&[0; apex_core::rxaudio::BLOCK], &LiveAll::default(), r.now + 2000, &mut r.cable);
             assert!(r.cable.0.is_empty(), "no µ-law keep-alive in a raw mode");
         } else {
             assert_eq!(s, Status::Refused as u8);
@@ -629,7 +629,7 @@ fn receive_audio_without_room_is_counted() {
     assert!(r.p.listening());
     let mut live = LiveAll::default();
     live.slots[0].squelch_open = true;
-    let blk = [0u8; ferrite_core::rxaudio::BLOCK];
+    let blk = [0u8; apex_core::rxaudio::BLOCK];
     assert_eq!(r.p.audio_noroom(), 0);
     r.p.audio(&blk, &live, r.now, &mut Full);
     r.p.audio(&blk, &live, r.now + 32, &mut Full);
@@ -641,7 +641,7 @@ fn receive_audio_without_room_is_counted() {
 #[cfg(feature = "line-cmds")]
 #[test]
 fn debug_requests_one_at_a_time() {
-    use ferrite_core::msg::{DebugAns, DebugReq, GGA_MAX};
+    use apex_core::msg::{DebugAns, DebugReq, GGA_MAX};
     let gga = || {
         let mut data = [0u8; GGA_MAX];
         let g = b"$GPGGA,1,4525.2950,N,07541.8600,W,1,09,0.9,71.2,M,-34.0,M,,*00";
@@ -731,7 +731,7 @@ fn cable_port_kiss_drops_to_kiss() {
 /// LINK-47: one Live View at a time: the newest subscription's port has it and the other's ends.
 #[test]
 fn live_view_moves_to_the_newest_subscriber() {
-    use ferrite_core::link::event as ev;
+    use apex_core::link::event as ev;
     let mut r = Rig::new();
     assert_eq!(r.ask_any(Port::Cable, msg::SUBSCRIBE, &[ev::SUB_UI, 5]).0, 0);
     for _ in 0..5 {
@@ -758,10 +758,10 @@ fn live_view_moves_to_the_newest_subscriber() {
 /// keeps it out).
 #[test]
 fn fuzz_ports_recover() {
-    use ferrite_fuzzkit::{Fuzz, Rng};
+    use apex_fuzzkit::{Fuzz, Rng};
     let hello = |seq: u8| {
         let mut w = [0u8; MAX_WIRE];
-        let n = wire::build(msg::HELLO, seq, &[ferrite_core::link::PROTOCOL], &mut w).unwrap();
+        let n = wire::build(msg::HELLO, seq, &[apex_core::link::PROTOCOL], &mut w).unwrap();
         let mut f = std::vec![0u8];
         f.extend_from_slice(&w[..n]);
         f.push(0);
@@ -870,7 +870,7 @@ fn fuzz_ports_recover() {
                     r.poll();
                 }
                 let out = if port == Port::Cable { &mut r.cable.0 } else { &mut r.bt.0 };
-                let dbg = ferrite_fuzzkit::hex(out);
+                let dbg = apex_fuzzkit::hex(out);
                 assert!(answered(out, seq), "{port:?}: HELLO not answered after the noise: {dbg} term {} owner {:?}", r.p.term.on(), r.p.owner());
             }
         },

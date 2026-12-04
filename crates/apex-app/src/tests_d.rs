@@ -7,7 +7,7 @@ use crate::screens::groups::Group;
 use crate::screens::nav::Dest;
 use crate::screens::hf::Hf;
 use crate::screens::setup::Setup;
-use ferrite_core::msg::BroadcastCmd;
+use apex_core::msg::BroadcastCmd;
 
 /// MENU 0 and a path typed straight through (MENU-5).
 fn menu0(t: &mut T, path: &[u8]) {
@@ -174,7 +174,7 @@ fn dry_tx_switch() {
 fn dry_tx_on_the_transmit_screen() {
     let mut t = T::new();
     t.app.radio.tx_built = true;
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), false);
     t.app.set_dry_tx(true);
     let s = store();
     t.app.key_down(Key::PTT, t.t, &s);
@@ -207,7 +207,7 @@ fn colour_row_is_greyed_outside_the_colour_theme() {
     let before = t.app.settings().theme_color;
     t.knob(1);
     assert_eq!(t.app.settings().theme_color, before, "greyed: the knob changes nothing");
-    t.app.settings_mut().theme = ferrite_ui::theme::COLOR;
+    t.app.settings_mut().theme = apex_ui::theme::COLOR;
     assert_eq!(crate::screens::groups::greyed_on_menu(&t.app, &[7, 1, 2]), None);
     t.knob(1);
     assert_ne!(t.app.settings().theme_color, before, "Colour on: the knob picks the colour");
@@ -358,13 +358,13 @@ fn key_test() {
 #[test]
 fn fm_broadcast() {
     let mut t = T::new();
-    crate::screens::entry::tune_vfo(&mut t.app, 0, ferrite_core::freq::mhz(101) + 10_000);
+    crate::screens::entry::tune_vfo(&mut t.app, 0, apex_core::freq::mhz(101) + 10_000);
     t.wait(100);
     assert!(t.cmds().contains(&RadioCmd::Broadcast(BroadcastCmd::Fm(10_110))));
     t.knob(1);
     t.wait(100);
     assert!(t.cmds().contains(&RadioCmd::Broadcast(BroadcastCmd::Fm(10_120))));
-    crate::screens::entry::tune_vfo(&mut t.app, 0, ferrite_core::freq::mhz(146) + 520_000);
+    crate::screens::entry::tune_vfo(&mut t.app, 0, apex_core::freq::mhz(146) + 520_000);
     t.wait(100);
     assert!(t.cmds().contains(&RadioCmd::Broadcast(BroadcastCmd::Off)), "tuned out: it stops");
 }
@@ -415,7 +415,7 @@ fn hf_mode() {
 /// HF-31: hold 3 seeks up and hold 1 down with the SI4732's seek, in AM below 30 MHz; the landing is kept.
 #[test]
 fn hf_seek() {
-    use ferrite_core::msg::ModeLive;
+    use apex_core::msg::ModeLive;
     let seeks = |t: &mut T| t.cmds().into_iter().filter(|c| matches!(c, RadioCmd::HfSeek { .. })).collect::<Vec<_>>();
     let mut t = T::new();
     menu0(&mut t, &[3, 3]);
@@ -468,7 +468,7 @@ fn alert_screen() {
     assert!(matches!(t.app.screen(), Screen::Alert(_)));
     let mut fb = FrameBuffer::new();
     t.render(&mut fb);
-    assert!(count_px(&fb, 24, 27, |c| c == ferrite_ui::gfx::RED) > 100, "red border");
+    assert!(count_px(&fb, 24, 27, |c| c == apex_ui::gfx::RED) > 100, "red border");
     t.tap(Key::Menu);
     assert!(matches!(t.app.screen(), Screen::Alert(crate::screens::alert::Alert { silenced: true })));
     t.tap(Key::Menu);
@@ -529,8 +529,8 @@ fn link_prompts() {
 /// US and Canada, or with SAME off, nothing happens (WX-3).
 #[test]
 fn same_header_raises_the_alert() {
-    use ferrite_core::same::parse;
-    use ferrite_core::txplan::Region;
+    use apex_core::same::parse;
+    use apex_core::txplan::Region;
     let h = parse(b"ZCZC-WXR-SVR-024031-024033+0045-2761828-KLWX/NWS-").unwrap();
     let mut t = T::new();
     t.app.settings_mut().set_region(Some(Region::Uk));
@@ -563,8 +563,8 @@ fn same_header_raises_the_alert() {
 /// with none set, every warning does (WX-10).
 #[test]
 fn same_location_codes() {
-    use ferrite_core::same::parse;
-    use ferrite_core::txplan::Region;
+    use apex_core::same::parse;
+    use apex_core::txplan::Region;
     let h = parse(b"ZCZC-WXR-SVR-024031-024033+0045-2761828-KLWX/NWS-").unwrap();
     let mut t = T::new();
     t.app.settings_mut().set_region(Some(Region::Us));
@@ -686,7 +686,7 @@ fn power_on_reset_before_the_pin() {
 /// turns the boot screen to it (D13), and back to the logo with #.
 #[test]
 fn owner_card_from_setup_to_boot() {
-    use ferrite_ui::boot::{self, BootInfo};
+    use apex_ui::boot::{self, BootInfo};
     let mut t = T::new();
     t.app.set.set_callsign(b"va7fer");
     menu0(&mut t, &[9, 7, 1]);
@@ -744,7 +744,7 @@ fn owner_card_from_setup_to_boot() {
 /// their 12..228 column; a failed check shows the logo screen instead (BOOT-10).
 #[test]
 fn owner_card_clips_and_yields_to_a_failure() {
-    use ferrite_ui::boot::{self, BootInfo, Check, State};
+    use apex_ui::boot::{self, BootInfo, Check, State};
     let mut s = crate::settings::Settings::DEFAULT;
     crate::sample::owner_card(&mut s);
     s.set_callsign(b"WWWWWWWWWWWW"); // more than Text<10> holds: cut at 10
@@ -844,7 +844,7 @@ fn channel_end_tone_and_tail() {
 /// the logo on the radio, Oct 12, 2026) ends up exactly as a fresh full draw, on the logo screen and the card.
 #[test]
 fn boot_progress_updates_match_a_full_draw() {
-    use ferrite_ui::boot::{self, BootInfo, Check, State};
+    use apex_ui::boot::{self, BootInfo, Check, State};
     let mut s = crate::settings::Settings::DEFAULT;
     for card in [false, true] {
         if card {

@@ -9,11 +9,11 @@
 //! screens show (MENU-7).
 
 use crate::screens::hf::HfMem;
-use ferrite_core::freq::Freq10;
-use ferrite_core::msg::XbCfg;
-use ferrite_core::txplan::Region;
-use ferrite_ui::boot::Owner;
-use ferrite_ui::text::Buf;
+use apex_core::freq::Freq10;
+use apex_core::msg::XbCfg;
+use apex_core::txplan::Region;
+use apex_ui::boot::Owner;
+use apex_ui::text::Buf;
 use ufmt::uwrite;
 
 /// Text in a fixed array, zero padded (no length field: smaller than a [`Buf`] in the App).
@@ -102,10 +102,10 @@ pub const SCAN_PRIOS: u8 = 6;
 pub const UNITS: [&str; 3] = ["Metric", "Imperial", "Nautical"];
 pub const LAYOUTS: [&str; 3] = ["Watch", "Single + scope", "Watch + activity"];
 pub const THEMES: [&str; 5] = ["Dark", "Daylight", "Night red", "Cyberpunk", "Colour"];
-const _: () = assert!(THEMES.len() as u8 == ferrite_ui::theme::COLOR + 1);
-/// 0 7 1 2's choices (DISP-18.2): the Colour theme's colours, in [`ferrite_ui::theme::COLORS`]' order.
+const _: () = assert!(THEMES.len() as u8 == apex_ui::theme::COLOR + 1);
+/// 0 7 1 2's choices (DISP-18.2): the Colour theme's colours, in [`apex_ui::theme::COLORS`]' order.
 pub const COLORS: [&str; 9] = ["Phosphor", "Amber", "Aurora", "Ice", "Plasma", "Neon", "Xenon", "Sodium", "Radium"];
-const _: () = assert!(COLORS.len() == ferrite_ui::theme::COLORS.len());
+const _: () = assert!(COLORS.len() == apex_ui::theme::COLORS.len());
 pub const PIN_MODES: [&str; 3] = ["Off", "At power on", "Power on + unlock"];
 pub const ON_OFF: [&str; 2] = ["Off", "On"];
 /// Power-on message (0 7 3 2): what the logo screen shows under the version (BOOT-9).
@@ -678,7 +678,7 @@ impl Settings {
         if self.clock as usize >= CLOCKS.len() {
             self.clock = Self::DEFAULT.clock;
         }
-        if !(1..=ferrite_core::vox::MIC_MAX).contains(&self.mic_gain) {
+        if !(1..=apex_core::vox::MIC_MAX).contains(&self.mic_gain) {
             self.mic_gain = Self::DEFAULT.mic_gain;
         }
         if !(1..=20).contains(&self.tx_timeout) {
@@ -728,7 +728,7 @@ impl Settings {
 
     /// APRS-6.2: the message sound's DAC level.
     pub fn msg_level(&self) -> u8 {
-        ferrite_core::tonegen::CHIME_LEVELS[(self.msg_vol as usize).min(3)]
+        apex_core::tonegen::CHIME_LEVELS[(self.msg_vol as usize).min(3)]
     }
 
     pub fn brightness(&self) -> u8 {

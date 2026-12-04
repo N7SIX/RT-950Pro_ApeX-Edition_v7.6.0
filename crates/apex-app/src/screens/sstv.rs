@@ -9,13 +9,13 @@ use crate::keys::{KeyEvent, Press};
 use crate::sstv::{headers, mode_secs, views, SEND_MODES, VIEW_CARD};
 use crate::slot::Item;
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_core::sstv::{self, Header, HEADER_LEN, LINES, ROW_LEN, SLOTS, TEST_CARD, WIDTH};
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::{Buf, Bytes};
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_core::sstv::{self, Header, HEADER_LEN, LINES, ROW_LEN, SLOTS, TEST_CARD, WIDTH};
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::{Buf, Bytes};
+use apex_ui::widgets as w;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Sstv {
@@ -69,7 +69,7 @@ impl Sstv {
             return (LINES as u16, LINES as u16);
         }
         if let Some(rx) = app.sstv.rx.filter(|r| r.slot == v) {
-            let total = ferrite_core::usstv::Mode::by_vis(rx.vis).map_or(LINES as u16, |m| m.lines);
+            let total = apex_core::usstv::Mode::by_vis(rx.vis).map_or(LINES as u16, |m| m.lines);
             return (rx.lines.saturating_sub(1), total);
         }
         match header(st, v) {
@@ -95,7 +95,7 @@ impl Sstv {
             if v == VIEW_CARD {
                 for (x, p) in px.iter_mut().enumerate() {
                     let (r, g, b) = sstv::test_card(x * 4 / 3, sy as usize, call);
-                    *p = ferrite_core::usstv::color::rgb565(r, g, b);
+                    *p = apex_core::usstv::color::rgb565(r, g, b);
                 }
             } else {
                 if !st.data().data_read(sstv::row_addr(v, sy), &mut src) {
@@ -124,7 +124,7 @@ impl Sstv {
             if v == VIEW_CARD {
                 for (x, p) in px.iter_mut().enumerate() {
                     let (r, g, b) = sstv::test_card(x * 2, sy as usize, call);
-                    *p = ferrite_core::usstv::color::rgb565(r, g, b);
+                    *p = apex_core::usstv::color::rgb565(r, g, b);
                 }
             } else {
                 if !st.data().data_read(sstv::row_addr(v, sy), &mut src) {
@@ -146,7 +146,7 @@ impl Sstv {
         let (_, total) = Self::avail(app, st);
         let height = (total as i32 / 2).min(TX_H);
         if app.dirty(R_FRAME, Mix::new().h(&0x55u8).h(&app.sstv.view).h(&app.sstv.ver).h(&total).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, TOP, 240, w::HINT_Y - 4 - TOP, BG, |b| Self::draw_small(app, b, st, 0, height));
+            apex_ui::canvas::banded(lcd, 0, TOP, 240, w::HINT_Y - 4 - TOP, BG, |b| Self::draw_small(app, b, st, 0, height));
             app.dirty(R_HEAD, 0);
         }
         let f = app.tuned_freq(app.active);
@@ -157,7 +157,7 @@ impl Sstv {
         let mut title = Buf::<40>::new();
         let _ = ufmt::uwrite!(title, "Sending {}", sstv::mode_name(t.vis));
         if app.dirty(R_INFO, Mix::new().h(&0x55u8).h(&title).h(&f).h(&side).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, TOP + TX_H + 4, 240, 62, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, TOP + TX_H + 4, 240, 62, BG, |lcd| {
                 let y = TOP + TX_H + 4;
                 lcd.text4(8, y + 18, title.as_bytes(), &UI_15B, TEXT, BG);
                 let sw = text4_width(side.as_bytes(), &UI_12);
@@ -165,12 +165,12 @@ impl Sstv {
                 w::freq(lcd, 8, 232, y + 54, f, &DIG_28, &DIG_17, TEXT, SUB, BG);
             });
         }
-        let frames = ferrite_core::usstv::Mode::by_vis(t.vis).map_or(1, |m| m.frames).max(1);
+        let frames = apex_core::usstv::Mode::by_vis(t.vis).map_or(1, |m| m.frames).max(1);
         let line = (app.sstv.frame + 1).min(frames);
         let left = mode_secs(t.vis).saturating_sub(app.now.wrapping_sub(t.at_ms) / 1000);
         if app.dirty(R_SUB, Mix::new().h(&line).h(&frames).h(&left).get()) {
             let y = TOP + TX_H + 70;
-            ferrite_ui::canvas::banded(lcd, 0, y, 240, 40, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, y, 240, 40, BG, |lcd| {
                 lcd.fill_r(8, y + 2, 224, 8, 4, LINE);
                 let wd = (224 * line as i32 / frames as i32).clamp(8, 224);
                 lcd.fill_r(8, y + 2, wd, 8, 4, BLUE);
@@ -190,7 +190,7 @@ impl Sstv {
         let v = app.sstv.view;
         if let Some(t) = app.sstv.tx {
             let _ = ufmt::uwrite!(l1, "Sending {}", sstv::mode_name(t.vis));
-            let frames = ferrite_core::usstv::Mode::by_vis(t.vis).map_or(1, |m| m.frames);
+            let frames = apex_core::usstv::Mode::by_vis(t.vis).map_or(1, |m| m.frames);
             let left = mode_secs(t.vis).saturating_sub(app.now.wrapping_sub(t.at_ms) / 1000);
             let _ = ufmt::uwrite!(l2, "Line {} of {}, {}:{}{} left", app.sstv.frame + 1, frames, left / 60, if left % 60 < 10 { "0" } else { "" }, left % 60);
             l3.set(b"BACK stops");
@@ -219,7 +219,7 @@ impl Sstv {
             listening(l2);
         } else if let Some(rx) = app.sstv.rx.filter(|r| r.slot == v) {
             let _ = ufmt::uwrite!(l1, "{}, receiving", sstv::mode_name(rx.vis));
-            let total = ferrite_core::usstv::Mode::by_vis(rx.vis).map_or(LINES as u16, |m| m.lines);
+            let total = apex_core::usstv::Mode::by_vis(rx.vis).map_or(LINES as u16, |m| m.lines);
             let _ = ufmt::uwrite!(l2, "Line {} of {}", rx.lines, total);
         } else if v == VIEW_CARD {
             l1.set(b"Test card");
@@ -341,11 +341,11 @@ impl View for Sstv {
         let height = (total as i32 * 3 / 4).min(H);
         let target = (avail as i32 * 3 / 4).min(height);
         if app.dirty(R_FRAME, key) {
-            ferrite_ui::canvas::banded(lcd, 0, TOP, 240, target, BG, |b| Self::draw_rows(app, b, st, 0, target));
+            apex_ui::canvas::banded(lcd, 0, TOP, 240, target, BG, |b| Self::draw_rows(app, b, st, 0, target));
             // what a shorter picture (or none) leaves, cleared
             if height < H || target < height {
                 let top = if total == 0 { 0 } else { target };
-                ferrite_ui::canvas::banded(lcd, 0, TOP + top, 240, H - top, BG, |lcd| {
+                apex_ui::canvas::banded(lcd, 0, TOP + top, 240, H - top, BG, |lcd| {
                     if total == 0 {
                         w::field(lcd, 8, 224, TOP + 80, TOP + 104, TOP + 97, b"No picture", const { &w::st(&UI_12, DIM, BG, Align::Center) });
                     }
@@ -354,22 +354,22 @@ impl View for Sstv {
             app.dirty(R_HEAD, Mix::new().h(&key).h(&avail).get());
         } else if app.dirty(R_HEAD, Mix::new().h(&key).h(&avail).get()) {
             let from = ((avail as i32 - RECENT).max(0) * 3 / 4).min(target);
-            ferrite_ui::canvas::banded(lcd, 0, TOP + from, 240, target - from, BG, |b| Self::draw_rows(app, b, st, from, target));
+            apex_ui::canvas::banded(lcd, 0, TOP + from, 240, target - from, BG, |b| Self::draw_rows(app, b, st, from, target));
         }
         let (mut l1, mut l2, mut l3) = (Buf::<40>::new(), Buf::<40>::new(), Buf::<40>::new());
         Self::info(app, st, self.send, &mut l1, &mut l2, &mut l3);
         if app.dirty(R_INFO, Mix::new().h(&l1).h(&self.send.is_some()).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 218, 240, 24, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 218, 240, 24, BG, |lcd| {
                 w::field(lcd, 8, 224, 220, 240, 235, l1.as_bytes(), const { &w::st(&UI_12B, TEXT, BG, Align::Left) });
             });
         }
         if app.dirty(R_SUB, Mix::new().h(&l2).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 242, 240, 22, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 242, 240, 22, BG, |lcd| {
                 w::field(lcd, 8, 224, 244, 262, 257, l2.as_bytes(), const { &w::st(&UI_12, SUB, BG, Align::Left) });
             });
         }
         if app.dirty(R_NOTE, Mix::new().h(&l3).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 266, 240, 22, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 266, 240, 22, BG, |lcd| {
                 w::field(lcd, 8, 224, 268, 286, 281, l3.as_bytes(), const { &w::st(&UI_12, DIM, BG, Align::Left) });
             });
         }

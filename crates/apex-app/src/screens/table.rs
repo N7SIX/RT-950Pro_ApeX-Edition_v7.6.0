@@ -10,12 +10,12 @@ use super::nav::Dest;
 use super::shared::*;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{Device, LiveAll};
-use ferrite_ui::gfx::{Gfx, BG};
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets::{self as w, KvStyle};
+use apex_core::keys::Key;
+use apex_core::msg::{Device, LiveAll};
+use apex_ui::gfx::{Gfx, BG};
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets::{self as w, KvStyle};
 
 /// What a row's value is written from: the App, the Radio task's snapshot, the radio-wide state, and the
 /// page's own thing `x` (a GPS fix, a station; `()` for the radio's own pages).

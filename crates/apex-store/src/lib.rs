@@ -6,13 +6,13 @@
 //! - [`records`]: channel n, zone z and range preset p each at a fixed address, erased = empty.
 //! - [`scratch`]: changing a record that is already written rewrites its 4 KB sector through one scratch
 //!   sector, so a power cut leaves the old sector or the new one.
-//! - [`store`]: [`FlashStore`], the UI's [`ferrite_app::chan::ChannelStore`] and [`ferrite_app::data::Data`]
+//! - [`store`]: [`FlashStore`], the UI's [`apex_app::chan::ChannelStore`] and [`apex_app::data::Data`]
 //!   on top, the 2-second save timer, and on the radio the queue the Storage task works through.
 //!
 //! Everything goes through the [`Nor`] trait: the radio's W25Q and the simulator's [`sim::SimFlash`] (which can
 //! cut the power at any byte). Programs and erases only start an operation; the store waits for it with
 //! [`Nor::pause`], so on the radio the UI keeps running while a sector erases. Nothing here writes outside
-//! [`ferrite_core::layout::WRITABLE`]: the radio's driver refuses it, and the simulated flash panics on it.
+//! [`apex_core::layout::WRITABLE`]: the radio's driver refuses it, and the simulated flash panics on it.
 //!
 //! RAM: no copy of the channels; one zone byte per channel number (1,000 B) for the lists, built at mount.
 #![cfg_attr(not(feature = "std"), no_std)]
@@ -132,7 +132,7 @@ impl Default for Crc32 {
     }
 }
 
-impl ferrite_app::persist::Sink for Crc32 {
+impl apex_app::persist::Sink for Crc32 {
     fn put(&mut self, b: &[u8]) {
         self.update(b)
     }

@@ -120,7 +120,7 @@ impl Radio {
     pub(super) fn tone_search(&mut self, slot: u8, on: bool) {
         self.tuned = [None; 2]; // tuned below, or by the engines afterwards
         let slot = slot.min(SLOTS as u8 - 1);
-        self.tsearch = on.then_some((slot, ferrite_core::tonesearch::Search::new()));
+        self.tsearch = on.then_some((slot, apex_core::tonesearch::Search::new()));
         let f = self.slots[slot as usize].rx_freq();
         self.live.mode = if on { ModeLive::Probe { freq: f, rssi: -127, tone: 0 } } else { ModeLive::Off };
         speaker(false);
@@ -136,7 +136,7 @@ impl Radio {
         let a = self.save.tick(now_ms(), true); // awake throughout, as the counter
         self.apply(a).await;
         let f = self.slots[s as usize].rx_freq();
-        let n = ferrite_core::freq::band(f).1;
+        let n = apex_core::freq::band(f).1;
         if !self.has(n) {
             return;
         }
@@ -152,7 +152,7 @@ impl Radio {
         let (rssi, st) = (bk.rssi_dbm(), bk.status());
         let (c, d) = bk.subtone_scan();
         let c = srch.average(st.squelch_open, c); // TSRCH-3.1: CTCSS snapped from the mean of four reads
-        let word = radio_chip::heard_tone(c, d, &ferrite_app::slot::CTCSS, &ferrite_app::slot::DCS);
+        let word = radio_chip::heard_tone(c, d, &apex_app::slot::CTCSS, &apex_app::slot::DCS);
         if srch.step(st.squelch_open, word) {
             log(b"tone found ", srch.found as u32);
         }

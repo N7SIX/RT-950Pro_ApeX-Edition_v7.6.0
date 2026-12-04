@@ -8,7 +8,7 @@
 //! The firmware's input sampler gives key down/up (uradio `keypad` with its own long press switched off); the
 //! simulator gives the PC's key down/up. Both go through this one tracker.
 
-use ferrite_core::keys::Key;
+use apex_core::keys::Key;
 
 /// A release before this is a short press; the long press fires at the same moment (KEY-3: no gap).
 pub const SHORT_MS: u32 = LONG_MS;

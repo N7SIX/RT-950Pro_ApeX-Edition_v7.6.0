@@ -49,7 +49,7 @@ fn capcode_digits() {
     t.tap(Key::Digit(7));
     t.tap(Key::Digit(8)); // the eighth: no room
     assert_eq!(typed(&t), "1234567");
-    t.app.text = ferrite_ui::text::Buf::from(b"9999999");
+    t.app.text = apex_ui::text::Buf::from(b"9999999");
     t.tap(Key::Menu);
     assert_eq!(t.toast(), "Capcode / up to 2097151");
     assert_eq!(t.app.set.pocsag_cap, 1234);
@@ -79,7 +79,7 @@ fn aprs_path() {
     assert_eq!(typed(&t), "WIDE1-1");
     t.tap(Key::Star);
     assert_eq!(typed(&t), "WIDE1-1,");
-    t.app.text = ferrite_ui::text::Buf::from(b"A,B,C"); // three entries
+    t.app.text = apex_ui::text::Buf::from(b"A,B,C"); // three entries
     t.tap(Key::Menu);
     assert_eq!(t.toast(), "APRS path / like WIDE1-1,WIDE2-1");
 }
@@ -93,10 +93,10 @@ fn callsign_and_grid() {
     open(&mut t, TextFor::Callsign);
     assert_eq!(typed(&t), "VA7FER");
     open(&mut t, TextFor::GridFixed);
-    t.app.text = ferrite_ui::text::Buf::from(b"FN3");
+    t.app.text = apex_ui::text::Buf::from(b"FN3");
     t.tap(Key::Menu);
     assert_eq!(t.toast(), "Grid square / like FN31 or FN31PR");
-    t.app.text = ferrite_ui::text::Buf::from(b"FN31");
+    t.app.text = apex_ui::text::Buf::from(b"FN31");
     t.tap(Key::Menu);
     assert!(t.app.set.fixed_on);
     assert!(t.toast().starts_with("Fixed position / FN31"), "{}", t.toast());
@@ -107,14 +107,14 @@ fn callsign_and_grid() {
 fn cursor_and_full() {
     let mut t = T::new();
     open(&mut t, TextFor::Zone(0));
-    t.app.text = ferrite_ui::text::Buf::from(b"ABCDEFGHIJKLMNOP"); // 16, the most
+    t.app.text = apex_ui::text::Buf::from(b"ABCDEFGHIJKLMNOP"); // 16, the most
     t.tap(Key::Hash);
     t.tap(Key::Digit(2));
     assert_eq!(typed(&t), "ABCDEFGHIJKLMNOP");
     t.tap(Key::Left);
     t.tap(Key::Left);
     assert!(matches!(t.screen(), Screen::Text(x) if x.tail == 2));
-    let before = t.px(44, 75, ferrite_ui::gfx::TEXT);
+    let before = t.px(44, 75, apex_ui::gfx::TEXT);
     assert!(before > 0, "the cursor drawn inside");
     t.tap(Key::Right);
     assert!(matches!(t.screen(), Screen::Text(x) if x.tail == 1));
@@ -128,7 +128,7 @@ fn rename_a_channel_on_a_slot() {
     t.app.set_channel(a, 0, 0, &t.s);
     let n = t.app.slot(a).ch.unwrap().num;
     open(&mut t, TextFor::Channel(n));
-    t.app.text = ferrite_ui::text::Buf::from(b"Renamed");
+    t.app.text = apex_ui::text::Buf::from(b"Renamed");
     t.tap(Key::Menu);
     assert_eq!(t.app.slot(a).ch.unwrap().name(), b"Renamed");
 }

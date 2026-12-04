@@ -4,7 +4,7 @@
 use crate::chan::{channel, ChanWrite, Channel, ChannelStore, Name, NoChannels, RecentList, NO_ZONE, RECENT_MAX};
 use crate::data::{Dtmf, Op, RangePreset};
 use crate::slot::DEFAULT_CFG;
-use ferrite_ui::text::Buf;
+use apex_ui::text::Buf;
 
 /// Zones 0 and 1 and no zone, the channels out of number order: only the required answers, every other the
 /// trait's own.

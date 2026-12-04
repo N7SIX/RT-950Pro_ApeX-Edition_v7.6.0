@@ -1,5 +1,5 @@
 [package]
-name = "ferrite-fuzzkit"
+name = "apex-fuzzkit"
 description = "Deterministic fuzzing for the host tests: a seeded PRNG, mutations of real inputs, failures reported with their seed and input and kept as regression cases"
 version.workspace = true
 edition.workspace = true

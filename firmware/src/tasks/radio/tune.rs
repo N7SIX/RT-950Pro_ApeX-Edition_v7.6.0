@@ -20,13 +20,13 @@ impl Radio {
         self.chips & 1 << n != 0
     }
 
-    /// TX-49.2, TX-49.3 (decision 492): `me`'s tick on the owner table (`ferrite_core::chipown::step`): the chips it
+    /// TX-49.2, TX-49.3 (decision 492): `me`'s tick on the owner table (`apex_core::chipown::step`): the chips it
     /// no longer wants let go, those it wants claimed, and what either turns off written here (the receive tasks'
     /// one place for DTMF detection's and the modem's off). The caller writes its set-up on `Act::SetUp` and reads
     /// on `Act::Keep`. A chip asleep isn't written (`awake`).
     pub(super) fn own_step(&mut self, me: Use, want: [bool; 2]) -> [Act; 2] {
         let awake = [self.tuned[0].is_some(), self.tuned[1].is_some()];
-        let acts = ferrite_core::chipown::step(&mut self.own, me, want, awake);
+        let acts = apex_core::chipown::step(&mut self.own, me, want, awake);
         for n in 0..2u8 {
             if let Some(o) = acts[n as usize].off().filter(|_| self.has(n)) {
                 radio_chip::own_off(&mut self.chip(n), o);
@@ -35,10 +35,10 @@ impl Radio {
         acts
     }
 
-    /// Carry out a path plan, waits included, before anything else reaches the pins (`ferrite_radio::run`,
-    /// host-tested on a recording mock through [`ferrite_radio::Hw`] below).
+    /// Carry out a path plan, waits included, before anything else reaches the pins (`apex_radio::run`,
+    /// host-tested on a recording mock through [`apex_radio::Hw`] below).
     pub(super) async fn run(&mut self, steps: &Steps) {
-        ferrite_radio::run(self, steps).await;
+        apex_radio::run(self, steps).await;
         if self.path.take_alarm() {
             // SAFE-22.1: the screen says so (the UI's "Relay: wait a moment"); nothing retries on its own. No event
             // log entry (decision 519).
@@ -60,7 +60,7 @@ impl Radio {
 
     /// Tune chip `n` to a slot (or sleep it): only when it changes. Waking and sleeping take PWR-21's settle
     /// waits on a timer, so other tasks run meanwhile: the two halves are plain functions around the one wait
-    /// (`ferrite_radio::chip::tune_settled` and `sleep_settled` are the same steps, host-tested).
+    /// (`apex_radio::chip::tune_settled` and `sleep_settled` are the same steps, host-tested).
     pub(super) async fn tune_chip(&mut self, n: u8, want: Option<(u8, Freq10)>) {
         #[cfg(feature = "bench")]
         let c0 = crate::hal::time::cycles();
@@ -100,7 +100,7 @@ impl Radio {
         // TX-49.2: REG_30 is transmit's while it owns the chip; owned with nothing keyed, an unkey path missed its
         // release: let go now (logged), so the chip receives again
         #[cfg(feature = "tx")]
-        if self.own.mode(n) == ferrite_core::chipown::Mode::Tx {
+        if self.own.mode(n) == apex_core::chipown::Mode::Tx {
             if self.path.keyed().is_some() {
                 return None;
             }
@@ -182,7 +182,7 @@ impl Radio {
             // HF mode on chip 1 (18-64 MHz): AM is the mode's own (Param::Mode 2); FM otherwise.
             _ => SlotRx { freq: f, am: self.hf.is_some_and(|h| h.mode == 2), ..SlotRx::DEFAULT },
         };
-        // Stock's modes 6 and 7, the sub-tone detector, muted until the audio decision (`ferrite_radio::chip`).
+        // Stock's modes 6 and 7, the sub-tone detector, muted until the audio decision (`apex_radio::chip`).
         // CAL-12: the chip tunes the word with the factory crystal trim; everything else keeps `f`.
         // APRS-55: the APRS slot's FM receive gets the data set-up; any other tune puts the voice one back.
         let data = (s as usize) < SLOTS && self.aprs_slots & 1 << s != 0 && !slot.am;
@@ -304,7 +304,7 @@ impl Radio {
 
     /// SQL-12.4: the slots whose level is read: the active one, the watched ones, and any a chip is tuned to now.
     pub(super) fn listened_slots(&self) -> u8 {
-        ferrite_core::watch::listened(self.watch_set, self.active, &self.tuned.map(|t| t.map(|(s, _)| s)))
+        apex_core::watch::listened(self.watch_set, self.active, &self.tuned.map(|t| t.map(|(s, _)| s)))
     }
 
     /// The kept slots that are listened to (decision 111): their chip stays awake beside the hop's, and through
@@ -319,7 +319,7 @@ impl Radio {
     /// None while the tick doesn't step scans (HF mode, Battery Save asleep with no kept slot, the scope, the
     /// counter, keyed, the crossband repeater): a due time it never moves would go past and wake the task every
     /// 1 ms (decision 163). The main loop also ignores a due time the last tick didn't move whatever the reason
-    /// (`ferrite_core::scan::tick_wake`, decision 165): these returns are the first guard, not the only one.
+    /// (`apex_core::scan::tick_wake`, decision 165): these returns are the first guard, not the only one.
     pub(super) fn scan_due(&self, now: u64) -> Option<u64> {
         // Switched off (Oct 15, 2026): with this wake the radio hung in a range scan on two builds (no
         // key, no link, a power cycle needed); a build without it ran the same test (27.2 steps/s). Back to the 10 ms
@@ -438,7 +438,7 @@ impl Radio {
 
     /// SCAN-27: one part of a range preset for `slot`'s next scan ([`RadioCmd::ScanRangeSet`]).
     pub(super) fn scan_range_set(&mut self, slot: u8, what: u8, f: Freq10) {
-        use ferrite_core::msg::{RANGE_HI, RANGE_LO, RANGE_SKIP, RANGE_SKIPS, RANGE_STEP};
+        use apex_core::msg::{RANGE_HI, RANGE_LO, RANGE_SKIP, RANGE_SKIPS, RANGE_STEP};
         let i = slot as usize % SLOTS;
         match what {
             RANGE_LO => {
@@ -505,7 +505,7 @@ impl Radio {
     }
 
     /// Slot `i`'s channel scan ends, `on_hit` stopped on a hit (Resume "Stop"): the receiver stays there with that
-    /// channel's settings, and the UI moves the slot onto it ([`ferrite_core::msg::SlotLive::held`]);
+    /// channel's settings, and the UI moves the slot onto it ([`apex_core::msg::SlotLive::held`]);
     /// otherwise the slot's own come back (SCAN-28).
     pub(super) fn chans_end(&mut self, i: usize, on_hit: bool) {
         self.chans.off(i);

@@ -18,12 +18,12 @@ use crate::keys::{KeyEvent, Press};
 use crate::settings::*;
 use crate::slot::Item;
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{CalState, Device, RadioCmd};
-use ferrite_core::VERSION;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets::Row;
+use apex_core::keys::Key;
+use apex_core::msg::{CalState, Device, RadioCmd};
+use apex_core::VERSION;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets::Row;
 use ufmt::uwrite;
 
 /// One item: name, value shown until it is wired (a list shows a summary) and help line, in one string as
@@ -401,7 +401,7 @@ pub(crate) fn greyed(app: &App, p: &[u8]) -> Option<&'static str> {
 /// theme keeps the colour picked.
 pub(crate) fn greyed_on_menu(app: &App, p: &[u8]) -> Option<&'static str> {
     match p {
-        [7, 1, 2] if app.set.theme != ferrite_ui::theme::COLOR => Some("Colour theme only"),
+        [7, 1, 2] if app.set.theme != apex_ui::theme::COLOR => Some("Colour theme only"),
         _ => greyed(app, p),
     }
 }
@@ -578,7 +578,7 @@ static SETTINGS: [Setting; 101 + cfg!(feature = "bench") as usize] = [
     field!([7, 5, 3], alert_tones: bool, Kind::Flip(&ON_OFF), Nothing),
     field!([7, 5, 4], arrival_tone: bool, Kind::Flip(&ON_OFF), Nothing),
     field!([7, 5, 5], special), // APRS-6.1
-    field!([7, 5, 6], msg_vol: u8, Kind::Pick(&ferrite_core::tonegen::CHIME_VOLUMES), MsgVol),
+    field!([7, 5, 6], msg_vol: u8, Kind::Pick(&apex_core::tonegen::CHIME_VOLUMES), MsgVol),
     field!([7, 6, 0], leds: u8, Kind::Pick(&LED_MODES), Nothing),
     field!([7, 7, 1], special),
     field!([7, 7, 2], special), // PWR-24: it acts (in or out) as it changes
@@ -589,7 +589,7 @@ static SETTINGS: [Setting; 101 + cfg!(feature = "bench") as usize] = [
     field!([8, 2, 1], vox: bool, Kind::Flip(&ON_OFF), Vox),
     field!([8, 2, 2], vox_level: u8, Kind::Level(1, 9, 1, vox_level_text), Vox),
     field!([8, 2, 3], vox_tail: u8, Kind::Round(VOX_TAILS.len() as u8, vox_tail_text), Vox),
-    field!([8, 3, 0], mic_gain: u8, Kind::Level(1, ferrite_core::vox::MIC_MAX, 1, mic_gain_text), MicGain),
+    field!([8, 3, 0], mic_gain: u8, Kind::Level(1, apex_core::vox::MIC_MAX, 1, mic_gain_text), MicGain),
     field!([8, 4, 0], end_tone: u8, Kind::Pick(&END_TONE_NAMES), SlotTones),
     // 50-200 ms in 10 ms steps (DTMF-3)
     field!([8, 5, 3], dtmf_ms: u8, Kind::Level(50, 200, 10, dtmf_ms_text), TxTones),
@@ -643,7 +643,7 @@ fn tell(app: &mut App, t: Tell) {
         Tell::ScanTx => app.out.push(RadioCmd::ScanTx(app.set.scan_tx)),
         Tell::BeepVol => app.out.push(RadioCmd::BeepVol(app.set.beep_vol)),
         Tell::Vox => app.send_vox(),
-        Tell::MicGain => app.out.push(RadioCmd::MicGain(app.set.mic_gain.clamp(1, ferrite_core::vox::MIC_MAX))),
+        Tell::MicGain => app.out.push(RadioCmd::MicGain(app.set.mic_gain.clamp(1, apex_core::vox::MIC_MAX))),
         Tell::TxTimeout => app.out.push(RadioCmd::TxTimeout(app.set.tx_timeout_s() as u16)),
         Tell::TxTones => app.send_tx_tones(),
         Tell::SlotTones => app.send_slot_tones(),
@@ -726,7 +726,7 @@ fn vox_level_text(v: u8, b: &mut Buf<24>) {
 
 /// VOX-15.3: Mic gain 1 to 12 (10 to 12 the pre-emphasis gain; the help line says they're for quiet mics).
 fn mic_gain_text(v: u8, b: &mut Buf<24>) {
-    let _ = uwrite!(b, "{}", v.clamp(1, ferrite_core::vox::MIC_MAX));
+    let _ = uwrite!(b, "{}", v.clamp(1, apex_core::vox::MIC_MAX));
 }
 
 fn tx_timeout_text(v: u8, b: &mut Buf<24>) {
@@ -905,8 +905,8 @@ pub(crate) fn wired(app: &App, dev: &Device, p: &[u8], b: &mut Buf<24>) -> Optio
             app.aprs_cfg().f5k != 0
         }
         [7, 5, 5] => {
-            pick(b, &ferrite_core::tonegen::CHIME_NAMES, app.aprs_cfg().sound);
-            app.aprs_cfg().sound != ferrite_core::tonegen::CHIME_DEFAULT
+            pick(b, &apex_core::tonegen::CHIME_NAMES, app.aprs_cfg().sound);
+            app.aprs_cfg().sound != apex_core::tonegen::CHIME_DEFAULT
         }
         [5, 5, 2] => {
             pick(b, &crate::aprs::SYMBOLS.map(|s| s.0), app.aprs_cfg().symbol);
@@ -1124,8 +1124,8 @@ pub(crate) fn change(app: &mut App, p: &[u8], d: i32) -> bool {
         [5, 4] => app.step_aprs_freq(d),
         [7, 5, 5] => {
             // APRS-6.1: each choice plays as it is picked
-            app.edit_aprs(d, |c, d| c.sound = cycle(c.sound, d, ferrite_core::tonegen::CHIMES.len()));
-            app.out.push(ferrite_core::msg::RadioCmd::Chime { sound: app.aprs.sound, level: app.set.msg_level() });
+            app.edit_aprs(d, |c, d| c.sound = cycle(c.sound, d, apex_core::tonegen::CHIMES.len()));
+            app.out.push(apex_core::msg::RadioCmd::Chime { sound: app.aprs.sound, level: app.set.msg_level() });
         }
         [5, 5, 2] => app.edit_aprs(d, |c, d| c.symbol = cycle(c.symbol, d, crate::aprs::SYMBOLS.len())),
         // APRS-51: Exact, then 1-4 digits dropped, stopping at the ends
@@ -1142,7 +1142,7 @@ pub(crate) fn change(app: &mut App, p: &[u8], d: i32) -> bool {
         // 6.25 kHz steps across the VHF and UHF pager bands.
         [4, 2, 2] => app.set_pager(!app.set.pocsag_on), // DEC-20
         [4, 2, 3] => {
-            s.pocsag_freq = (s.pocsag_freq as i64 + d as i64 * 625).clamp(13_600_000, 52_000_000) as ferrite_core::freq::Freq10;
+            s.pocsag_freq = (s.pocsag_freq as i64 + d as i64 * 625).clamp(13_600_000, 52_000_000) as apex_core::freq::Freq10;
             app.pager_retune();
         }
         [7, 4, 2] => *s.brightness_mut() = (s.brightness() as i32 + d).clamp(1, 10) as u8, // DISP-16, DISP-23
@@ -1221,7 +1221,7 @@ pub(crate) fn reset(app: &mut App, p: &[u8]) {
         [5, 7, 2] => app.edit_aprs(0, |c, _| c.digi &= !crate::aprs::DIGI_MYCALL),
         [5, 7, 3] => app.edit_aprs(0, |c, _| c.digi &= 0x0F),
         [5, 4] => app.edit_aprs(0, |c, _| c.f5k = 0),
-        [7, 5, 5] => app.edit_aprs(0, |c, _| c.sound = ferrite_core::tonegen::CHIME_DEFAULT),
+        [7, 5, 5] => app.edit_aprs(0, |c, _| c.sound = apex_core::tonegen::CHIME_DEFAULT),
         [5, 5, 2] => app.edit_aprs(0, |c, _| c.symbol = 0),
         [5, 5, 3] => app.set_aprs_comment(b""),
         [5, 5, 6] => app.edit_aprs(0, |c, _| c.ambiguity = 0),
@@ -1270,8 +1270,8 @@ pub(crate) fn agc_text(v: u8, b: &mut Buf<24>) {
 }
 
 /// CAL-20.4: the check that locked transmit, and where for a curve check ("Power order: VHF 5, Mid").
-pub(crate) fn cal_fault_text(f: ferrite_core::msg::CalFault, at: [u8; 3], b: &mut Buf<40>) {
-    use ferrite_core::msg::CalFault::*;
+pub(crate) fn cal_fault_text(f: apex_core::msg::CalFault, at: [u8; 3], b: &mut Buf<40>) {
+    use apex_core::msg::CalFault::*;
     let row = ["UHF", "VHF", "200 MHz", "HF"][at[0] as usize % 4];
     let lvl = ["Low", "Mid", "High"][at[2] as usize % 3];
     b.clear();
@@ -1287,14 +1287,14 @@ pub(crate) fn cal_fault_text(f: ferrite_core::msg::CalFault, at: [u8; 3], b: &mu
 }
 
 /// CAL-6.1: the band row a curve fault locks (the sector valid, that band only), if any.
-pub(crate) fn band_locked(t: &ferrite_core::msg::SelfTest) -> Option<u8> {
-    use ferrite_core::msg::CalFault::{LevelOrder, PaCurve};
+pub(crate) fn band_locked(t: &apex_core::msg::SelfTest) -> Option<u8> {
+    use apex_core::msg::CalFault::{LevelOrder, PaCurve};
     (t.cal == CalState::Ok && matches!(t.cal_fault, PaCurve | LevelOrder)).then_some(t.cal_at[0])
 }
 
 /// [`cal_text`], with CAL-20.4's "couldn't check" apart from a sector that changed.
-pub(crate) fn cal_label(t: &ferrite_core::msg::SelfTest) -> &'static str {
-    if t.cal == CalState::CrcMismatch && t.cal_fault == ferrite_core::msg::CalFault::Unchecked {
+pub(crate) fn cal_label(t: &apex_core::msg::SelfTest) -> &'static str {
+    if t.cal == CalState::CrcMismatch && t.cal_fault == apex_core::msg::CalFault::Unchecked {
         return "Not checked: locked";
     }
     if let Some(row) = band_locked(t) {

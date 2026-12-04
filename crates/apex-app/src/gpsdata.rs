@@ -8,8 +8,8 @@
 use crate::data::{Data, Fix, Pos, Sat};
 use crate::settings::TIME_ZONES;
 use core::cell::Cell;
-use ferrite_core::gpspower::GpsDemand;
-use ferrite_core::msg::{GpsFix, GpsSky, GpsState};
+use apex_core::gpspower::GpsDemand;
+use apex_core::msg::{GpsFix, GpsSky, GpsState};
 
 /// The age a stand-in fix from the fixed position carries (GPS-3): "Mark here" refuses it, as it isn't a fix.
 pub const FIXED_AGE: u16 = u16::MAX;
@@ -186,7 +186,7 @@ impl GpsData {
         GpsData {
             fix: Cell::new(GpsFix { on: false, fix: 0, used: 0, view: 0, lat: 0, lon: 0, alt_dm: 0, speed_kn10: 0, course10: 0, hdop10: 0, unix: 0, at_ms: 0 }),
             good: Cell::new(None),
-            sky: Cell::new(GpsSky { n: 0, sat: [ferrite_core::msg::SkySat { prn: 0, snr: 0, elev: 0, azim_2: 0, flags: 0 }; 16] }),
+            sky: Cell::new(GpsSky { n: 0, sat: [apex_core::msg::SkySat { prn: 0, snr: 0, elev: 0, azim_2: 0, flags: 0 }; 16] }),
             now: Cell::new(0),
             fixed: Cell::new(None),
             phone: Cell::new(None),
@@ -310,7 +310,7 @@ pub fn parse_clock(t: &[u8]) -> Option<u32> {
     if !(2000..=2099).contains(&y) || !(1..=12).contains(&m) || d == 0 || d > days[m as usize - 1] {
         return None;
     }
-    ferrite_core::gps::unix_time(d * 10_000 + m * 100 + y % 100, hh * 10_000 + mm * 100)
+    apex_core::gps::unix_time(d * 10_000 + m * 100 + y % 100, hh * 10_000 + mm * 100)
 }
 
 /// Local seconds (as [`parse_clock`] gives them) back to UTC for time zone `tz` (an index into [`TIME_ZONES`]).
@@ -814,8 +814,8 @@ mod tests {
         let mut app = crate::App::new(crate::tests::set(), crate::tests::alert());
         app.settings_mut().gps = GPS_OFF;
         let shown = |app: &crate::App| {
-            let mut b = ferrite_ui::text::Buf::<24>::new();
-            crate::screens::groups::wired(app, &ferrite_core::msg::Device::default(), &[6, 1], &mut b);
+            let mut b = apex_ui::text::Buf::<24>::new();
+            crate::screens::groups::wired(app, &apex_core::msg::Device::default(), &[6, 1], &mut b);
             std::string::String::from_utf8_lossy(b.as_bytes()).into_owned()
         };
         assert_eq!(shown(&app), "Off");
@@ -833,7 +833,7 @@ mod tests {
     #[test]
     fn clock_by_hand() {
         let t = parse_clock(b"202610081430").expect("a real date");
-        assert_eq!(t, ferrite_core::gps::unix_time(81_026, 143_000).unwrap());
+        assert_eq!(t, apex_core::gps::unix_time(81_026, 143_000).unwrap());
         assert!(parse_clock(b"202602300000").is_none(), "no 30 February");
         assert!(parse_clock(b"202402290000").is_some(), "2024 is a leap year");
         assert!(parse_clock(b"202613010000").is_none());
@@ -850,7 +850,7 @@ mod tests {
     /// none while the module is off; a new sky is a change the screens see, the same one again isn't.
     #[test]
     fn satellites() {
-        use ferrite_core::msg::{GpsSky, SkySat};
+        use apex_core::msg::{GpsSky, SkySat};
         let g = GpsData::default();
         let mut sky = GpsSky { n: 2, sat: [SkySat::default(); 16] };
         sky.sat[0] = SkySat { prn: 5, snr: 40, elev: 60, azim_2: 90, flags: 1 };

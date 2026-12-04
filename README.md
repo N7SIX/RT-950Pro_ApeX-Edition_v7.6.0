@@ -5,11 +5,26 @@
   </picture>
 </p>
 
-<p align="center"><b>Free firmware for the Radtel RT-950 Pro</b>, source public.</p>
+<p align="center"><b>ApeX Edition - Free firmware for the Radtel RT-950 Pro</b>, source public.</p>
 <p align="center"><a href="https://www.radtels.com/products/radtel-rt-950-pro-27mhz-tx-rx-10w-walkie-talkie-am-fm-usb-lsb-cw-receive-gps-aprs-wireless-bluetooth-phone-programming-noaa-two-way-radio?ref=FERRITEFW&variant=44669996794064">Get the RT-950 Pro from Radtel</a> · <a href="https://discord.gg/fYygBVD2Kx">Discord</a></p>
 
 > **Status: 0.9, the first public release.** Ferrite runs every day on our own radios, transmit included. Expect
 > rough edges, and keep your backup.
+>
+> ---
+>
+> ### Rebranding Notice & Original Author Credit
+>
+> This repository is a rebranded edition of **Ferrite**, originally created by **Alex Harvey**
+> (https://ferritefw.dev, Copyright 2026). The firmware has been renamed to **ApeX Edition**,
+> and the version starts at **v7.6.0**. All original Ferrite code, features, and behaviour are retained,
+> and full credit for the original work goes to Alex Harvey and the FerriteFW project.
+>
+> Per the project's [`TRADEMARKS.md`](TRADEMARKS.md), a changed build uses its own name and does not use the
+> "Ferrite" name or logo. This build is for personal, non-commercial use only, under the
+> [PolyForm Noncommercial 1.0.0](LICENSE.md) licence.
+>
+> The original Ferrite project remains at https://github.com/FerriteFW/ferrite.
 
 ## Start here: use Ferrite on your radio
 

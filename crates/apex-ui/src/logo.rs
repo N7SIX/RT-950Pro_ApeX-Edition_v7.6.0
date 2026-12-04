@@ -1,5 +1,5 @@
 //! The boot logo's artwork as an SPI part (decision 335, UPD-23): its two 112 px masks (the ring and the windings,
-//! run-length encoded as `tools/mkassets.py` writes them) live on the SPI flash ([`ferrite_core::part::LOGO`]), not
+//! run-length encoded as `tools/mkassets.py` writes them) live on the SPI flash ([`apex_core::part::LOGO`]), not
 //! in the MCU's. Without the part (missing, another build's, damaged) the boot screen shows the wordmark alone.
 //!
 //! Body: ring length u16, windings length u16, the ring's bytes, the windings' bytes.
@@ -8,7 +8,7 @@
 //! drawing. Only the boot screen draws them (its animation, then the still logo).
 
 use crate::font4::rle_row;
-use ferrite_core::part;
+use apex_core::part;
 
 /// The masks' size, px.
 pub const SIZE: usize = 112;

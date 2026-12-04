@@ -1,5 +1,5 @@
 [package]
-name = "ferrite-restorer"
+name = "apex-restorer"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,18 +8,18 @@ publish.workspace = true
 description = "The restorer image: Ferrite Console loads it through the stock bootloader to write a radio's backup back when Ferrite isn't running (BACKUP-13), then the stock firmware goes on"
 
 [[bin]]
-name = "ferrite-restorer"
+name = "apex-restorer"
 path = "src/main.rs"
 test = false
 bench = false
 
 [dependencies]
-ferrite-core.workspace = true
-ferrite-ui.workspace = true
+apex-core.workspace = true
+apex-ui.workspace = true
 # The restore's requests carried out on the chip: the same code Ferrite's own way back runs (firmware tasks/restore.rs).
-ferrite-store.workspace = true
+apex-store.workspace = true
 # The flash guard (SAFE-1, SAFE-2): programs and erases only inside ferrite_core::layout::WRITABLE.
-ferrite-radio.workspace = true
+apex-radio.workspace = true
 ufmt.workspace = true
 uradio-bus.workspace = true
 st7789.workspace = true

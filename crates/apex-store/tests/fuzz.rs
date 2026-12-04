@@ -4,23 +4,23 @@
 //! the power cut during the mount's own repairs and mounted again. Then a change is made and the chip mounted once
 //! more.
 //!
-//! Invariants: no panic; nothing written outside [`ferrite_core::layout::WRITABLE`] (the simulated chip panics on
+//! Invariants: no panic; nothing written outside [`apex_core::layout::WRITABLE`] (the simulated chip panics on
 //! a write to calibration or the update area); every record reads back decoded and the zone lists agree with the
 //! channels; what one mount reads, the next mount of the same chip reads the same (what can't be trusted is
 //! dropped, not read differently each time); the settings come back in range.
 
-use ferrite_app::aprs::AprsCfg;
-use ferrite_app::chan::{channel, ChanWrite, Channel, ChannelStore, Name, MAX_CHANNELS, NO_ZONE};
-use ferrite_app::data::{Contact, Data, Dtmf, Event, Fix, Op, Pos, RangePreset, Src, Station, Sym, Waypoint, WpSrc, ZoneCfg};
-use ferrite_app::screens::alert::AlertInfo;
-use ferrite_app::settings::Settings;
-use ferrite_app::slot::DEFAULT_CFG;
-use ferrite_app::App;
-use ferrite_fuzzkit::{Fuzz, Rng};
-use ferrite_store::sim::{SimFlash, HIGH, LOW, PARTS};
-use ferrite_store::store::Mounted;
-use ferrite_store::{block, FlashStore};
-use ferrite_ui::text::Buf;
+use apex_app::aprs::AprsCfg;
+use apex_app::chan::{channel, ChanWrite, Channel, ChannelStore, Name, MAX_CHANNELS, NO_ZONE};
+use apex_app::data::{Contact, Data, Dtmf, Event, Fix, Op, Pos, RangePreset, Src, Station, Sym, Waypoint, WpSrc, ZoneCfg};
+use apex_app::screens::alert::AlertInfo;
+use apex_app::settings::Settings;
+use apex_app::slot::DEFAULT_CFG;
+use apex_app::App;
+use apex_fuzzkit::{Fuzz, Rng};
+use apex_store::sim::{SimFlash, HIGH, LOW, PARTS};
+use apex_store::store::Mounted;
+use apex_store::{block, FlashStore};
+use apex_ui::text::Buf;
 use std::sync::OnceLock;
 
 struct Tasks;
@@ -134,7 +134,7 @@ fn snap(s: &Store) -> String {
         o += &format!("dtmf {i} {:?} {:?}\n", s.dtmf(i), s.dtmf_name(i));
     }
     o += &format!("aprs {:?}\n", s.aprs_cfg());
-    for i in 0..ferrite_app::words::QUICK {
+    for i in 0..apex_app::words::QUICK {
         o += &format!("quick {i} {:?}\n", s.quick(i));
     }
     for i in 0..s.events() {
@@ -154,13 +154,13 @@ fn snap(s: &Store) -> String {
     if s.load_settings(&mut set) {
         let mut b = Vec::new();
         struct V<'a>(&'a mut Vec<u8>);
-        impl ferrite_app::persist::Sink for V<'_> {
+        impl apex_app::persist::Sink for V<'_> {
             fn put(&mut self, x: &[u8]) {
                 self.0.extend_from_slice(x);
             }
         }
-        ferrite_app::persist::Persist::save(&set, &mut V(&mut b));
-        o += &format!("settings {}\n", ferrite_fuzzkit::hex(&b));
+        apex_app::persist::Persist::save(&set, &mut V(&mut b));
+        o += &format!("settings {}\n", apex_fuzzkit::hex(&b));
     }
     o
 }
@@ -215,9 +215,9 @@ fn orphaned_channels_are_listed() {
 
 /// The APRS record as mounted: every field the mount checks, in range (a damaged one reads as the default).
 fn aprs_in_range(c: &AprsCfg) {
-    use ferrite_app::aprs::*;
+    use apex_app::aprs::*;
     assert!(c.power <= 2 && c.tx_level <= 2 && c.ambiguity <= 4, "{:?}", (c.power, c.tx_level, c.ambiguity));
-    assert!(FX25_CHECKS.contains(&c.fx25) && (c.sound as usize) < ferrite_core::tonegen::CHIMES.len() && c.retries <= RETRIES_DEFAULT);
+    assert!(FX25_CHECKS.contains(&c.fx25) && (c.sound as usize) < apex_core::tonegen::CHIMES.len() && c.retries <= RETRIES_DEFAULT);
     assert!((c.mic_e as usize) < MIC_E_NAMES.len() && (c.symbol as usize) < SYMBOLS.len());
     assert!(c.txdelay == AprsCfg::DEFAULT.txdelay || (TXDELAY_MIN..=TXDELAY_MAX).contains(&c.txdelay));
     let n = c.comment.iter().position(|&b| b == 0).unwrap_or(c.comment.len());
@@ -229,7 +229,7 @@ fn addr(r: &mut Rng) -> u32 {
     let f = populated();
     if r.one_in(6) {
         // the APRS record's copies (their fields are each checked at mount)
-        return ferrite_core::layout::APRS.start + r.below(0x400) as u32 + if r.one_in(2) { 0x1000 } else { 0 };
+        return apex_core::layout::APRS.start + r.below(0x400) as u32 + if r.one_in(2) { 0x1000 } else { 0 };
     }
     if r.one_in(3) {
         return match r.below(3) {

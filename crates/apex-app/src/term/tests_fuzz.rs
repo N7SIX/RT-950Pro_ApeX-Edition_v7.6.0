@@ -11,7 +11,7 @@
 
 use super::*;
 use crate::sample::Sample;
-use ferrite_fuzzkit::{mutate, Fuzz, Rng};
+use apex_fuzzkit::{mutate, Fuzz, Rng};
 use std::format;
 use std::string::{String, ToString};
 use std::sync::OnceLock;

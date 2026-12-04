@@ -12,25 +12,25 @@
 
 use crate::face::{Face, Part};
 use crate::fake::{self, FakeRadio};
-use ferrite_app::chan::ChannelStore;
-use ferrite_app::data::{Data, MsgState, Src};
-use ferrite_app::ports::{Port, Ports, To};
-use ferrite_app::sample::Sample;
-use ferrite_app::settings::Settings;
-use ferrite_core::layout::{LAYOUT_HEADER, MAILBOX};
-use ferrite_store::sim::SimFlash;
-use ferrite_store::FlashStore;
-use ferrite_app::screens::nav::{self, Dest};
-use ferrite_app::{App, Screen as AppScreen};
-use ferrite_core::freq;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{Device, GpsState};
-use ferrite_core::VERSION;
-use ferrite_ui::boot::{self, BootInfo, Check, State};
-use ferrite_ui::fb::FrameBuffer;
-use ferrite_app::term::{cmd, Sink};
-use ferrite_ui::gfx::Gfx;
-use ferrite_ui::panel::{Panel, H, W};
+use apex_app::chan::ChannelStore;
+use apex_app::data::{Data, MsgState, Src};
+use apex_app::ports::{Port, Ports, To};
+use apex_app::sample::Sample;
+use apex_app::settings::Settings;
+use apex_core::layout::{LAYOUT_HEADER, MAILBOX};
+use apex_store::sim::SimFlash;
+use apex_store::FlashStore;
+use apex_app::screens::nav::{self, Dest};
+use apex_app::{App, Screen as AppScreen};
+use apex_core::freq;
+use apex_core::keys::Key;
+use apex_core::msg::{Device, GpsState};
+use apex_core::VERSION;
+use apex_ui::boot::{self, BootInfo, Check, State};
+use apex_ui::fb::FrameBuffer;
+use apex_app::term::{cmd, Sink};
+use apex_ui::gfx::Gfx;
+use apex_ui::panel::{Panel, H, W};
 
 /// The PC keyboard map, as the desktop window has it (the web page uses the same keys).
 pub const KEYMAP: &str = "\
@@ -184,7 +184,7 @@ const CHECKS: [Check; 6] = [
 
 /// The simulated flash's saved part ([`SimFlash::image`]): the chip from the layout header to the end of the packet
 /// mailbox (settings, channels, zones, the APRS records, waypoints) at the image's start, then the event log
-/// (decision 333's layout 3: [`ferrite_store::sim::IMAGE_LEN`] bytes in all). An image of another length (layout
+/// (decision 333's layout 3: [`apex_store::sim::IMAGE_LEN`] bytes in all). An image of another length (layout
 /// 2's) isn't used: the sample data instead.
 pub const FLASH_IMAGE: core::ops::Range<u32> = LAYOUT_HEADER.start..MAILBOX.end;
 
@@ -203,7 +203,7 @@ type Store = FlashStore<SimFlash, Sample>;
 pub struct SimCore {
     /// LINK-13.4: the receive audio the simulator sends a listening cable session: a 440 Hz tone, coded as the
     /// radio codes the BK4829s' audio (only while a slot's squelch is open), and the time its samples are made to.
-    audio: ferrite_core::rxaudio::Packer,
+    audio: apex_core::rxaudio::Packer,
     audio_ms: u32,
     app: App,
     /// Boxed so it stays put: the App's satellite source reads it (SAT-2, [`power_on`]).
@@ -248,7 +248,7 @@ pub struct SimCore {
     /// KISS bytes that reached the TNC from either port (KISS-6), for tests.
     pub kiss_in: Vec<u8>,
     /// Every command the App sent the fake radio, when [`SimCore::log_cmds`] is on (tests).
-    pub cmds: Vec<ferrite_core::msg::RadioCmd>,
+    pub cmds: Vec<apex_core::msg::RadioCmd>,
     log_cmds: bool,
     /// Every render pass's flicker and overdraw, when [`SimCore::watch_passes`] is on (tests, DISP-25).
     pub passes: Vec<PassHit>,
@@ -291,7 +291,7 @@ pub struct PassHit {
     /// change of screen or page).
     pub screen: &'static str,
     pub live: bool,
-    pub report: ferrite_ui::fb::PassReport,
+    pub report: apex_ui::fb::PassReport,
 }
 
 /// The terminal's bytes waiting for the cable: room up to [`TERM_BUF`].
@@ -375,16 +375,16 @@ impl SimCore {
     pub fn with_flash(scale: usize, owner_card: bool, stored: Stored) -> Self {
         let scale = scale.clamp(1, MAX_SCALE);
         let mut nor = match &stored {
-            Stored::Image(img) if img.len() == ferrite_store::sim::IMAGE_LEN => SimFlash::from_image(img),
+            Stored::Image(img) if img.len() == apex_store::sim::IMAGE_LEN => SimFlash::from_image(img),
             _ => SimFlash::new(),
         };
         // a kept image from another layout (its length): the sample, as if none was kept
-        let sample = matches!(&stored, Stored::Sample) || matches!(&stored, Stored::Image(img) if !img.is_empty() && img.len() != ferrite_store::sim::IMAGE_LEN);
+        let sample = matches!(&stored, Stored::Sample) || matches!(&stored, Stored::Image(img) if !img.is_empty() && img.len() != apex_store::sim::IMAGE_LEN);
         let stored = if sample { Stored::Sample } else { stored };
         // ACARS-6: the airline table's test fixture, as Console would write it (the kept image doesn't hold it)
-        let mut air = [0u8; ferrite_core::airlines::HEADER + ferrite_core::airlines::FIXTURE.len() * ferrite_core::airlines::ROW];
-        ferrite_core::airlines::fixture(&mut air);
-        let at = SimFlash::at(ferrite_core::layout::AIRLINES.start);
+        let mut air = [0u8; apex_core::airlines::HEADER + apex_core::airlines::FIXTURE.len() * apex_core::airlines::ROW];
+        apex_core::airlines::fixture(&mut air);
+        let at = SimFlash::at(apex_core::layout::AIRLINES.start);
         nor.mem[at..at + air.len()].copy_from_slice(&air);
         let store = Box::new(FlashStore::mount(nor, Sample::new()));
         if matches!(stored, Stored::Sample) && store.first_boot() {
@@ -394,13 +394,13 @@ impl SimCore {
         let app = power_on(&store, &mut radio);
         if matches!(stored, Stored::Sample) {
             // The mock-ups' C: scanning airband, a few hits in.
-            radio.cmd(ferrite_core::msg::RadioCmd::Scan { slot: 2, on: true });
+            radio.cmd(apex_core::msg::RadioCmd::Scan { slot: 2, on: true });
             radio.live.slots[2].hits = 3;
         }
         let face = Face::new(scale);
         let out = vec![0u32; face.w * face.h];
         let mut s = SimCore {
-            audio: ferrite_core::rxaudio::Packer::new(),
+            audio: apex_core::rxaudio::Packer::new(),
             audio_ms: 0,
             app,
             store,
@@ -451,7 +451,7 @@ impl SimCore {
             cut_restart: false,
         };
         if owner_card {
-            ferrite_app::sample::owner_card(s.app.settings_mut());
+            apex_app::sample::owner_card(s.app.settings_mut());
         }
         s.draw_boot();
         s.last_px = s.lcd.pixels;
@@ -478,8 +478,8 @@ impl SimCore {
     /// The boot screen from the app's settings, as the firmware draws it: the owner card if 0 7 3 3 says so.
     fn draw_boot(&mut self) {
         let set = *self.app.settings();
-        ferrite_ui::theme::set(set.theme); // the boot screen in the saved theme (0 7 1)
-        ferrite_ui::theme::set_color(set.theme_color);
+        apex_ui::theme::set(set.theme); // the boot screen in the saved theme (0 7 1)
+        apex_ui::theme::set_color(set.theme_color);
         let info = BootInfo { version: VERSION, callsign: set.boot_callsign(), line: set.boot_line(), owner: set.boot_owner(), checks: &CHECKS, note: None };
         // BOOT-18: the logo screen animates as on the radio (no sound: the simulator has no DAC).
         self.boot_anim = !boot::shows_card(&info);
@@ -544,7 +544,7 @@ impl SimCore {
     /// the app's tick and redraw.
     pub fn step(&mut self, now_ms: u32) {
         self.now = now_ms;
-        ferrite_core::watch::set_aprs_first(self.app.settings().aprs_share == 0); // WATCH-17.3, as the UI task
+        apex_core::watch::set_aprs_first(self.app.settings().aprs_share == 0); // WATCH-17.3, as the UI task
         let now = now_ms;
         self.lcd.rects.clear();
         self.lcd.pixels = 0;
@@ -586,7 +586,7 @@ impl SimCore {
             radio.step(now as f32 / 1000.0, app.active());
             if let Some(a) = radio.take_same() {
                 app.same_alert(&a.header, a.slot, a.freq); // WX-4: the decoder's alert, over any screen
-                let name = ferrite_core::same::event_name(&a.header.event).unwrap_or("Alert");
+                let name = apex_core::same::event_name(&a.header.event).unwrap_or("Alert");
                 store.log(&log_event(Src::Same, a.slot, a.freq, name.as_bytes(), &a.header.event)); // INBOX-6
             }
             // The pager decoder (DEC-4, DEC-18): the fake system's pages while a slot sits on 0 4 2's frequency.
@@ -610,9 +610,9 @@ impl SimCore {
             // The APRS task, once a second (APRS-15 to APRS-20): arrivals notify, packets key C for a moment.
             if now / 1000 != self.aprs_s {
                 self.aprs_s = now / 1000;
-                let relay_ok = ferrite_core::txplan::relay_ok(app.tuned_freq(app.active()), app.aprs_freq());
+                let relay_ok = apex_core::txplan::relay_ok(app.tuned_freq(app.active()), app.aprs_freq());
                 // APRS-29: beacons alone run the beacon's timer too (the card's countdown).
-                let n = store.extra.aprs_tick(self.aprs_s, app.aprs_on() || app.aprs_holder() == Some(ferrite_app::aprs::Holder::Beacon), relay_ok);
+                let n = store.extra.aprs_tick(self.aprs_s, app.aprs_on() || app.aprs_holder() == Some(apex_app::aprs::Holder::Beacon), relay_ok);
                 if let Some((from, text)) = n.inbound {
                     app.notify(from.as_bytes(), text.as_bytes(), false); // APRS-6
                     store.message_in(true, from.as_bytes(), text.as_bytes(), 0);
@@ -623,7 +623,7 @@ impl SimCore {
                 }
                 // TX-51: none while HF mode, the scope, the counter, tone search or the satellite screen runs
                 if let Some(what) = n.tx.filter(|_| !app.auto_tx_paused()) {
-                    if ferrite_app::screens::transmit::auto_tx(app, 2, what.as_bytes()) {
+                    if apex_app::screens::transmit::auto_tx(app, 2, what.as_bytes()) {
                         radio.burst(2);
                     }
                 }
@@ -638,11 +638,11 @@ impl SimCore {
             // (0 6 9), else there is none. So a test gives the simulator a place with `set 0 6 1 Off`, `set 0 6 9`.
             // (A fix a test set itself is left alone while the GPS is on.)
             // GPS-1.5: Auto's look, as the firmware's UI task takes it; Low Power Mode left aside here, as before.
-            ferrite_app::gpsdata::auto_step(app, store.data(), false, now);
-            let gps_on = ferrite_app::gpsdata::cfg(app.settings(), app.gps_auto().powered()).on;
+            apex_app::gpsdata::auto_step(app, store.data(), false, now);
+            let gps_on = apex_app::gpsdata::cfg(app.settings(), app.gps_auto().powered()).on;
             let set = app.settings();
             if !gps_on {
-                let fix = set.fixed_on.then_some(ferrite_app::data::Fix { pos: set.fixed, three_d: false, alt_m: 0, speed_kmh: 0, heading: 0, hdop_x10: 0, used: 0, age_s: ferrite_app::gpsdata::FIXED_AGE, utc_s: 0, phone: false });
+                let fix = set.fixed_on.then_some(apex_app::data::Fix { pos: set.fixed, three_d: false, alt_m: 0, speed_kmh: 0, heading: 0, hdop_x10: 0, used: 0, age_s: apex_app::gpsdata::FIXED_AGE, utc_s: 0, phone: false });
                 if store.extra.fix.get() != fix {
                     store.extra.fix.set(fix);
                 }
@@ -652,14 +652,14 @@ impl SimCore {
                 self.gps_off = false;
             }
             // As the firmware's GPS task: local time by 0 6 3's zone, `Z` when that is UTC (SBAR-2, GPS-8).
-            let (min, utc) = ferrite_app::gpsdata::local_clock(secs as u32, app.settings().tz);
+            let (min, utc) = apex_app::gpsdata::local_clock(secs as u32, app.settings().tz);
             (dev.clock_min, dev.utc) = (Some(min), utc);
             // As the firmware's UI task: Low Power Mode's Auto (PWR-24.3) gets the battery once there is a reading.
             if dev.battery_mv != 0 {
                 app.battery(dev.battery_pct);
             }
             // Satellite mode (SAT-5): the clock (a fixed day when the simulator's isn't set) and the fix or fixed position.
-            let sat_t = if secs < 1_700_000_000 { ferrite_app::sat::SIM_T0 + now / 1000 } else { secs as u32 };
+            let sat_t = if secs < 1_700_000_000 { apex_app::sat::SIM_T0 + now / 1000 } else { secs as u32 };
             let here = store.extra.fix.get().map(|f| (f.pos.lat, f.pos.lon, f.alt_m));
             app.sat_clock(Some(sat_t), true, here);
             app.tick(now, &radio.live, store);
@@ -668,7 +668,7 @@ impl SimCore {
             }
             // The GPS module under the power manager, as the firmware's GPS task runs it (GPS-26).
             if let Some(g) = &mut self.gps {
-                let d = ferrite_app::gpsdata::demand(app, store.data(), false, now);
+                let d = apex_app::gpsdata::demand(app, store.data(), false, now);
                 g.step(now, &d, radio.live.tx.keyed);
                 (dev.gps, dev.sats) = g.state(now, d.on);
                 dev.gps_phase = g.phase(now);
@@ -753,7 +753,7 @@ impl SimCore {
         // The Storage task's turn (`--cut-restart` only: the store's writes are done at once otherwise), after the
         // restart: what the link queued (in this step or fed before it) is still pending when the power goes.
         while let Some(j) = self.store.next_job() {
-            ferrite_store::block(self.store.run(j));
+            apex_store::block(self.store.run(j));
         }
         if self.lcd.pixels > 0 {
             self.last_px = self.lcd.pixels;
@@ -1026,7 +1026,7 @@ impl SimCore {
         if !self.booting && !cut {
             self.store.flush(&self.app);
             while let Some(j) = self.store.next_job() {
-                ferrite_store::block(self.store.run(j));
+                apex_store::block(self.store.run(j));
             }
         }
         if cut {
@@ -1054,7 +1054,7 @@ impl SimCore {
             Event::Alert if live => {
                 // The fake decoder's SAME warning now, as if heard on slot C (it also comes by itself 8 s after a
                 // slot settles on a weather channel).
-                if let Some(h) = ferrite_core::same::parse(fake::SAME_HEADER) {
+                if let Some(h) = apex_core::same::parse(fake::SAME_HEADER) {
                     app.same_alert(&h, 2, 16_255_000);
                 }
             }
@@ -1067,7 +1067,7 @@ impl SimCore {
                 // The checks of an automatic transmission, then a short burst on the active slot, as the APRS
                 // task's beacons do.
                 let a = app.active();
-                if ferrite_app::screens::transmit::auto_tx(app, a, b"Beacon") {
+                if apex_app::screens::transmit::auto_tx(app, a, b"Beacon") {
                     self.radio.burst(a);
                 }
             }
@@ -1223,17 +1223,17 @@ impl SimCore {
     }
     /// `--sats N`: N satellites (the sample over and over), so a test can watch the pass list fill in (SAT-6).
     pub fn many_sats(&mut self, n: usize) {
-        let s = ferrite_app::sat::sample();
-        let v: Vec<ferrite_core::sat::Sat> = (0..n.min(32)).map(|i| ferrite_core::sat::Sat { id: s[i % 4].id + i as u32 * 100_000, ..s[i % 4] }).collect();
-        let list = ferrite_core::sat::List(Box::leak(v.into_boxed_slice()));
-        self.app.sat_attach(Box::leak(Box::new(ferrite_core::sat::data::Live::new(list))));
+        let s = apex_app::sat::sample();
+        let v: Vec<apex_core::sat::Sat> = (0..n.min(32)).map(|i| apex_core::sat::Sat { id: s[i % 4].id + i as u32 * 100_000, ..s[i % 4] }).collect();
+        let list = apex_core::sat::List(Box::leak(v.into_boxed_slice()));
+        self.app.sat_attach(Box::leak(Box::new(apex_core::sat::data::Live::new(list))));
     }
 
     /// `--no-zones`: every zone deleted, highest first, as the zones page deletes one (CHAN-12, CHAN-12.1): the
     /// channels stay, in no zone, and the slots on a zone go to no zone (CHAN-37's UI test).
     pub fn drop_zones(&mut self) {
         for z in (0..self.store.zones()).rev() {
-            if self.store.request(ferrite_app::data::Op::DeleteZone(z)) {
+            if self.store.request(apex_app::data::Op::DeleteZone(z)) {
                 self.app.zone_deleted(z);
             }
         }
@@ -1281,8 +1281,8 @@ impl SimCore {
     }
     /// The UI readback (LINK-19, `ui`), as the link sends it.
     pub fn readback(&self) -> String {
-        let (mut out, mut l, mut i) = (String::new(), ferrite_app::term::cmd::Line::new(), 0);
-        while ferrite_app::uistate::line(&self.app, &*self.store, &self.dev, &self.radio.live, i, &mut l) {
+        let (mut out, mut l, mut i) = (String::new(), apex_app::term::cmd::Line::new(), 0);
+        while apex_app::uistate::line(&self.app, &*self.store, &self.dev, &self.radio.live, i, &mut l) {
             out.push_str(&String::from_utf8_lossy(l.as_bytes()));
             out.push('\n');
             i += 1;
@@ -1297,8 +1297,8 @@ impl SimCore {
 
     /// LINK-19.5: the readback with the screen's texts, as a session that asked for them gets it (`UI` what=3).
     pub fn readback_texts(&mut self) -> String {
-        let (mut out, mut l, mut i) = (String::new(), ferrite_app::term::cmd::Line::new(), 0);
-        while ferrite_app::uistate::line_all(&mut self.app, &*self.store, &self.dev, &self.radio.live, true, i, &mut l) {
+        let (mut out, mut l, mut i) = (String::new(), apex_app::term::cmd::Line::new(), 0);
+        while apex_app::uistate::line_all(&mut self.app, &*self.store, &self.dev, &self.radio.live, true, i, &mut l) {
             out.push_str(&String::from_utf8_lossy(l.as_bytes()));
             out.push('\n');
             i += 1;
@@ -1309,7 +1309,7 @@ impl SimCore {
     /// The App's bytes: a test that drawing the screen again for the readback changed nothing (LINK-19.5).
     pub fn app_bytes(&self) -> Vec<u8> {
         // SAFETY: reading the App's own bytes, no more; it is plain data (the comparison is only ever with itself).
-        unsafe { core::slice::from_raw_parts((&self.app as *const ferrite_app::App).cast::<u8>(), core::mem::size_of::<ferrite_app::App>()) }.to_vec()
+        unsafe { core::slice::from_raw_parts((&self.app as *const apex_app::App).cast::<u8>(), core::mem::size_of::<apex_app::App>()) }.to_vec()
     }
 
     /// The screen alone, 240 x 320, 0xRRGGBB (not dimmed when dark): for the goldens.
@@ -1333,14 +1333,14 @@ impl SimCore {
 fn power_on(store: &Store, radio: &mut FakeRadio) -> App {
     let set: &'static mut Settings = Box::leak(Box::new(Settings::DEFAULT));
     store.load_settings(set);
-    let alert = Box::leak(Box::new(ferrite_app::screens::alert::AlertInfo::NONE));
+    let alert = Box::leak(Box::new(apex_app::screens::alert::AlertInfo::NONE));
     let mut app = App::new(set, alert);
     // Satellite mode: the satellites in the store (SAT-2, the sample's seeded), predicted on the host as on the
     // radio (SAT-6).
     // SAFETY: the store is boxed in the SimCore with this App, and replaced only together with it (a restart makes a
     // new App on the new store); nothing reads the old App's source after.
     let st: &'static Store = unsafe { &*(store as *const Store) };
-    let sats = ferrite_core::sat::data::Live::new(ferrite_store::sats::StoreSats(st));
+    let sats = apex_core::sat::data::Live::new(apex_store::sats::StoreSats(st));
     app.sat_attach(Box::leak(Box::new(sats)));
     store.restore(&mut app);
     while let Some(c) = app.pop_cmd() {
@@ -1350,9 +1350,9 @@ fn power_on(store: &Store, radio: &mut FakeRadio) -> App {
 }
 
 /// An event for the log, heard now.
-fn log_event(src: Src, slot: u8, freq: freq::Freq10, name: &[u8], text: &[u8]) -> ferrite_app::data::Event {
-    use ferrite_ui::text::Buf;
-    ferrite_app::data::Event { src, ago_s: 0, freq, slot, unread: true, id: 0, x: 0, y: 0, pos: None, name: Buf::from(name), text: Buf::from(text) }
+fn log_event(src: Src, slot: u8, freq: freq::Freq10, name: &[u8], text: &[u8]) -> apex_app::data::Event {
+    use apex_ui::text::Buf;
+    apex_app::data::Event { src, ago_s: 0, freq, slot, unread: true, id: 0, x: 0, y: 0, pos: None, name: Buf::from(name), text: Buf::from(text) }
 }
 
 /// The look review's sample written to a blank flash: its zones, channels (with positions) and range presets,
@@ -1372,25 +1372,25 @@ fn seed(store: &Store) {
         if let Some(p) = sample.preset(i) {
             store.add_preset(&p);
             // LINK-58.1: and its skipped frequencies, so no entry is left blank (erased flash)
-            let mut f = [0; ferrite_app::data::SKIP_CHUNK];
+            let mut f = [0; apex_app::data::SKIP_CHUNK];
             let n = (p.skips as usize).min(f.len());
             for (j, v) in f.iter_mut().enumerate().take(n) {
                 *v = sample.preset_skip(i, j as u8).unwrap_or(0);
             }
             if n > 0 {
-                store.request(ferrite_app::data::Op::PresetSkips { preset: i, at: 0, count: n as u8, f });
+                store.request(apex_app::data::Op::PresetSkips { preset: i, at: 0, count: n as u8, f });
             }
         }
     }
     // Satellite mode's sample (SAT-2): data.ferritefw.dev's fixture as Console would write it, with the declination
     // at the sample's fix.
-    store.request(ferrite_app::data::Op::ClearSats);
-    for (k, s) in ferrite_app::sat::sample().iter().enumerate() {
+    store.request(apex_app::data::Op::ClearSats);
+    for (k, s) in apex_app::sat::sample().iter().enumerate() {
         store.sat_stage(s);
-        store.request(ferrite_app::data::Op::PutSat(k as u8));
+        store.request(apex_app::data::Op::PutSat(k as u8));
     }
-    let info = ferrite_core::sat::wire::Info { decl: Some(ferrite_app::sat::SIM_DECL), stamp: 1_793_500_000, written: ferrite_app::sat::SIM_T0 };
-    store.request(ferrite_app::data::Op::SatInfo(Some(info)));
+    let info = apex_core::sat::wire::Info { decl: Some(apex_app::sat::SIM_DECL), stamp: 1_793_500_000, written: apex_app::sat::SIM_T0 };
+    store.request(apex_app::data::Op::SatInfo(Some(info)));
     // The event log, messages and waypoints, oldest first, each as old as the sample says.
     for i in (0..sample.events()).rev() {
         if let Some(e) = sample.event(i) {
@@ -1402,7 +1402,7 @@ fn seed(store: &Store) {
             store.message_in(m.inbound, m.peer.as_bytes(), m.text.as_bytes(), m.ago_s);
             match m.state {
                 MsgState::Read => {
-                    store.request(ferrite_app::data::Op::MessageRead(0));
+                    store.request(apex_app::data::Op::MessageRead(0));
                 }
                 MsgState::Unread | MsgState::Pending => {}
                 s => {
@@ -1495,15 +1495,15 @@ mod tests {
         run(&mut s, 0, 2500);
         let mut t = 2520;
         while s.app.active() != 1 {
-            s.key(ferrite_core::keys::Key::Slot, true);
-            s.key(ferrite_core::keys::Key::Slot, false);
+            s.key(apex_core::keys::Key::Slot, true);
+            s.key(apex_core::keys::Key::Slot, false);
             run(&mut s, t, t + 100);
             t += 120;
         }
         let zone = s.app.slot(1).zone;
         let zone_freqs: std::vec::Vec<u32> = (0..s.store.zone_len(zone)).filter_map(|i| s.store.zone_at(zone, i)).filter(|c| !c.skip() && !c.is_hf()).map(|c| c.rx).collect();
-        s.key(ferrite_core::keys::Key::Side(2), true);
-        s.key(ferrite_core::keys::Key::Side(2), false);
+        s.key(apex_core::keys::Key::Side(2), true);
+        s.key(apex_core::keys::Key::Side(2), false);
         let mut seen = std::vec::Vec::new();
         for k in 0..400 {
             s.step(t + k * 20);

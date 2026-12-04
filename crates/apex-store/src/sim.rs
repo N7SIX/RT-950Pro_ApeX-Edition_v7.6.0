@@ -2,7 +2,7 @@
 //! erase sets a 4 KB sector. Programs and erases finish as they start, so the store never waits on it. It can cut
 //! the power at any point: after a set number of operations (each programmed byte and each erase counts one) the
 //! operation in progress is left half done, the worst way NOR leaves it, and every call fails until
-//! [`SimFlash::power_on`]. Writing outside [`ferrite_core::layout::WRITABLE`] panics: calibration and the update
+//! [`SimFlash::power_on`]. Writing outside [`apex_core::layout::WRITABLE`] panics: calibration and the update
 //! area must never be touched.
 //!
 //! It holds the parts of layout 3 Ferrite uses (decision 333): the low part, from the layout header to the end of
@@ -11,13 +11,13 @@
 //! refuses writes (a link's raw write there fails in the simulator).
 
 use crate::{Nor, NorError, Result, SECTOR};
-use ferrite_core::layout::{AIRLINES, EVENT_LOG, MAILBOX, SCRATCH_RING, SCREENS, SSTV, WRITABLE};
+use apex_core::layout::{AIRLINES, EVENT_LOG, MAILBOX, SCRATCH_RING, SCREENS, SSTV, WRITABLE};
 
 /// The low part: the chip from 0 to the end of the packet mailbox.
 pub const LOW: usize = MAILBOX.end as usize;
 /// The high part, after it in `mem`: the event log, then the scratch ring.
 pub const HIGH: core::ops::Range<u32> = EVENT_LOG.start..SCRATCH_RING.end;
-/// The SPI parts' slots in the boot screens region (`ferrite_core::part`), after the high part in `mem`.
+/// The SPI parts' slots in the boot screens region (`apex_core::part`), after the high part in `mem`.
 pub const PARTS: core::ops::Range<u32> = SCREENS.start..SCREENS.start + 0x1_0000;
 /// The airline table (ACARS-6), after the parts' slots.
 const AIR_AT: usize = LOW + (HIGH.end - HIGH.start) as usize + (PARTS.end - PARTS.start) as usize;
@@ -238,7 +238,7 @@ impl Nor for SimFlash {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferrite_core::layout::{CALIBRATION, CHANNELS, UPDATE_AREA};
+    use apex_core::layout::{CALIBRATION, CHANNELS, UPDATE_AREA};
 
     /// Bytes land where they were taken, those past the parts it holds dropped; the rest is erased. A kept image
     /// comes back whole; one of another length (another layout's) gives a blank chip; the parts not held read

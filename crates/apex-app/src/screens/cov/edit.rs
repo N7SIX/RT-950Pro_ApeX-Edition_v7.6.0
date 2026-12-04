@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::data::Data;
-use ferrite_core::msg::SlotLive;
+use apex_core::msg::SlotLive;
 
 /// EDIT-1, EDIT-7, MENU-18: hold SLOT on a VFO: the grid; # resets a setting (then Undo is offered); on the
 /// APRS slot the settings are greyed and the note says why, in amber; the other slots' lines name a channel and
@@ -13,7 +13,7 @@ fn vfo_editor() {
     let b = (t.app.active + 1) % 3;
     t.app.set_channel(b, 0, 0, &t.s);
     let c = (t.app.active + 2) % 3;
-    t.live.slots[c as usize] = SlotLive { freq: ferrite_core::freq::mhz(446), scanning: true, hits: 2, ..Default::default() };
+    t.live.slots[c as usize] = SlotLive { freq: apex_core::freq::mhz(446), scanning: true, hits: 2, ..Default::default() };
     t.wait(100);
     t.hold(Key::Slot);
     assert_eq!(t.name(), "Edit");
@@ -34,7 +34,7 @@ fn vfo_editor() {
     t.wait(3500);
     t.app.screen = Screen::Edit(crate::screens::edit::Edit { cell: 0 });
     t.draw();
-    assert!(t.px(185, 210, ferrite_ui::gfx::AMBER) > 0, "why it is greyed, in amber");
+    assert!(t.px(185, 210, apex_ui::gfx::AMBER) > 0, "why it is greyed, in amber");
 }
 
 fn digits(t: &mut T, ds: &[u8]) {

@@ -3,9 +3,9 @@
 
 use crate::data::{Event, Src};
 use crate::App;
-use ferrite_core::decoders::Page;
-use ferrite_core::msg::LiveAll;
-use ferrite_ui::text::Buf;
+use apex_core::decoders::Page;
+use apex_core::msg::LiveAll;
+use apex_ui::text::Buf;
 use ufmt::uwrite;
 
 /// DEC-4.3: how many recent pages are kept to spot one sent again.
@@ -29,7 +29,7 @@ impl PagerName {
     /// DEC-24: checked as the radio keeps one: a capcode 1 to 2,097,151 (21 bits) and a name of 1 to 12 printable
     /// characters; why not, in the radio's words.
     pub fn check(capcode: u32, name: &[u8]) -> Result<PagerName, &'static str> {
-        if capcode == 0 || capcode > ferrite_core::decoders::CAPCODE_MAX {
+        if capcode == 0 || capcode > apex_core::decoders::CAPCODE_MAX {
             return Err("capcode: 1 to 2097151");
         }
         if name.is_empty() || name.len() > NAME_MAX || !name.iter().all(|c| (0x20..0x7F).contains(c)) || name.iter().all(|&c| c == b' ') {
@@ -73,7 +73,7 @@ impl App {
 
     /// DEC-23: the speed 0 4 2 5 sets, in baud.
     pub fn pager_baud(&self) -> u16 {
-        ferrite_core::pagerrx::BAUDS[self.set.pocsag_fast as usize % 2]
+        apex_core::pagerrx::BAUDS[self.set.pocsag_fast as usize % 2]
     }
 
     /// Whether the DSP task should run the pager decoder (DEC-18: it gets the slot when APRS doesn't want it).
@@ -139,8 +139,8 @@ impl App {
 #[cfg(test)]
 mod tests {
     use crate::App;
-    use ferrite_core::decoders::{Page, PAGE_TEXT};
-    use ferrite_core::msg::LiveAll;
+    use apex_core::decoders::{Page, PAGE_TEXT};
+    use apex_core::msg::LiveAll;
 
     struct Harness {
         app: App,

@@ -5,9 +5,9 @@ use crate::sample::Sample;
 use crate::screens::nav::Dest;
 use crate::screens::Screen;
 use crate::App;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{Device, GpsState, LiveAll, RadioCmd};
-use ferrite_ui::fb::FrameBuffer;
+use apex_core::keys::Key;
+use apex_core::msg::{Device, GpsState, LiveAll, RadioCmd};
+use apex_ui::fb::FrameBuffer;
 use std::string::String;
 use std::vec::Vec;
 
@@ -65,7 +65,7 @@ impl T {
         let mut app = App::new(crate::tests::set(), crate::tests::alert());
         while app.pop_cmd().is_some() {}
         let dev = Device { gps: GpsState::Fix, sats: 9, clock_min: Some(14 * 60 + 32), battery_pct: 80, ..Default::default() };
-        ferrite_ui::clipcheck::start(); // text cut off fails the test (Drop below)
+        apex_ui::clipcheck::start(); // text cut off fails the test (Drop below)
         T { app, t: 1000, s: Sample::new(), fb: FrameBuffer::new(), live: LiveAll::default(), dev }
     }
 
@@ -120,12 +120,12 @@ impl T {
         let mut t = T::new();
         t.app.radio.tx_built = true;
         t.dev.tx_built = true;
-        t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+        t.app.set_region(Some(apex_core::txplan::Region::Us), false);
         t
     }
 
     /// Tune the active slot's VFO.
-    pub fn tune(&mut self, f: ferrite_core::freq::Freq10) {
+    pub fn tune(&mut self, f: apex_core::freq::Freq10) {
         let a = self.app.active as usize;
         self.app.slots[a].vfo = f;
         self.app.slots[a].vfo_mode = true;
@@ -167,7 +167,7 @@ impl T {
 
     /// Draws, as the UI task does after every input (renders must never panic).
     pub fn draw(&mut self) {
-        ferrite_ui::clipcheck::context(self.name());
+        apex_ui::clipcheck::context(self.name());
         self.app.render(&mut self.fb, &self.live, &self.dev, &self.s);
     }
 
@@ -257,9 +257,9 @@ impl T {
 /// also a check of the screens and states it draws.
 impl Drop for T {
     fn drop(&mut self) {
-        let clips = ferrite_ui::clipcheck::take();
+        let clips = apex_ui::clipcheck::take();
         if !clips.is_empty() && !std::thread::panicking() {
-            panic!("text cut off (shorten it, widen its field, or w::fit it when the cut is meant):\n{}", ferrite_ui::clipcheck::report(&clips));
+            panic!("text cut off (shorten it, widen its field, or w::fit it when the cut is meant):\n{}", apex_ui::clipcheck::report(&clips));
         }
     }
 }
@@ -267,7 +267,7 @@ impl Drop for T {
 /// A panel that keeps only the texts drawn on it.
 struct Texts(Vec<String>);
 
-impl ferrite_ui::panel::Panel for Texts {
+impl apex_ui::panel::Panel for Texts {
     fn window(&mut self, _: i32, _: i32, _: i32, _: i32) {}
     fn push(&mut self, _: u16, _: u32) {}
     fn push_buf(&mut self, _: &[u16]) {}
@@ -288,8 +288,8 @@ impl ferrite_ui::panel::Panel for Texts {
 #[test]
 fn menu_rows_fit_at_14px() {
     use crate::screens::groups::{Group, GROUP_ITEMS, SUBS};
-    use ferrite_ui::assets::UI_14;
-    use ferrite_ui::gfx::text4_width;
+    use apex_ui::assets::UI_14;
+    use apex_ui::gfx::text4_width;
     let mut out = std::collections::BTreeSet::new();
     for ready in [false, true] {
         let t = if ready { T::ready() } else { T::new() };
@@ -335,7 +335,7 @@ fn menu_rows_fit_at_14px() {
     {
         let mut t = T::ready();
         t.app.scan_mask = 1;
-        t.dev.gps = ferrite_core::msg::GpsState::Searching;
+        t.dev.gps = apex_core::msg::GpsState::Searching;
         t.dev.tx_built = false;
         for (i, (name, _)) in crate::screens::advanced::GROUPS.iter().enumerate() {
             for v in [crate::screens::advanced::group_value(&t.app, 1024, &t.dev, i), crate::screens::advanced::group_value(&T::new().app, 1024, &T::new().dev, i)] {

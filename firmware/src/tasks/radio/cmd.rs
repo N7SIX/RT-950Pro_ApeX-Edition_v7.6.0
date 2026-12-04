@@ -108,7 +108,7 @@ impl Radio {
                 self.beep_level = tonegen::beep_level(v);
             }
             #[cfg(feature = "tx")]
-            RadioCmd::MicGain(g) => self.tx.mic = g.clamp(1, ferrite_core::vox::MIC_MAX),
+            RadioCmd::MicGain(g) => self.tx.mic = g.clamp(1, apex_core::vox::MIC_MAX),
             #[cfg(feature = "tx")]
             RadioCmd::TxTimeout(s) => self.tx.timeout_s = s.clamp(30, 600),
             #[cfg(not(feature = "tx"))]
@@ -117,7 +117,7 @@ impl Radio {
             RadioCmd::Vox { level, tail } => {
                 self.tx.vox = (level.min(9), tail.max(1));
                 if level == 0 {
-                    self.tx.vox_det = ferrite_core::vox::Vox::new();
+                    self.tx.vox_det = apex_core::vox::Vox::new();
                     self.live.tx.voice = false;
                 }
             }
@@ -139,7 +139,7 @@ impl Radio {
                 self.apply(a).await;
             }
             RadioCmd::LowPower(on) => {
-                let a = self.save.set_cycle(on.then_some(ferrite_core::rxsleep::LOW_POWER), now_ms());
+                let a = self.save.set_cycle(on.then_some(apex_core::rxsleep::LOW_POWER), now_ms());
                 self.apply(a).await;
             }
             RadioCmd::Activity => {
@@ -277,8 +277,8 @@ impl Radio {
             // XB-2: no transmit in this build; the UI refuses first, and the radio says so too.
             #[cfg(not(feature = "tx"))]
             RadioCmd::Crossband(c) => {
-                let stopped = ferrite_core::xb::Stop::NoTx as u8;
-                self.live.mode = if c.is_some() { ModeLive::Xb(ferrite_core::msg::XbLive { stopped, ..Default::default() }) } else { ModeLive::Off };
+                let stopped = apex_core::xb::Stop::NoTx as u8;
+                self.live.mode = if c.is_some() { ModeLive::Xb(apex_core::msg::XbLive { stopped, ..Default::default() }) } else { ModeLive::Off };
             }
             #[cfg(feature = "tx")]
             RadioCmd::TxPlan { tx, region, extend, confirmed } => {

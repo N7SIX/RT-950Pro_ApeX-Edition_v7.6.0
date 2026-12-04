@@ -8,7 +8,7 @@
 //! keeps it, and that copy written again reads back the same (the radio's own checks settle in one pass).
 
 use super::*;
-use ferrite_fuzzkit::{mutate, Fuzz, Rng};
+use apex_fuzzkit::{mutate, Fuzz, Rng};
 use std::sync::OnceLock;
 use std::vec::Vec;
 
@@ -234,7 +234,7 @@ fn request(r: &mut Rng) -> (u8, Vec<u8>) {
             p
         }
         msg::KEY => {
-            use ferrite_core::link::key as k;
+            use apex_core::link::key as k;
             let code = match r.below(4) {
                 0 => k::KNOB,
                 1 => k::PTT,
@@ -250,12 +250,12 @@ fn request(r: &mut Rng) -> (u8, Vec<u8>) {
         msg::SSB_WRITE => {
             // LINK-73: the SSB patch's steps in any order (a BEGIN never finished, a PROGRAM before any, pieces out of
             // its length): the known hash or another, a valid length or not
-            use ferrite_core::link::ssb;
+            use apex_core::link::ssb;
             match r.below(5) {
                 0 => std::vec![ssb::CHECK],
                 1 => {
                     let len = if r.one_in(2) { r.below(0x5000) as u32 & !7 } else { r.edge(4) };
-                    let sha = if r.one_in(3) { [r.byte(); 32] } else { ferrite_core::ssb::KNOWN_SHA256 };
+                    let sha = if r.one_in(3) { [r.byte(); 32] } else { apex_core::ssb::KNOWN_SHA256 };
                     ssb::begin(len, &sha).to_vec()
                 }
                 2 => {
@@ -447,7 +447,7 @@ fn fuzz_link_noise() {
 #[test]
 fn fuzz_link_compressed() {
     use crate::link::z::{Zip, Z};
-    use ferrite_core::linkz::{LzEnc, UP};
+    use apex_core::linkz::{LzEnc, UP};
     Fuzz::new("link_compressed", 0x11E3, 30_000).run(
         |r| {
             let mut v = Vec::new();

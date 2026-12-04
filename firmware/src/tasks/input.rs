@@ -5,7 +5,7 @@
 //! the UI task owns what the keys mean.
 //!
 //! With the keys, the side connector's speaker-mic detect (PC15, SND-12): stock's boot check, then its 10 ms poll
-//! and four-reading debounce (`ferrite_core::acc`). The state goes to [`ACCESSORY`]; each change to the Radio task,
+//! and four-reading debounce (`apex_core::acc`). The state goes to [`ACCESSORY`]; each change to the Radio task,
 //! which owns the audio switches (PE1, PB8).
 
 use crate::board::{ACC_DET, ENC_A, ENC_B, KEY_DIRECT0, KEY_DIRECT1, KEY_DRIVE, KEY_PTT, KEY_SENSE, KEY_SIDE1, KEY_SIDE2};
@@ -14,9 +14,9 @@ use crate::chan::{Input, ACCESSORY, INPUT, RADIO, SCREEN_DARK};
 use crate::hal::gpio::Mode;
 use core::sync::atomic::Ordering::Relaxed;
 use embassy_time::{Duration, Instant, Timer};
-use ferrite_core::acc::AccDet;
-use ferrite_core::msg::RadioCmd;
-use ferrite_core::keys::{CODE_PTT_A, CODE_PTT_B, CODE_PTT_VFO, DIRECT, GROUND_ROW, ROWS};
+use apex_core::acc::AccDet;
+use apex_core::msg::RadioCmd;
+use apex_core::keys::{CODE_PTT_A, CODE_PTT_B, CODE_PTT_VFO, DIRECT, GROUND_ROW, ROWS};
 use keypad::{Encoder, Keys, Matrix};
 
 /// Quadrature steps per click: 2 on the RT-950 Pro's channel knob (20 clicks a turn; with 4, only every other

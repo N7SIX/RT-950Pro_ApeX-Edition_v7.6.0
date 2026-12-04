@@ -1,8 +1,8 @@
 //! Measurements on the WA8LMF TNC Test CD (the testdata repo's `fetch/wa8lmf.sh`; found by
-//! `ferrite_fuzzkit::testdata_dir`'s rule, skipped when missing). Run with
+//! `apex_fuzzkit::testdata_dir`'s rule, skipped when missing). Run with
 //! `cargo test --release -p uafsk --test report -- --ignored --nocapture`.
 
-use ferrite_fuzzkit::{testdata_file, testdata_private_file};
+use apex_fuzzkit::{testdata_file, testdata_private_file};
 use std::collections::HashMap;
 use uafsk::Demodulator;
 

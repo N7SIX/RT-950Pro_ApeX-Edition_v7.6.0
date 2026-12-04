@@ -924,7 +924,7 @@ mod tests {
             for (i, t) in [&b"12"[..], b"34", b"56", b"78", b"90"].iter().enumerate() {
                 p.text4(10 + 45 * i as i32, 150, t, &DIG_28, 0xFFFF, 0x0841);
             }
-            p.text4(10, 110, b"Ferrite", &NAME_22, 0xFFE0, 0x0841);
+            p.text4(10, 110, b"ApeX", &NAME_22, 0xFFE0, 0x0841);
         };
         assert_eq!(banded_vs_direct("recorded", &shapes), 1, "recorded once");
         let long = [b'x'; 300];

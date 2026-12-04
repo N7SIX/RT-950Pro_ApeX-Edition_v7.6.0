@@ -58,7 +58,7 @@ fn copy_to_vfo() {
     let c = t.app.slot(a).ch.unwrap();
     confirm::ask(&mut t.app, Ask::CopyToVfo);
     t.draw();
-    t.shows(&String::from_utf8_lossy(ferrite_ui::widgets::freq3(c.rx).as_bytes()));
+    t.shows(&String::from_utf8_lossy(apex_ui::widgets::freq3(c.rx).as_bytes()));
     t.reads("hints \"OK\" \"Copy\" \"BACK\" \"Cancel\"");
     t.tap(Key::Menu);
     assert!(t.app.slot(a).vfo_mode, "on the VFO now");
@@ -74,7 +74,7 @@ fn reset_countdown() {
     assert!(matches!(t.screen(), Screen::Confirm(Confirm { ask: Ask::Reset { armed: true }, .. })));
     t.tap(Key::Menu); // armed: only hold # resets
     assert!(matches!(t.screen(), Screen::Confirm(Confirm { ask: Ask::Reset { armed: true }, .. })));
-    let hash = (0..ferrite_core::keys::CODES as u8).find(|&c| ferrite_core::keys::key(c) == Some(Key::Hash)).unwrap();
+    let hash = (0..apex_core::keys::CODES as u8).find(|&c| apex_core::keys::key(c) == Some(Key::Hash)).unwrap();
     t.app.raw_key(hash, true);
     t.wait(1200);
     t.shows("Resetting in 2 s");

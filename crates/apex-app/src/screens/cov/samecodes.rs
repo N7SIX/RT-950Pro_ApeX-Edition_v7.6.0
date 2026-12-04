@@ -2,7 +2,7 @@
 
 use super::*;
 
-fn open(region: ferrite_core::txplan::Region) -> T {
+fn open(region: apex_core::txplan::Region) -> T {
     let mut t = T::new();
     t.app.set_region(Some(region), false);
     t.open(Dest::LocationCodes);
@@ -20,7 +20,7 @@ fn digits(t: &mut T, ds: &[u8]) {
 /// deletes a digit, then cancels; * clears a code; up to eight places, wrapping.
 #[test]
 fn type_keep_and_clear() {
-    let mut t = open(ferrite_core::txplan::Region::Us);
+    let mut t = open(apex_core::txplan::Region::Us);
     t.reads("title=\"Location\"");
     t.shows("FIPS codes");
     t.shows("0 of 8");
@@ -65,14 +65,14 @@ fn type_keep_and_clear() {
 /// WX-10: Canada's are CLC codes.
 #[test]
 fn canada_clc() {
-    let mut t = open(ferrite_core::txplan::Region::Canada);
+    let mut t = open(apex_core::txplan::Region::Canada);
     t.shows("CLC codes");
 }
 
 /// WX-3: outside the US and Canada the page says so; keys do nothing but BACK.
 #[test]
 fn elsewhere_none() {
-    let mut t = open(ferrite_core::txplan::Region::Europe);
+    let mut t = open(apex_core::txplan::Region::Europe);
     t.shows("US and Canada only");
     t.tap(Key::Menu);
     assert_eq!(t.name(), "Location codes");

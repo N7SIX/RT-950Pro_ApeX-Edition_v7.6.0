@@ -2,7 +2,7 @@
 
 use super::T;
 use crate::data::{Beacon, Data, Station, Sym};
-use ferrite_ui::text::Buf;
+use apex_ui::text::Buf;
 use std::string::String;
 
 /// A store's APRS side: one beacon state and at most one station.

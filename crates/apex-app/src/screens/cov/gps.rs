@@ -64,7 +64,7 @@ fn position_page() {
     t.dev.clock_min = None;
     t.draw();
     t.shows("--:--");
-    t.dev.gps = ferrite_core::msg::GpsState::Off;
+    t.dev.gps = apex_core::msg::GpsState::Off;
     t.draw();
     t.shows("GPS off");
 }
@@ -89,7 +89,7 @@ fn satellites_page() {
     t.reads("title=\"Sky\"");
     t.knob(1); // the knob does nothing here
     assert_eq!(page(&t), Page::Satellites);
-    t.dev.gps = ferrite_core::msg::GpsState::Searching;
+    t.dev.gps = apex_core::msg::GpsState::Searching;
     t.draw();
     t.shows("no fix");
     t.tap(Key::Left);

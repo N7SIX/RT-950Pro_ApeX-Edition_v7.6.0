@@ -25,17 +25,17 @@ use crate::members::{zkey, At, Members, ALL, DIRTY_WORDS, FREE, ZCACHE};
 use crate::records::*;
 use crate::settings::{self, FlashSource, MAX_PAYLOAD};
 use crate::{block, scratch, Crc32, Nor, NorError, Result, SECTOR};
-use ferrite_app::aprs::AprsCfg;
+use apex_app::aprs::AprsCfg;
 use core::cell::{Cell, RefCell};
-use ferrite_app::chan::{ChanWrite, Channel, ChannelStore, Name, ZoneId, MAX_CHANNELS, NO_ZONE};
-use ferrite_app::data::*;
-use ferrite_app::persist::{Persist, Sink, Source};
-use ferrite_app::settings::Settings;
-use ferrite_app::App;
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::layout::{APRS, CHANNELS, CONTACTS, EVENT_LOG, HEARD, LAYOUT_HEADER, LAYOUT_MOVING, MESSAGES, MIGRATE_MARK, PAGER_NAMES, PRESETS, SATELLITES, SETTINGS, TRIMS, V2_HEADER, WAYPOINTS, ZONES};
-use ferrite_core::txplan::Region;
-use ferrite_ui::text::Buf;
+use apex_app::chan::{ChanWrite, Channel, ChannelStore, Name, ZoneId, MAX_CHANNELS, NO_ZONE};
+use apex_app::data::*;
+use apex_app::persist::{Persist, Sink, Source};
+use apex_app::settings::Settings;
+use apex_app::App;
+use apex_core::freq::{mhz, Freq10};
+use apex_core::layout::{APRS, CHANNELS, CONTACTS, EVENT_LOG, HEARD, LAYOUT_HEADER, LAYOUT_MOVING, MESSAGES, MIGRATE_MARK, PAGER_NAMES, PRESETS, SATELLITES, SETTINGS, TRIMS, V2_HEADER, WAYPOINTS, ZONES};
+use apex_core::txplan::Region;
+use apex_ui::text::Buf;
 
 /// The layout header (UPD-16): magic, layout version, 10 bytes the installer may fill (0xFF until then), CRC-32 of
 /// the 16 bytes before. Bytes 6-9 hold the calibration sector's CRC-32 (CAL-7), programmed into the erased bytes on
@@ -49,10 +49,10 @@ const CAL_CRC_AT: usize = 6;
 /// as another CRC: transmit stays locked until accepted again). A format clears them with the header.
 const CAL_ACCEPT_AT: u32 = 0x100;
 const CAL_ACCEPT_END: u32 = SECTOR;
-/// 3: decision 333's map ([`ferrite_core::layout`]). A chip with no Ferrite header and none of Ferrite's records is
+/// 3: decision 333's map ([`apex_core::layout`]). A chip with no Ferrite header and none of Ferrite's records is
 /// formatted (a first install, INST-6); one with another layout's header, a migration mark, or records without a
 /// header is left alone until Console finishes the update (UPD-16, decision 339).
-pub use ferrite_core::layout::LAYOUT_VERSION;
+pub use apex_core::layout::LAYOUT_VERSION;
 
 /// The largest slots part [`FlashStore::restore`] reads (about 160 bytes now).
 const STATE_MAX: usize = 512;
@@ -146,22 +146,22 @@ const PIC_RING: usize = 4;
 /// ([`APRS_COMMENT`]), then Mic-E ([`APRS_MIC_E`]), then auto reply ([`APRS_REPLY`]). A record from before them
 /// is shorter and reads them as their defaults.
 const QUICK_LEN: usize = 68;
-const APRS_MORE: usize = 4 + ferrite_app::words::QUICK * QUICK_LEN;
+const APRS_MORE: usize = 4 + apex_app::words::QUICK * QUICK_LEN;
 const APRS_PATH: usize = APRS_MORE + 4;
-const APRS_FX25: usize = APRS_PATH + ferrite_app::aprs::CUSTOM_LEN;
+const APRS_FX25: usize = APRS_PATH + apex_app::aprs::CUSTOM_LEN;
 const APRS_SOUND: usize = APRS_FX25 + 1;
 /// APRS-47 - APRS-49: symbol, TX delay, TX level (an older record reads their defaults).
 const APRS_SYMBOL: usize = APRS_SOUND + 1;
 /// APRS-50, APRS-51: the comment (zero-padded) and the ambiguity (an older record reads none and exact).
 const APRS_COMMENT: usize = APRS_SYMBOL + 3;
-const APRS_AMBIG: usize = APRS_COMMENT + ferrite_app::aprs::COMMENT_LEN;
+const APRS_AMBIG: usize = APRS_COMMENT + apex_app::aprs::COMMENT_LEN;
 /// APRS-52: Mic-E (an older record reads Off).
 const APRS_MIC_E: usize = APRS_AMBIG + 1;
 /// APRS-57: auto reply: on and the delay, the pattern, the reply (an older record reads off, everyone, none).
 const APRS_REPLY: usize = APRS_MIC_E + 1;
 const APRS_REPLY_TO: usize = APRS_REPLY + 1;
-const APRS_REPLY_TEXT: usize = APRS_REPLY_TO + ferrite_app::aprs::REPLY_TO_LEN;
-const APRS_RETRIES: usize = APRS_REPLY_TEXT + ferrite_app::aprs::REPLY_TEXT_LEN;
+const APRS_REPLY_TEXT: usize = APRS_REPLY_TO + apex_app::aprs::REPLY_TO_LEN;
+const APRS_RETRIES: usize = APRS_REPLY_TEXT + apex_app::aprs::REPLY_TEXT_LEN;
 /// APRS-13.6: message retries, 0-4 (a record without it: the default, 4).
 const APRS_PAYLOAD: usize = APRS_RETRIES + 1;
 const APRS_COPIES: [u32; 2] = [APRS.start, APRS.start + SECTOR];
@@ -201,7 +201,7 @@ pub struct FlashStore<N: Nor, D: Data> {
     /// scan look again), not with the logs' records.
     pub(crate) cver: Cell<u32>,
     /// Recent (CHAN-25): 10 channel numbers in RAM, not saved.
-    recent: ferrite_app::chan::RecentList,
+    recent: apex_app::chan::RecentList,
     ver: Cell<u32>,
     /// PWR-26.13: the zone names home's headers ask for every frame, each with the [`FlashStore::ver`] it was read
     /// at (every write moves that on): one per slot, so a header doesn't read the zone's record each time.
@@ -229,10 +229,10 @@ pub struct FlashStore<N: Nor, D: Data> {
     begun: Cell<bool>,
     /// HF-20: the SSB patch held and verified (by [`Store::ssb_check`] at boot, or by the install that wrote it);
     /// None from a link write's begin until its finish checks (LINK-73).
-    ssb: Cell<Option<ferrite_core::ssb::Patch>>,
+    ssb: Cell<Option<apex_core::ssb::Patch>>,
     jobs: RefCell<[Option<Job>; QUEUE]>,
     /// SSTV-4: received rows for [`Job::PicRow`], and the next to fill.
-    pic_rows: RefCell<[[u8; ferrite_core::sstv::ROW_LEN]; PIC_RING]>,
+    pic_rows: RefCell<[[u8; apex_core::sstv::ROW_LEN]; PIC_RING]>,
     pic_next: Cell<u8>,
     head: Cell<u8>,
     queued: Cell<u8>,
@@ -288,7 +288,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             at_all: Cell::new(At::NONE),
             at_zone: Cell::new(At::NONE),
             cver: Cell::new(0),
-            recent: ferrite_app::chan::RecentList::new(),
+            recent: apex_app::chan::RecentList::new(),
             ver: Cell::new(0),
             znames: Cell::new([(0, ZoneId::MAX, Name::new()); 3]),
             hashes: RefCell::new([HASH0; LIST_SECTORS]),
@@ -304,7 +304,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             begun: Cell::new(false),
             ssb: Cell::new(None),
             jobs: RefCell::new([None; QUEUE]),
-            pic_rows: RefCell::new([[0xFF; ferrite_core::sstv::ROW_LEN]; PIC_RING]),
+            pic_rows: RefCell::new([[0xFF; apex_core::sstv::ROW_LEN]; PIC_RING]),
             pic_next: Cell::new(0),
             head: Cell::new(0),
             queued: Cell::new(0),
@@ -420,14 +420,14 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             if c.len as usize > APRS_FX25 {
                 let mut x = [0u8; 1];
                 self.f.raw_read(c.at + APRS_FX25 as u32, &mut x)?;
-                if ferrite_app::aprs::FX25_CHECKS.contains(&x[0]) {
+                if apex_app::aprs::FX25_CHECKS.contains(&x[0]) {
                     cfg.fx25 = x[0];
                 }
             }
             if c.len as usize > APRS_SOUND {
                 let mut x = [0u8; 1];
                 self.f.raw_read(c.at + APRS_SOUND as u32, &mut x)?;
-                if (x[0] as usize) < ferrite_core::tonegen::CHIMES.len() {
+                if (x[0] as usize) < apex_core::tonegen::CHIMES.len() {
                     cfg.sound = x[0];
                 }
             }
@@ -435,7 +435,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
                 // APRS-13.6: message retries, only in range
                 let mut x = [0u8; 1];
                 self.f.raw_read(c.at + APRS_RETRIES as u32, &mut x)?;
-                if x[0] <= ferrite_app::aprs::RETRIES_DEFAULT {
+                if x[0] <= apex_app::aprs::RETRIES_DEFAULT {
                     cfg.retries = x[0];
                 }
             }
@@ -450,12 +450,12 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
                     let n = t.iter().position(|&b| b == 0).unwrap_or(t.len());
                     t[..n].iter().all(|&b| ok(b)).then_some(n)
                 };
-                let to = &r[1..1 + ferrite_app::aprs::REPLY_TO_LEN];
+                let to = &r[1..1 + apex_app::aprs::REPLY_TO_LEN];
                 if let Some(n) = field(to, &|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'*') {
-                    cfg.reply_to = [0; ferrite_app::aprs::REPLY_TO_LEN];
+                    cfg.reply_to = [0; apex_app::aprs::REPLY_TO_LEN];
                     cfg.reply_to[..n].copy_from_slice(&to[..n]);
                 }
-                let text = &r[1 + ferrite_app::aprs::REPLY_TO_LEN..];
+                let text = &r[1 + apex_app::aprs::REPLY_TO_LEN..];
                 if let Some(n) = field(text, &|b| (b' '..=b'~').contains(&b)) {
                     cfg.reply_text[..n].copy_from_slice(&text[..n]);
                 }
@@ -463,12 +463,12 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             if c.len as usize >= APRS_REPLY {
                 let mut x = [0u8; 1];
                 self.f.raw_read(c.at + APRS_MIC_E as u32, &mut x)?;
-                if (x[0] as usize) < ferrite_app::aprs::MIC_E_NAMES.len() {
+                if (x[0] as usize) < apex_app::aprs::MIC_E_NAMES.len() {
                     cfg.mic_e = x[0];
                 }
             }
             if c.len as usize >= APRS_MIC_E {
-                let mut t = [0u8; ferrite_app::aprs::COMMENT_LEN + 1];
+                let mut t = [0u8; apex_app::aprs::COMMENT_LEN + 1];
                 self.f.raw_read(c.at + APRS_COMMENT as u32, &mut t)?;
                 // printable text up to the first zero; anything else reads as none
                 let n = t[..t.len() - 1].iter().position(|&b| b == 0).unwrap_or(t.len() - 1);
@@ -480,10 +480,10 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             if c.len as usize >= APRS_COMMENT {
                 let mut x = [0u8; 3];
                 self.f.raw_read(c.at + APRS_SYMBOL as u32, &mut x)?;
-                if (x[0] as usize) < ferrite_app::aprs::SYMBOLS.len() {
+                if (x[0] as usize) < apex_app::aprs::SYMBOLS.len() {
                     cfg.symbol = x[0];
                 }
-                if (ferrite_app::aprs::TXDELAY_MIN..=ferrite_app::aprs::TXDELAY_MAX).contains(&x[1]) {
+                if (apex_app::aprs::TXDELAY_MIN..=apex_app::aprs::TXDELAY_MAX).contains(&x[1]) {
                     cfg.txdelay = x[1];
                 }
                 if x[2] <= 2 {
@@ -491,11 +491,11 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
                 }
             }
             if c.len as usize >= APRS_FX25 {
-                let mut t = [0u8; ferrite_app::aprs::CUSTOM_LEN];
+                let mut t = [0u8; apex_app::aprs::CUSTOM_LEN];
                 self.f.raw_read(c.at + APRS_PATH as u32, &mut t)?;
                 // kept only if it still checks (APRS-26); anything else reads as none
                 let n = t.iter().position(|&b| b == 0).unwrap_or(t.len());
-                if ferrite_app::aprs::path_ok(&t[..n]) {
+                if apex_app::aprs::path_ok(&t[..n]) {
                     cfg.custom[..n].copy_from_slice(&t[..n]);
                 }
             }
@@ -509,7 +509,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
                 // record's length unchanged); erased (0xFF) reads all three as their defaults
                 (cfg.after_voice, cfg.telemetry, cfg.text_every) = if m[2] == 0xFF { (false, false, 0) } else { (m[2] & 1 != 0, m[2] & 2 != 0, m[2] >> 2 & 3) };
                 // APRS-30: the spare byte; erased (0xFF, a record from before it) reads as the default
-                cfg.ssid = if m[3] < 16 { m[3] } else { ferrite_app::aprs::SSID_DEFAULT };
+                cfg.ssid = if m[3] < 16 { m[3] } else { apex_app::aprs::SSID_DEFAULT };
             }
             self.aprs.set(cfg);
             self.extra.request(Op::AprsCfg(cfg)); // the APRS task's copy
@@ -554,12 +554,12 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
     /// CAL-7 (TX audit F8): the calibration sector (read only) against the CRC the layout header recorded; none
     /// recorded yet (the first boot of a build that records it, or after a format) records it now, into the
     /// header's erased bytes. Unknown when the store isn't mounted. Only the layout header is ever written here.
-    pub async fn check_cal(&self) -> ferrite_core::txcal::CalCrc {
-        use ferrite_core::txcal::CalCrc;
+    pub async fn check_cal(&self) -> apex_core::txcal::CalCrc {
+        use apex_core::txcal::CalCrc;
         if !matches!(self.mounted.get(), Mounted::Ok | Mounted::FirstBoot) {
             return CalCrc::Unknown;
         }
-        let cal = ferrite_core::layout::CALIBRATION;
+        let cal = apex_core::layout::CALIBRATION;
         let Ok(now) = self.f.crc(cal.start, cal.end - cal.start) else { return CalCrc::Unknown };
         let mut rec = [0u8; 4];
         if self.f.raw_read(LAYOUT_HEADER.start + CAL_CRC_AT as u32, &mut rec).is_err() {
@@ -606,15 +606,15 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
         if !matches!(self.mounted.get(), Mounted::Ok | Mounted::FirstBoot) {
             return false;
         }
-        let mut b = [0xFFu8; ferrite_core::txcal::READ_LEN];
+        let mut b = [0xFFu8; apex_core::txcal::READ_LEN];
         let ok = self.accept_checked(&mut b).await;
         self.cal_accepted.set(Some(ok));
         ok
     }
 
-    async fn accept_checked(&self, b: &mut [u8; ferrite_core::txcal::READ_LEN]) -> bool {
-        let cal = ferrite_core::layout::CALIBRATION;
-        if self.f.raw_read(cal.start, b).is_err() || ferrite_core::txcal::TxCal::read(b).is_err() {
+    async fn accept_checked(&self, b: &mut [u8; apex_core::txcal::READ_LEN]) -> bool {
+        let cal = apex_core::layout::CALIBRATION;
+        if self.f.raw_read(cal.start, b).is_err() || apex_core::txcal::TxCal::read(b).is_err() {
             return false;
         }
         let Ok(now) = self.f.crc(cal.start, cal.end - cal.start) else { return false };
@@ -676,7 +676,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             }
             SsbWrite::Program { off, len, bytes } => crate::ssb::program(&self.f, off as u32, &bytes[..len as usize]).await,
             SsbWrite::Finish(p) => {
-                let r = crate::ssb::seal(&self.f, p, ferrite_core::ssb::SOURCE_LINK).await;
+                let r = crate::ssb::seal(&self.f, p, apex_core::ssb::SOURCE_LINK).await;
                 self.ssb.set(r.is_ok().then_some(p));
                 r
             }
@@ -743,7 +743,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
         (self.f.into_inner(), self.extra)
     }
 
-    /// Raw chip bytes for the SPI parts (decision 335: `ferrite_core::part`'s reader): false when the chip is in use
+    /// Raw chip bytes for the SPI parts (decision 335: `apex_core::part`'s reader): false when the chip is in use
     /// at that moment or the read fails, never a panic.
     pub fn part_read(&self, addr: u32, buf: &mut [u8]) -> bool {
         self.f.try_read(addr, buf)
@@ -755,7 +755,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
     }
 
     /// HF-20: the SSB patch in SPI flash, if its header parses and its bytes hash to the header's SHA-256.
-    pub fn ssb_check(&self) -> Result<Option<ferrite_core::ssb::Patch>> {
+    pub fn ssb_check(&self) -> Result<Option<apex_core::ssb::Patch>> {
         let r = crate::ssb::check(&self.f);
         self.ssb.set(*r.as_ref().unwrap_or(&None));
         r
@@ -763,7 +763,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
 
     /// HF-18: stores `patch` (with `p` from its bundle or link header) in SSB_PATCH, unless the same verified copy is
     /// already there (Ok(false)); a format never erases it (SAFE-9). Verified after writing; Err if it doesn't check.
-    pub async fn ssb_install(&self, p: ferrite_core::ssb::Patch, patch: &[u8], source: u8) -> Result<bool> {
+    pub async fn ssb_install(&self, p: apex_core::ssb::Patch, patch: &[u8], source: u8) -> Result<bool> {
         if self.layout_found().is_some() {
             return Err(NorError); // UPD-16: another layout's data stays as it is (its SSB patch moves with Console)
         }
@@ -974,10 +974,10 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             }
             Job::Ssb(w) => self.ssb_job(w).await.is_ok(),
             Job::PicErase(slot) => {
-                let mut ok = slot < ferrite_core::sstv::SLOTS;
-                let a = ferrite_core::sstv::slot_addr(slot);
+                let mut ok = slot < apex_core::sstv::SLOTS;
+                let a = apex_core::sstv::slot_addr(slot);
                 let mut at = a;
-                while ok && at < a + ferrite_core::sstv::SLOT_LEN {
+                while ok && at < a + apex_core::sstv::SLOT_LEN {
                     ok = self.f.erase(at).await.is_ok();
                     at += SECTOR;
                 }
@@ -1040,13 +1040,13 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             }
         });
         if found {
-            app.restore_state(&mut ferrite_app::persist::SliceSource(&buf[..len]), self);
+            app.restore_state(&mut apex_app::persist::SliceSource(&buf[..len]), self);
         }
         // INBOX-3.1: the mail badge counts unread messages to us; the log keeps its own unread count.
         let mail = (0..self.messages()).filter(|&i| self.message(i).is_some_and(|m| m.inbound && m.state == MsgState::Unread)).count();
         app.set_inbox(mail as u16, (0..self.events.len()).filter(|&i| self.event(i).is_some_and(|e| e.unread)).count() as u16);
         // DEC-22: unread pages count in the badge too
-        let pages = (0..self.events.len()).filter(|&i| self.event(i).is_some_and(|e| e.unread && e.src == ferrite_app::data::Src::Pocsag)).count();
+        let pages = (0..self.events.len()).filter(|&i| self.event(i).is_some_and(|e| e.unread && e.src == apex_app::data::Src::Pocsag)).count();
         app.set_pages_unread(pages as u16);
         self.mark_saved(app);
         found
@@ -1094,7 +1094,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
         }
         // HF-29: HF mode's VFOs and recent list are written on leaving it, never while tuning: nothing is
         // saved while its screen is open (power off still flushes).
-        let in_hf = matches!(app.screen(), ferrite_app::screens::Screen::Hf(_));
+        let in_hf = matches!(app.screen(), apex_app::screens::Screen::Hf(_));
         if !in_hf && self.seen.get() != self.saved.get() && now.wrapping_sub(self.changed_at.get()) >= SAVE_DELAY_MS {
             return self.save(app);
         }
@@ -1381,7 +1381,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
                     if z != NO_ZONE && old != z {
                         let merged = out[..n].iter().flatten().filter(|m| m.2 != z && m.1.is_some_and(|r| key(&r) == z)).count() as i32
                             - out[..n].iter().flatten().filter(|m| m.2 == z && m.1.is_none_or(|r| key(&r) != z)).count() as i32;
-                        if self.zone_len_of(z) as i32 + merged >= ferrite_app::chan::ZONE_CAP as i32 {
+                        if self.zone_len_of(z) as i32 + merged >= apex_app::chan::ZONE_CAP as i32 {
                             break;
                         }
                     }
@@ -1655,16 +1655,16 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
     async fn seed_wx(&self) -> Result {
         let z = self.zones.get();
         self.new_zone(b"Weather", &ZoneCfg { shown: true, dwell: 255, ..ZoneCfg::default() }).await?;
-        let cfg = ferrite_app::slot::SlotCfg { mode: 0, narrow: false, step: ferrite_app::slot::BANDS[4].step, ..ferrite_app::slot::DEFAULT_CFG };
+        let cfg = apex_app::slot::SlotCfg { mode: 0, narrow: false, step: apex_app::slot::BANDS[4].step, ..apex_app::slot::DEFAULT_CFG };
         for k in 0..7u16 {
             let num = WX_FIRST + k;
             if self.key_of(num) != FREE {
                 continue;
             }
             let rec = {
-                let mut c = ferrite_app::chan::channel(num, z, mhz(162) + 40_000 + k as Freq10 * 2_500, "", cfg);
+                let mut c = apex_app::chan::channel(num, z, mhz(162) + 40_000 + k as Freq10 * 2_500, "", cfg);
                 c.set_name(&[b'W', b'X', b'1' + k as u8]);
-                c.flags |= ferrite_app::chan::FLAG_RX_ONLY;
+                c.flags |= apex_app::chan::FLAG_RX_ONLY;
                 ch_encode(&c, &[0xFF; CH_LEN])
             };
             self.write_ch(num, &rec).await?;
@@ -1759,9 +1759,9 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             Op::PutPreset(i, _) => self.preset_slot(i).is_some() || (i == self.presets() && self.presets() < MAX_PRESETS),
             Op::Dtmf(i, _) | Op::DtmfName(i, _) => i < DTMF_MEMS,
             Op::AcarsOwn(_) => true,
-            Op::PagerName(i, _) => i < ferrite_app::pager::NAMES,
+            Op::PagerName(i, _) => i < apex_app::pager::NAMES,
             Op::Wipe | Op::ReadAll | Op::ClearLog | Op::MessagesReadAll | Op::ClearMessages | Op::ClearHeard | Op::AcceptCal => true,
-            Op::Quick(i, _) => (i as usize) < ferrite_app::words::QUICK,
+            Op::Quick(i, _) => (i as usize) < apex_app::words::QUICK,
             _ => return self.sat_accepts(op),
         })
     }
@@ -1779,8 +1779,8 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             Op::AcceptCal => {
                 if self.accept_cal().await { Ok(()) } else { Err(NorError) }
             }
-            Op::Skip(n, on) => edit(n, &|c| c.flags = if on { c.flags | ferrite_app::chan::FLAG_SKIP } else { c.flags & !ferrite_app::chan::FLAG_SKIP }).await,
-            Op::Hide(n, on) => edit(n, &|c| c.flags = if on { c.flags | ferrite_app::chan::FLAG_HIDDEN } else { c.flags & !ferrite_app::chan::FLAG_HIDDEN }).await,
+            Op::Skip(n, on) => edit(n, &|c| c.flags = if on { c.flags | apex_app::chan::FLAG_SKIP } else { c.flags & !apex_app::chan::FLAG_SKIP }).await,
+            Op::Hide(n, on) => edit(n, &|c| c.flags = if on { c.flags | apex_app::chan::FLAG_HIDDEN } else { c.flags & !apex_app::chan::FLAG_HIDDEN }).await,
             Op::Move(n, z) if !self.room(z, n) => Err(NorError),
             Op::Move(n, z) => edit(n, &|c| c.zone = z).await,
             Op::Renumber(n, to) => {
@@ -1834,7 +1834,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             Op::DtmfName(i, n) if n.is_empty() => self.clear(dtmf_name_addr(i), DTMF_NAME_LEN as u32).await,
             Op::DtmfName(i, n) => self.put_rec(dtmf_name_addr(i), &dtmf_name_encode(n.as_bytes())).await,
             // ACARS-3.2: into the erased record by programming; a change rewrites the sector (one erase)
-            Op::AcarsOwn(own) if own == [0; ferrite_app::acars::OWN] => self.clear(acars_own_addr(), ACARS_OWN_LEN as u32).await,
+            Op::AcarsOwn(own) if own == [0; apex_app::acars::OWN] => self.clear(acars_own_addr(), ACARS_OWN_LEN as u32).await,
             Op::AcarsOwn(own) => self.put_rec(acars_own_addr(), &acars_own_encode(&own)).await,
             // DEC-24: into the erased record by programming; a change or a clear rewrites the sector (one erase)
             Op::PagerName(i, None) => self.clear(pager_name_addr(i), PAGER_NAME_LEN as u32).await,
@@ -2051,7 +2051,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
         p[APRS_REPLY_TO..APRS_REPLY_TEXT].copy_from_slice(&c.reply_to);
         p[APRS_REPLY_TEXT..APRS_RETRIES].copy_from_slice(&c.reply_text);
         p[APRS_RETRIES] = c.retries;
-        for i in 0..ferrite_app::words::QUICK {
+        for i in 0..apex_app::words::QUICK {
             let t = match q {
                 Some((k, t)) if k as usize == i => t,
                 _ => self.quick(i),
@@ -2126,7 +2126,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             // APRS-13.2: ours that failed or was cancelled goes again as a new message (the old one stays as it ended).
             Op::ResendMessage(i) => match self.message(i) {
                 Some(m) if !m.inbound && matches!(m.state, MsgState::Failed | MsgState::Cancelled) => {
-                    let ok = self.extra.callsign().is_some_and(|c| ferrite_app::data::ax25_call_ok(c.as_bytes())) && self.extra.send_room();
+                    let ok = self.extra.callsign().is_some_and(|c| apex_app::data::ax25_call_ok(c.as_bytes())) && self.extra.send_room();
                     ok && self.message_in(false, m.peer.as_bytes(), m.text.as_bytes(), 0) && self.extra.request(Op::Queue(m.peer, m.text))
                 }
                 _ => false,
@@ -2135,7 +2135,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
                 let d = self.draft.get();
                 // APRS-8: a callsign to send as, someone to send to, something to say; APRS-13.3: room to try it
                 // (checked before it is saved, so none is left pending for ever).
-                let ok = self.extra.callsign().is_some_and(|c| ferrite_app::data::ax25_call_ok(c.as_bytes())) && !d.to.is_empty() && !d.text.is_empty() && self.extra.send_room(); // SETUP-13
+                let ok = self.extra.callsign().is_some_and(|c| apex_app::data::ax25_call_ok(c.as_bytes())) && !d.to.is_empty() && !d.text.is_empty() && self.extra.send_room(); // SETUP-13
                 if ok && self.message_in(false, d.to.as_bytes(), d.text.as_bytes(), 0) {
                     // The APRS task tries it (the simulator's sends it from its own copy of the draft).
                     self.extra.request(Op::Draft(d));
@@ -2155,7 +2155,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
                 true
             }
             // GPS-10: at a fix, never at the fixed position standing in for one (GPS-3).
-            Op::MarkHere => match self.extra.fix().filter(|f| f.age_s != ferrite_app::gpsdata::FIXED_AGE) {
+            Op::MarkHere => match self.extra.fix().filter(|f| f.age_s != apex_app::gpsdata::FIXED_AGE) {
                 Some(f) if self.wps.len() < logs::WP_MAX => {
                     let mut name = Buf::<16>::from(b"Marked ");
                     let n = self.wps.len() + 1;
@@ -2298,7 +2298,7 @@ pub fn default_presets(r: Region) -> impl Iterator<Item = RangePreset> {
 
 /// The settings record's payload: the settings' length (2), the settings, the App's slots.
 pub fn payload(app: &App, s: &mut dyn Sink) {
-    let mut n = ferrite_app::persist::Count(0);
+    let mut n = apex_app::persist::Count(0);
     app.settings().save(&mut n);
     (n.0 as u16).save(s);
     app.settings().save(s);
@@ -2410,7 +2410,7 @@ impl<N: Nor, D: Data> ChannelStore for FlashStore<N, D> {
     fn zone_room(&self, zone: ZoneId, num: u16) -> bool {
         // CHAN-35.1: the channel writes still queued count, into the zone and out of it, so a bulk write is refused
         // at the link (Console told why) rather than dropped later or the zone overfilled (a review of Nov 20, 2026)
-        zone == NO_ZONE || self.key_of(num) == zone || self.zone_len_of(zone) as i32 + self.queued_net(zone, num) < ferrite_app::chan::ZONE_CAP as i32
+        zone == NO_ZONE || self.key_of(num) == zone || self.zone_len_of(zone) as i32 + self.queued_net(zone, num) < apex_app::chan::ZONE_CAP as i32
     }
 
     fn slot_zones(&self, zones: [ZoneId; 3]) {
@@ -2500,7 +2500,7 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
     fn event_seq(&self, i: u16) -> Option<u32> {
         self.events.seq(i)
     }
-    fn acars(&self) -> Option<&ferrite_app::acars::AcarsLive> {
+    fn acars(&self) -> Option<&apex_app::acars::AcarsLive> {
         self.extra.acars()
     }
     fn stations(&self) -> u16 {
@@ -2516,7 +2516,7 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
         if r.call != s.call {
             return Some(s);
         }
-        use ferrite_app::aprs_live::{DET_COMMENT, DET_COURSE, DET_FX25, DET_VIA};
+        use apex_app::aprs_live::{DET_COMMENT, DET_COURSE, DET_FX25, DET_VIA};
         if missing & DET_VIA != 0 {
             s.via = r.via;
         }
@@ -2543,16 +2543,16 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
     fn beacon(&self) -> Beacon {
         self.extra.beacon()
     }
-    fn traffic(&self) -> Option<&ferrite_app::aprs_traffic::Traffic> {
+    fn traffic(&self) -> Option<&apex_app::aprs_traffic::Traffic> {
         self.extra.traffic()
     }
     fn beacons_sent(&self) -> u16 {
         self.extra.beacons_sent()
     }
-    fn beacon_sent(&self, i: u16) -> Option<ferrite_app::data::SentBeacon> {
+    fn beacon_sent(&self, i: u16) -> Option<apex_app::data::SentBeacon> {
         self.extra.beacon_sent(i)
     }
-    /// APRS-17.2: the KISS card's counts (RAM, kept by the APRS task's [`RadioData`](ferrite_app::radio_data::RadioData)).
+    /// APRS-17.2: the KISS card's counts (RAM, kept by the APRS task's [`RadioData`](apex_app::radio_data::RadioData)).
     fn kiss_counts(&self) -> (u16, u16) {
         self.extra.kiss_counts()
     }
@@ -2574,14 +2574,14 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
     fn notices(&self) -> u16 {
         self.extra.notices()
     }
-    fn notice(&self, i: u16) -> Option<ferrite_app::data::Notice> {
+    fn notice(&self, i: u16) -> Option<apex_app::data::Notice> {
         self.extra.notice(i)
     }
     fn notice_read(&self, i: u16) -> bool {
         self.extra.notice_read(i)
     }
     fn quick(&self, i: usize) -> Option<Buf<67>> {
-        if i >= ferrite_app::words::QUICK || !self.ok() {
+        if i >= apex_app::words::QUICK || !self.ok() {
             return None;
         }
         let c = settings::latest_of(&self.f, APRS_COPIES, APRS_PAYLOAD).ok()??;
@@ -2607,7 +2607,7 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
     fn fix(&self) -> Option<Fix> {
         self.extra.fix()
     }
-    fn phone_position(&self, p: ferrite_app::data::PhonePos) {
+    fn phone_position(&self, p: apex_app::data::PhonePos) {
         self.extra.phone_position(p);
     }
     fn sats(&self) -> u8 {
@@ -2624,7 +2624,7 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
     }
     fn preset_skip(&self, i: u8, j: u8) -> Option<Freq10> {
         let k = self.preset_slot(i)?;
-        if j >= self.read_preset(k)?.skips || j as usize >= ferrite_core::link::PRESET_SKIPS_MAX {
+        if j >= self.read_preset(k)?.skips || j as usize >= apex_core::link::PRESET_SKIPS_MAX {
             return None;
         }
         let mut b = [0u8; 4];
@@ -2648,24 +2648,24 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
         self.f.read(dtmf_addr(i), &mut b).ok()?;
         dtmf_decode(&b)
     }
-    fn acars_own(&self) -> [Freq10; ferrite_app::acars::OWN] {
+    fn acars_own(&self) -> [Freq10; apex_app::acars::OWN] {
         let mut b = [0xFFu8; ACARS_OWN_LEN];
         if !self.ok() || self.f.read(acars_own_addr(), &mut b).is_err() {
-            return [0; ferrite_app::acars::OWN];
+            return [0; apex_app::acars::OWN];
         }
         acars_own_decode(&b)
     }
-    fn pager_name(&self, i: u8) -> Option<ferrite_app::pager::PagerName> {
+    fn pager_name(&self, i: u8) -> Option<apex_app::pager::PagerName> {
         let mut b = [0xFFu8; PAGER_NAME_LEN];
-        if !self.ok() || i >= ferrite_app::pager::NAMES || self.f.read(pager_name_addr(i), &mut b).is_err() {
+        if !self.ok() || i >= apex_app::pager::NAMES || self.f.read(pager_name_addr(i), &mut b).is_err() {
             return None;
         }
         pager_name_decode(&b)
     }
     /// DEC-24.1: the capcodes alone first (4 bytes each), the one record that has it then.
-    fn pager_name_of(&self, capcode: u32) -> Option<Buf<{ ferrite_app::pager::NAME_MAX }>> {
+    fn pager_name_of(&self, capcode: u32) -> Option<Buf<{ apex_app::pager::NAME_MAX }>> {
         let mut c = [0u8; 4];
-        (0..ferrite_app::pager::NAMES)
+        (0..apex_app::pager::NAMES)
             .filter(|&i| self.ok() && self.f.read(pager_name_addr(i), &mut c).is_ok() && u32::from_le_bytes(c) == capcode)
             .find_map(|i| self.pager_name(i))
             .map(|n| n.name)
@@ -2734,7 +2734,7 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
         self.mounted.get() != Mounted::Failed && !self.raw.get() && self.submit(Job::Pic(w))
     }
 
-    fn ssb(&self) -> Option<ferrite_core::ssb::Patch> {
+    fn ssb(&self) -> Option<apex_core::ssb::Patch> {
         self.ssb.get()
     }
 
@@ -2751,7 +2751,7 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
     }
 
     fn picture_row(&self, addr: u32, row: &[u8]) -> bool {
-        if self.mounted.get() == Mounted::Failed || self.raw.get() || row.len() != ferrite_core::sstv::ROW_LEN {
+        if self.mounted.get() == Mounted::Failed || self.raw.get() || row.len() != apex_core::sstv::ROW_LEN {
             return false;
         }
         // a ring slot no queued row still needs: at most PIC_RING rows wait
@@ -2776,22 +2776,22 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
     fn sat_places(&self) -> u32 {
         if self.ok() { self.sats.held.get() } else { 0 }
     }
-    fn sat_rec(&self, i: u8) -> Option<ferrite_core::sat::Sat> {
+    fn sat_rec(&self, i: u8) -> Option<apex_core::sat::Sat> {
         self.sat_rec_at(i)
     }
-    fn sat_info(&self) -> Option<ferrite_core::sat::wire::Info> {
+    fn sat_info(&self) -> Option<apex_core::sat::wire::Info> {
         self.sats.info.get()
     }
     fn sat_version(&self) -> u32 {
         self.sats.ver.get()
     }
-    fn sat_prefs(&self, id: u32) -> Option<ferrite_core::sat::data::Prefs> {
+    fn sat_prefs(&self, id: u32) -> Option<apex_core::sat::data::Prefs> {
         self.sat_prefs_get(id)
     }
-    fn sat_prefs_set(&self, id: u32, p: ferrite_core::sat::data::Prefs) {
+    fn sat_prefs_set(&self, id: u32, p: apex_core::sat::data::Prefs) {
         self.sat_prefs_later(id, p)
     }
-    fn sat_stage(&self, s: &ferrite_core::sat::Sat) -> bool {
+    fn sat_stage(&self, s: &apex_core::sat::Sat) -> bool {
         self.sat_stage_rec(s)
     }
 
@@ -2842,7 +2842,7 @@ mod tests {
     /// store didn't pass them on: fix-batch, black, Oct 22).
     #[test]
     fn kiss_counts_pass_through() {
-        let s = FlashStore::mount(SimFlash::new(), ferrite_app::radio_data::RadioData::default());
+        let s = FlashStore::mount(SimFlash::new(), apex_app::radio_data::RadioData::default());
         s.extra.kiss_sent();
         s.extra.kiss_heard();
         s.extra.kiss_heard();
@@ -2851,15 +2851,15 @@ mod tests {
 
     /// Every APRS setting set to something other than its default.
     fn full_cfg() -> AprsCfg {
-        let mut comment = [0u8; ferrite_app::aprs::COMMENT_LEN];
+        let mut comment = [0u8; apex_app::aprs::COMMENT_LEN];
         comment[..7].copy_from_slice(b"On foot");
-        let mut custom = [0u8; ferrite_app::aprs::CUSTOM_LEN];
+        let mut custom = [0u8; apex_app::aprs::CUSTOM_LEN];
         custom[..7].copy_from_slice(b"WIDE2-2");
-        AprsCfg { f5k: 28_878, beacon: 3, power: 1, path: ferrite_app::aprs::PATH_CUSTOM, digi: 0x23, after_voice: true, custom, ssid: 9, fx25: 32, sound: 3, symbol: 4, txdelay: 45, tx_level: 2, comment, ambiguity: 3, mic_e: 5, telemetry: true, text_every: 2, reply: 0x21, reply_to: *b"VE7*\0\0\0\0\0", reply_text: reply_text(), retries: 1 }
+        AprsCfg { f5k: 28_878, beacon: 3, power: 1, path: apex_app::aprs::PATH_CUSTOM, digi: 0x23, after_voice: true, custom, ssid: 9, fx25: 32, sound: 3, symbol: 4, txdelay: 45, tx_level: 2, comment, ambiguity: 3, mic_e: 5, telemetry: true, text_every: 2, reply: 0x21, reply_to: *b"VE7*\0\0\0\0\0", reply_text: reply_text(), retries: 1 }
     }
 
-    fn reply_text() -> [u8; ferrite_app::aprs::REPLY_TEXT_LEN] {
-        let mut t = [0u8; ferrite_app::aprs::REPLY_TEXT_LEN];
+    fn reply_text() -> [u8; apex_app::aprs::REPLY_TEXT_LEN] {
+        let mut t = [0u8; apex_app::aprs::REPLY_TEXT_LEN];
         t[..14].copy_from_slice(b"Away, back 5pm");
         t
     }
@@ -2926,7 +2926,7 @@ mod tests {
         p[APRS_PATH..APRS_PATH + 3].copy_from_slice(b"!!!");
         p[APRS_FX25] = 17;
         p[APRS_SOUND] = 200;
-        p[APRS_SYMBOL..APRS_SYMBOL + 3].copy_from_slice(&[200, ferrite_app::aprs::TXDELAY_MAX + 1, 3]);
+        p[APRS_SYMBOL..APRS_SYMBOL + 3].copy_from_slice(&[200, apex_app::aprs::TXDELAY_MAX + 1, 3]);
         p[APRS_COMMENT] = 0x01;
         p[APRS_AMBIG] = 5;
         p[APRS_MIC_E] = 200;
@@ -2934,7 +2934,7 @@ mod tests {
         let c = mounted_with(&p);
         let d = AprsCfg::DEFAULT;
         assert_eq!((c.f5k, c.beacon, c.power), (28_878, 3, 2));
-        assert_eq!((c.path, c.digi, c.after_voice, c.ssid), (d.path, 0x73, false, ferrite_app::aprs::SSID_DEFAULT));
+        assert_eq!((c.path, c.digi, c.after_voice, c.ssid), (d.path, 0x73, false, apex_app::aprs::SSID_DEFAULT));
         assert!(c.custom == d.custom && c.comment == d.comment);
         assert_eq!((c.fx25, c.sound, c.symbol, c.txdelay, c.tx_level, c.ambiguity, c.mic_e), (d.fx25, d.sound, d.symbol, d.txdelay, d.tx_level, 0, d.mic_e));
         assert_eq!(c.retries, d.retries, "message retries out of range: the default");

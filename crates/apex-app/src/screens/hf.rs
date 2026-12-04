@@ -22,18 +22,18 @@ use super::{Cx, Hints, View};
 use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{LiveAll, ModeLive, RadioCmd};
-use ferrite_core::txplan::Refusal;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets::{self as w, Row};
+use apex_core::freq::{mhz, Freq10};
+use apex_core::keys::Key;
+use apex_core::msg::{LiveAll, ModeLive, RadioCmd};
+use apex_core::txplan::Refusal;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets::{self as w, Row};
 use ufmt::uwrite;
 
-/// Modes, as [`ferrite_core::msg::Param::Mode`] numbers, in the order * cycles them.
+/// Modes, as [`apex_core::msg::Param::Mode`] numbers, in the order * cycles them.
 pub const FM: u8 = 0;
 /// Not one of HF mode's own (its * cycle): an 18-64 MHz channel's, as on any home slot (CHAN-26).
 const NFM: u8 = 1;
@@ -163,7 +163,7 @@ fn strip_x(f: Freq10, lo: Freq10, hi: Freq10) -> i32 {
 #[inline(never)]
 fn band_strip(lcd: &mut impl Panel, band: Option<usize>, marker: i32) {
     // down to the meter (y 158), so nothing of the mode row (HF-12) is left between them
-    ferrite_ui::canvas::banded(lcd, 0, 118, 240, 40, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 0, 118, 240, 40, BG, |lcd| {
         let Some(b) = band else {
             lcd.text4(12, 136, b"Between bands", &UI_12, DIM, BG);
             return;
@@ -197,7 +197,7 @@ fn band_strip(lcd: &mut impl Panel, band: Option<usize>, marker: i32) {
 #[inline(never)]
 fn mode_row(lcd: &mut impl Panel, h: &HfMem, patch: bool) {
     // below the step and signal line (its field ends at y 120), so a new reading never cuts the box's top
-    ferrite_ui::canvas::banded(lcd, 0, 120, 240, 62, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 0, 120, 240, 62, BG, |lcd| {
         lcd.fill_r(8, 121, 224, 59, 4, BLUE);
         lcd.fill_r(9, 122, 222, 57, 4, SURFACE);
         lcd.text4(16, 136, b"MODE   SIDE2 next", &UI_12, SUB, SURFACE);
@@ -223,7 +223,7 @@ fn mode_row(lcd: &mut impl Panel, h: &HfMem, patch: bool) {
 /// rest of the screen stays as it is while it streams.
 #[inline(never)]
 fn patch_box(lcd: &mut impl Panel) {
-    ferrite_ui::canvas::banded(lcd, 0, 120, 240, 62, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 0, 120, 240, 62, BG, |lcd| {
         lcd.fill_r(8, 121, 224, 59, 4, BLUE);
         lcd.fill_r(9, 122, 222, 57, 4, SURFACE);
         lcd.text4(16, 140, b"Loading SSB patch", &UI_15B, TEXT, SURFACE);
@@ -244,7 +244,7 @@ fn patch_progress(lcd: &mut impl Panel, pct: u8) {
 /// HF-12: the frequency's digit a step tunes, as x and width on the screen (the 5 and 9 kHz steps: the kHz digit).
 fn digit_under(f: Freq10, step: u32) -> (i32, i32) {
     let mut b = [0u8; 16];
-    let n = ferrite_core::freq::format(f, &mut b);
+    let n = apex_core::freq::format(f, &mut b);
     let split = n.saturating_sub(3);
     let (big, tail) = (&b[..split], &b[split + 1..n]);
     let x_tail = 12 + text4_width(big, &DIG_46) + 4;
@@ -963,7 +963,7 @@ impl View for Hf {
         agc_text(h.agc, &mut agc);
         // Row 1: the mode as a badge, the filter and AGC as chips, the band at the right.
         if app.dirty(R_HEAD, Mix::new().h(&h.mode).b(h.bw_text().as_bytes()).b(agc.as_bytes()).b(band.as_bytes()).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 22, 240, 20, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 22, 240, 20, BG, |lcd| {
                 let name = mode_name(h.mode).as_bytes();
                 let c = mode_colour(h.mode);
                 let bw = text4_width(name, &UI_15B) + 12;
@@ -979,7 +979,7 @@ impl View for Hf {
         }
         let (ux, uw) = digit_under(h.freq, h.step());
         if app.dirty(R_LINE, Mix::new().h(&h.freq).h(&h.step).get()) {
-            ferrite_ui::canvas::banded(lcd, 12, 96, 220, 3, BG, |lcd| lcd.fill(ux, 96, uw, 3, BLUE)); // one pass: no flicker
+            apex_ui::canvas::banded(lcd, 12, 96, 220, 3, BG, |lcd| lcd.fill(ux, 96, uw, 3, BLUE)); // one pass: no flicker
         }
         // The step and receiver, and the signal in S units (with the SNR on the SI4732).
         let (rssi, snr) = match cx.live.mode {
@@ -1029,7 +1029,7 @@ impl View for Hf {
             w::meter(lcd, 12, 158, None, lit, GREEN, BG);
         }
         if !covered && app.dirty(R_SCROLL, 1) {
-            ferrite_ui::canvas::banded(lcd, 0, 166, 240, 16, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 166, 240, 16, BG, |lcd| {
                 // S1, S3, S5, S7, S9 and +20 under their segments (meter_level's scale)
                 for (seg, t) in [(1, "1"), (5, "3"), (9, "5"), (13, "7"), (17, "9"), (18, "+20")] {
                     lcd.text4(12 + seg * 10, 178, t.as_bytes(), &UI_12, DIM, BG);
@@ -1054,7 +1054,7 @@ impl View for Hf {
             rec.push(mode_name(m).as_bytes());
         }
         if app.dirty(R_NOTE, Mix::new().b(ent.as_bytes()).b(rec.as_bytes()).get()) {
-            ferrite_ui::canvas::banded(lcd, 0, 184, 240, 16, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 184, 240, 16, BG, |lcd| {
                 if !ent.is_empty() {
                     lcd.text4(12, 196, ent.as_bytes(), &UI_12B, AMBER, BG);
                 } else if !rec.is_empty() {
@@ -1065,7 +1065,7 @@ impl View for Hf {
         }
         // Every key, in a grid of eight (HF-15): none hidden.
         if app.dirty(R_HELP, 1) {
-            ferrite_ui::canvas::banded(lcd, 0, 204, 240, 92, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 0, 204, 240, 92, BG, |lcd| {
                 for (i, (k, what)) in KEY_GRID.iter().enumerate() {
                     let (x, y) = (5 + (i as i32 % 4) * 58, 206 + (i as i32 / 4) * 45);
                     lcd.fill_r(x, y, 56, 42, 3, LINE);

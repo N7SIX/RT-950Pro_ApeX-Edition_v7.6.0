@@ -4,16 +4,16 @@
 //! setting, channel, zone and preset must read either as it was before the interrupted change or as it would be
 //! after it, never anything else; the zone lists must agree with the channels.
 
-use ferrite_app::chan::{channel, ChanWrite, Channel, ChannelStore, Name, MAX_CHANNELS, NO_ZONE};
-use ferrite_app::data::{Data, NoData, Op, RangePreset, ZoneCfg};
-use ferrite_app::screens::alert::AlertInfo;
-use ferrite_app::settings::Settings;
-use ferrite_app::slot::DEFAULT_CFG;
-use ferrite_app::App;
-use ferrite_store::sim::SimFlash;
-use ferrite_store::store::Mounted;
-use ferrite_store::{block, FlashStore};
-use ferrite_ui::text::Buf;
+use apex_app::chan::{channel, ChanWrite, Channel, ChannelStore, Name, MAX_CHANNELS, NO_ZONE};
+use apex_app::data::{Data, NoData, Op, RangePreset, ZoneCfg};
+use apex_app::screens::alert::AlertInfo;
+use apex_app::settings::Settings;
+use apex_app::slot::DEFAULT_CFG;
+use apex_app::App;
+use apex_store::sim::SimFlash;
+use apex_store::store::Mounted;
+use apex_store::{block, FlashStore};
+use apex_ui::text::Buf;
 
 type Store = FlashStore<SimFlash, NoData>;
 
@@ -87,7 +87,7 @@ fn index_agrees(s: &impl ChannelStore) {
     assert!(s.by_number(real).is_none());
 }
 
-fn cfg_with(tone: u16, off: i32) -> ferrite_app::slot::SlotCfg {
+fn cfg_with(tone: u16, off: i32) -> apex_app::slot::SlotCfg {
     let mut c = DEFAULT_CFG;
     c.tx_tone = tone;
     c.offset = off;
@@ -151,9 +151,9 @@ fn round_trip_and_first_boot() {
 /// A layout header with the given version (and a good CRC) at `at`.
 fn put_header(f: &mut SimFlash, at: u32, version: u16) {
     let mut h = [0xFFu8; 20];
-    h[..4].copy_from_slice(&ferrite_store::store::HEADER_MAGIC.to_le_bytes());
+    h[..4].copy_from_slice(&apex_store::store::HEADER_MAGIC.to_le_bytes());
     h[4..6].copy_from_slice(&version.to_le_bytes());
-    let mut c = ferrite_store::Crc32::new();
+    let mut c = apex_store::Crc32::new();
     c.update(&h[..16]);
     h[16..20].copy_from_slice(&c.get().to_le_bytes());
     let a = at as usize;
@@ -166,7 +166,7 @@ fn put_header(f: &mut SimFlash, at: u32, version: u16) {
 /// (not even the scratch ring's recovery), nothing is stored this power-on, and the version found is told.
 #[test]
 fn another_layouts_data_is_left_alone() {
-    use ferrite_core::layout::{LAYOUT_HEADER, V2_HEADER};
+    use apex_core::layout::{LAYOUT_HEADER, V2_HEADER};
     let mut f = seeded();
     put_header(&mut f, LAYOUT_HEADER.start, 4);
     f.ops = 0;
@@ -194,9 +194,9 @@ fn another_layouts_data_is_left_alone() {
 /// header, a move cut where it shouldn't be): never formatted; the radio waits for Console, nothing written.
 #[test]
 fn no_header_formats_only_without_ferrites_records() {
-    use ferrite_core::layout::LAYOUT_MOVING;
+    use apex_core::layout::LAYOUT_MOVING;
     let mut f = seeded();
-    let h = ferrite_core::layout::LAYOUT_HEADER.start as usize;
+    let h = apex_core::layout::LAYOUT_HEADER.start as usize;
     f.mem[h + 4] = 1; // its CRC no longer agrees
     let before = f.mem.clone();
     let s = mount(f);
@@ -405,7 +405,7 @@ fn reset_wipes_and_seeds_again() {
     assert!(s.first_boot());
     assert_eq!(s.nor().mem[0xF000..0x10000], cal[..], "calibration untouched");
     let mut a = app();
-    a.settings_mut().set_region(Some(ferrite_core::txplan::Region::Uk));
+    a.settings_mut().set_region(Some(apex_core::txplan::Region::Uk));
     a.settings_mut().setup_done = true;
     assert!(s.save(&a));
     assert!(s.presets() > 0);
@@ -419,10 +419,10 @@ fn reset_wipes_and_seeds_again() {
 fn renumber_carries_the_position() {
     let s = mount(seeded());
     let c = s.by_num(11).unwrap().0;
-    assert!(s.put_with_position(c, Some(ferrite_app::data::Pos { lat: 45, lon: -75 })));
+    assert!(s.put_with_position(c, Some(apex_app::data::Pos { lat: 45, lon: -75 })));
     assert!(s.request(Op::Renumber(11, 500)));
     assert!(s.by_num(11).is_none());
-    assert_eq!(s.position(500), Some(ferrite_app::data::Pos { lat: 45, lon: -75 }));
+    assert_eq!(s.position(500), Some(apex_app::data::Pos { lat: 45, lon: -75 }));
     let _ = s.version();
 }
 
@@ -430,7 +430,7 @@ fn renumber_carries_the_position() {
 /// keeps the rest, `located` answers from the one record, and a plain write keeps the position.
 #[test]
 fn put_with_and_without_a_position() {
-    use ferrite_app::data::Pos;
+    use apex_app::data::Pos;
     let s = mount(seeded());
     let c = s.by_num(11).unwrap().0;
     let p = Pos { lat: 454_215_000, lon: -756_972_000 };
@@ -457,7 +457,7 @@ fn first_boot_after_setup_seeds_the_regions_presets() {
     // A save during setup seeds nothing.
     assert!(s.save(&a));
     assert_eq!(s.presets(), 0);
-    a.settings_mut().set_region(Some(ferrite_core::txplan::Region::Us));
+    a.settings_mut().set_region(Some(apex_core::txplan::Region::Us));
     a.settings_mut().setup_done = true;
     assert!(s.save(&a));
     assert!(!s.first_boot());
@@ -477,11 +477,11 @@ fn first_boot_after_setup_seeds_the_regions_presets() {
     assert_eq!(s.zone_len(0), 7);
     let wx: Vec<_> = (0..7).map(|i| s.zone_at(0, i).unwrap()).collect();
     assert_eq!(wx.iter().map(|c| c.rx).collect::<Vec<_>>(), (0..7).map(|k| 16_240_000 + k * 2_500).collect::<Vec<_>>());
-    assert!(wx.iter().all(|c| c.flags & ferrite_app::chan::FLAG_RX_ONLY != 0 && c.cfg.mode == 0));
+    assert!(wx.iter().all(|c| c.flags & apex_app::chan::FLAG_RX_ONLY != 0 && c.cfg.mode == 0));
     assert_eq!(wx[0].name(), b"WX1");
     assert_eq!(wx.iter().map(|c| c.num).collect::<Vec<_>>(), (990..997).collect::<Vec<_>>(), "channels 991-997 as shown");
     // Europe: no weather or GMRS, PMR446 instead, 2 m to 146 MHz.
-    let e: Vec<_> = ferrite_store::store::default_presets(ferrite_core::txplan::Region::Europe).collect();
+    let e: Vec<_> = apex_store::store::default_presets(apex_core::txplan::Region::Europe).collect();
     assert!(e.iter().any(|p| p.name.as_bytes() == b"PMR446") && !e.iter().any(|p| p.name.as_bytes() == b"Weather"));
     assert_eq!(e[0].end, 14_600_000);
 }
@@ -492,8 +492,8 @@ fn first_boot_after_setup_seeds_the_regions_presets() {
 /// one deleted meanwhile, is refused and changes nothing.
 #[test]
 fn out_of_range_full_and_stale_requests() {
-    use ferrite_store::block;
-    use ferrite_store::store::Job;
+    use apex_store::block;
+    use apex_store::store::Job;
     let s = mount(SimFlash::new());
     let c = |n: u16| channel(n, NO_ZONE, 14_652_000, "Ch", DEFAULT_CFG);
     assert!(!s.apply(ChanWrite::Put { ch: c(MAX_CHANNELS), from: None }));
@@ -506,7 +506,7 @@ fn out_of_range_full_and_stale_requests() {
     assert_eq!((s.zones(), s.zone_of(1)), (2, Some(NO_ZONE)), "an earlier zone stays, empty; its channel in no zone");
     assert!(s.request(Op::PutZone(1, Buf::from(b"Renamed"), ZoneCfg::default())));
     assert_eq!((s.zones(), s.zone_name(1).unwrap().as_bytes()), (2, &b"Renamed"[..]));
-    while s.zones() < ferrite_app::chan::MAX_ZONES {
+    while s.zones() < apex_app::chan::MAX_ZONES {
         assert!(s.add_zone(b"Z", &ZoneCfg::default()));
     }
     assert!(!s.add_zone(b"Z", &ZoneCfg::default()) && !s.request(Op::NewZone));
@@ -534,7 +534,7 @@ fn channel_lookups() {
     assert_eq!((s.free_num(5), s.free_num(MAX_CHANNELS - 2), s.free_num(0)), (Some(7), Some(0), Some(0)));
     assert_eq!((s.zone_of(5), s.zone_of(6), s.zone_of(7), s.zone_of(MAX_CHANNELS)), (Some(NO_ZONE), Some(0), None, None));
     assert!(s.located(5).is_none() && s.located(7).is_none() && s.get(MAX_CHANNELS).is_none(), "no position, no channel");
-    assert!(s.apply(ChanWrite::PutPos { ch: s.get(5).unwrap(), pos: Some(ferrite_app::data::Pos { lat: 45, lon: -75 }) }));
+    assert!(s.apply(ChanWrite::PutPos { ch: s.get(5).unwrap(), pos: Some(apex_app::data::Pos { lat: 45, lon: -75 }) }));
     assert!(s.located(5).is_some_and(|(c, p)| c.num == 5 && p.lat == 45 && p.lon == -75));
     s.used(5);
     s.used(998);
@@ -552,7 +552,7 @@ fn first_boot_keeps_presets_and_channels_already_there() {
     let mine = channel(992, NO_ZONE, 14_652_000, "Simplex", DEFAULT_CFG);
     assert!(s.apply(ChanWrite::Put { ch: mine, from: None }));
     let mut a = app();
-    a.settings_mut().set_region(Some(ferrite_core::txplan::Region::Canada));
+    a.settings_mut().set_region(Some(apex_core::txplan::Region::Canada));
     a.settings_mut().setup_done = true;
     assert!(s.save(&a));
     assert_eq!(s.mounted(), Mounted::Ok);
@@ -568,19 +568,19 @@ struct Slow {
     left: u32,
 }
 
-impl ferrite_store::Nor for Slow {
-    fn read(&mut self, addr: u32, buf: &mut [u8]) -> ferrite_store::Result {
+impl apex_store::Nor for Slow {
+    fn read(&mut self, addr: u32, buf: &mut [u8]) -> apex_store::Result {
         self.f.read(addr, buf)
     }
-    fn start_program(&mut self, addr: u32, data: &[u8]) -> ferrite_store::Result {
+    fn start_program(&mut self, addr: u32, data: &[u8]) -> apex_store::Result {
         self.left = 2;
         self.f.start_program(addr, data)
     }
-    fn start_erase(&mut self, addr: u32) -> ferrite_store::Result {
+    fn start_erase(&mut self, addr: u32) -> apex_store::Result {
         self.left = 3;
         self.f.start_erase(addr)
     }
-    fn busy(&mut self) -> ferrite_store::Result<bool> {
+    fn busy(&mut self) -> apex_store::Result<bool> {
         let b = self.left > 0;
         self.left = self.left.saturating_sub(1);
         Ok(b)
@@ -602,7 +602,7 @@ impl ferrite_store::Nor for Slow {
 
 #[test]
 fn reads_during_a_queued_write_see_old_or_new() {
-    use ferrite_store::Nor;
+    use apex_store::Nor;
     use std::future::Future;
     use std::task::{Context, Poll, Waker};
     let mut r = Rng(0xD1E5_0001);
@@ -610,7 +610,7 @@ fn reads_during_a_queued_write_see_old_or_new() {
     let mut polls = 0u32;
     for i in 0..300u32 {
         let s: FlashStore<Slow, NoData> = FlashStore::new(Slow { f, left: 0 }, NoData);
-        ferrite_store::block(s.mount_async());
+        apex_store::block(s.mount_async());
         s.set_deferred(true);
         let num = [0u16, 1, 2, 9, 11, 63, 64, 999, 7][r.below(9) as usize];
         let before = s.by_num(num).map(|x| x.0);
@@ -656,7 +656,7 @@ fn reads_during_a_queued_write_see_old_or_new() {
 /// firmware uses changes: not calibration, not the SSB patch (kept by a format), not the planned regions.
 #[test]
 fn power_cuts_during_the_first_format() {
-    use ferrite_core::layout::*;
+    use apex_core::layout::*;
     let mut f = SimFlash::new();
     let mut r = Rng(11);
     for b in f.mem.iter_mut() {
@@ -672,7 +672,7 @@ fn power_cuts_during_the_first_format() {
     };
     assert!(total > 10);
     let used = [LAYOUT_HEADER, MIGRATE_MARK, SETTINGS, TRIMS, PRESETS, SATELLITES, PAGER_NAMES, CHANNELS, ZONES, APRS, CONTACTS, HEARD, MESSAGES, WAYPOINTS, EVENT_LOG, SCRATCH_RING];
-    let addr = |i: usize| if i < ferrite_store::sim::LOW { i as u32 } else { ferrite_store::sim::HIGH.start + (i - ferrite_store::sim::LOW) as u32 };
+    let addr = |i: usize| if i < apex_store::sim::LOW { i as u32 } else { apex_store::sim::HIGH.start + (i - apex_store::sim::LOW) as u32 };
     let kept = |i: usize| !used.iter().any(|r| r.contains(&addr(i)));
     assert!(kept(SSB_PATCH.start as usize) && kept(CALIBRATION.start as usize) && kept(MAILBOX.start as usize));
     for cut in [1, 2, total / 3, total / 2, total - 2, total - 1] {
@@ -695,9 +695,9 @@ fn power_cuts_during_the_first_format() {
     }
 }
 
-fn fake_patch() -> (ferrite_core::ssb::Patch, Vec<u8>) {
+fn fake_patch() -> (apex_core::ssb::Patch, Vec<u8>) {
     let p: Vec<u8> = (0..1979 * 8).map(|i| if i % 8 == 0 { if i % 80 == 0 { 0x15 } else { 0x16 } } else { (i * 13 + 5) as u8 }).collect();
-    (ferrite_core::ssb::Patch { len: p.len() as u32, sha: ferrite_core::sha256::sha256(&p) }, p)
+    (apex_core::ssb::Patch { len: p.len() as u32, sha: apex_core::sha256::sha256(&p) }, p)
 }
 
 /// HF-18, HF-20, HF-21 (SAFE-9.1): the patch installs into SSB_PATCH and checks; the same patch again writes
@@ -705,12 +705,12 @@ fn fake_patch() -> (ferrite_core::ssb::Patch, Vec<u8>) {
 /// anything is erased; nothing outside SSB_PATCH changes.
 #[test]
 fn ssb_patch_install_and_check() {
-    use ferrite_core::layout::SSB_PATCH;
+    use apex_core::layout::SSB_PATCH;
     let (p, patch) = fake_patch();
     let s = mount(SimFlash::new());
     assert_eq!(s.ssb_check(), Ok(None));
     let before = s.nor().mem.clone();
-    assert_eq!(ferrite_store::block(s.ssb_install(p, &patch, ferrite_core::ssb::SOURCE_FLASHER)), Ok(true));
+    assert_eq!(apex_store::block(s.ssb_install(p, &patch, apex_core::ssb::SOURCE_FLASHER)), Ok(true));
     assert_eq!(s.ssb_check(), Ok(Some(p)));
     for (a, (&x, &y)) in before.iter().zip(&s.nor().mem).enumerate() {
         if !SSB_PATCH.contains(&(a as u32)) {
@@ -718,24 +718,24 @@ fn ssb_patch_install_and_check() {
         }
     }
     let ops = s.nor().ops;
-    assert_eq!(ferrite_store::block(s.ssb_install(p, &patch, ferrite_core::ssb::SOURCE_FLASHER)), Ok(false));
+    assert_eq!(apex_store::block(s.ssb_install(p, &patch, apex_core::ssb::SOURCE_FLASHER)), Ok(false));
     assert!(s.nor().ops - ops <= 1, "the same patch again: read only");
     let mut wrong = patch.clone();
     wrong[100] ^= 1;
     let ops = s.nor().ops;
-    assert!(ferrite_store::block(s.ssb_install(p, &wrong, ferrite_core::ssb::SOURCE_FLASHER)).is_err());
+    assert!(apex_store::block(s.ssb_install(p, &wrong, apex_core::ssb::SOURCE_FLASHER)).is_err());
     assert_eq!(s.nor().ops, ops, "refused before any write");
     // A foreign layout header: the store formats, the patch stays.
     let mut f = unmount(s);
-    f.mem[ferrite_core::layout::LAYOUT_HEADER.start as usize + 4] = 1;
+    f.mem[apex_core::layout::LAYOUT_HEADER.start as usize + 4] = 1;
     let s = mount(f);
     assert_eq!(s.mounted(), Mounted::FirstBoot);
     assert_eq!(s.ssb_check(), Ok(Some(p)), "a format keeps the patch");
 }
 
 /// The link's steps for `patch` (LINK-73): begin, 64-byte pieces, finish.
-fn ssb_send(s: &Store, p: ferrite_core::ssb::Patch, patch: &[u8]) -> bool {
-    use ferrite_app::data::SsbWrite;
+fn ssb_send(s: &Store, p: apex_core::ssb::Patch, patch: &[u8]) -> bool {
+    use apex_app::data::SsbWrite;
     let mut ok = s.ssb_write(SsbWrite::Begin);
     for (k, c) in patch.chunks(64).enumerate() {
         let mut bytes = [0xFF; 64];
@@ -750,7 +750,7 @@ fn ssb_send(s: &Store, p: ferrite_core::ssb::Patch, patch: &[u8]) -> bool {
 /// leaves no header, so nothing checks, and nothing outside SSB_PATCH changes. Erases: the region's 4 sectors.
 #[test]
 fn ssb_patch_over_the_link() {
-    use ferrite_core::layout::SSB_PATCH;
+    use apex_core::layout::SSB_PATCH;
     let (p, patch) = fake_patch();
     let s = mount(SimFlash::new());
     assert_eq!(s.ssb(), None);
@@ -767,10 +767,10 @@ fn ssb_patch_over_the_link() {
         }
     }
     let r = SSB_PATCH.start as usize;
-    assert_eq!(s.nor().mem[r + 12], ferrite_core::ssb::SOURCE_LINK);
+    assert_eq!(s.nor().mem[r + 12], apex_core::ssb::SOURCE_LINK);
     // The boot install's copy is the same bar the source byte.
     let b = mount(SimFlash::new());
-    ferrite_store::block(b.ssb_install(p, &patch, ferrite_core::ssb::SOURCE_FLASHER)).unwrap();
+    apex_store::block(b.ssb_install(p, &patch, apex_core::ssb::SOURCE_FLASHER)).unwrap();
     let (x, y) = (s.nor().mem[r..SSB_PATCH.end as usize].to_vec(), b.nor().mem[r..SSB_PATCH.end as usize].to_vec());
     assert_eq!(x.iter().zip(&y).filter(|(a, b)| a != b).count(), 1);
     // Sent again over a held patch: 4 sectors erased, then the same patch.
@@ -798,7 +798,7 @@ fn ssb_patch_install_power_cuts() {
     let total = {
         let s = mount(SimFlash::new());
         let n0 = s.nor().ops;
-        ferrite_store::block(s.ssb_install(p, &patch, 1)).unwrap();
+        apex_store::block(s.ssb_install(p, &patch, 1)).unwrap();
         let n = s.nor().ops - n0;
         n
     };
@@ -806,13 +806,13 @@ fn ssb_patch_install_power_cuts() {
         let s = mount(SimFlash::new());
         let n0 = s.nor().ops;
         s.nor().cut_at = Some(n0 + cut);
-        let _ = ferrite_store::block(s.ssb_install(p, &patch, 1));
+        let _ = apex_store::block(s.ssb_install(p, &patch, 1));
         let mut f = unmount(s);
         f.power_on();
         let s = mount(f);
         let c = s.ssb_check().unwrap();
         assert!(c.is_none() || c == Some(p), "cut at {cut}: a half patch never checks");
-        assert!(ferrite_store::block(s.ssb_install(p, &patch, 1)).is_ok());
+        assert!(apex_store::block(s.ssb_install(p, &patch, 1)).is_ok());
         assert_eq!(s.ssb_check(), Ok(Some(p)), "cut at {cut}: the next install completes");
     }
 }
@@ -822,8 +822,8 @@ fn ssb_patch_install_power_cuts() {
 /// a changed sector reads as changed. Calibration itself is only read.
 #[test]
 fn calibration_crc_recorded_then_checked() {
-    use ferrite_core::txcal::CalCrc;
-    let cal = ferrite_core::layout::CALIBRATION.start as usize;
+    use apex_core::txcal::CalCrc;
+    let cal = apex_core::layout::CALIBRATION.start as usize;
     let mut f = seeded();
     for (i, b) in f.mem[cal..cal + 0x1000].iter_mut().enumerate() {
         *b = (i * 7) as u8;
@@ -832,16 +832,16 @@ fn calibration_crc_recorded_then_checked() {
     let s = mount(f);
     assert_eq!(s.mounted(), Mounted::Ok);
     let n = s.count();
-    assert_eq!(ferrite_store::block(s.check_cal()), CalCrc::Recorded);
-    assert_eq!(ferrite_store::block(s.check_cal()), CalCrc::Same);
+    assert_eq!(apex_store::block(s.check_cal()), CalCrc::Recorded);
+    assert_eq!(apex_store::block(s.check_cal()), CalCrc::Same);
     let mut f = unmount(s);
     assert_eq!(f.mem[cal..cal + 0x1000], before[..], "calibration never written");
     let s = mount(f.clone());
     assert_eq!((s.mounted(), s.count()), (Mounted::Ok, n), "the header still valid: nothing formatted");
-    assert_eq!(ferrite_store::block(s.check_cal()), CalCrc::Same);
+    assert_eq!(apex_store::block(s.check_cal()), CalCrc::Same);
     f.mem[cal + 0x210] ^= 1;
     let s = mount(f);
-    assert_eq!(ferrite_store::block(s.check_cal()), CalCrc::Changed);
+    assert_eq!(apex_store::block(s.check_cal()), CalCrc::Changed);
 }
 
 /// Decision 227: channel writes queued for one sector go in one rewrite (one erase of the sector, one of a
@@ -849,7 +849,7 @@ fn calibration_crc_recorded_then_checked() {
 /// kind ends the run merged.
 #[test]
 fn queued_channel_writes_share_a_rewrite() {
-    use ferrite_core::layout::CHANNELS;
+    use apex_core::layout::CHANNELS;
     let s = mount(SimFlash::new());
     for n in 0..70u16 {
         assert!(s.apply(ChanWrite::Put { ch: channel(n, NO_ZONE, 14_600_000 + n as u32 * 1250, "Old", DEFAULT_CFG), from: None }));
@@ -867,7 +867,7 @@ fn queued_channel_writes_share_a_rewrite() {
     assert!(s.apply(put(9, 14_540_000)));
     let mut runs = 0;
     while let Some(j) = s.next_job() {
-        ferrite_store::block(s.run(j));
+        apex_store::block(s.run(j));
         runs += 1;
     }
     let e = s.nor().erases.clone();
@@ -885,7 +885,7 @@ fn queued_channel_writes_share_a_rewrite() {
 /// scratch sector isn't used any more.
 #[test]
 fn rewrites_spread_over_the_scratch_ring() {
-    use ferrite_core::layout::SCRATCH_RING;
+    use apex_core::layout::SCRATCH_RING;
     let s = mount(SimFlash::new());
     assert!(s.apply(ChanWrite::Put { ch: channel(1, NO_ZONE, 14_600_000, "A", DEFAULT_CFG), from: None }));
     let before = s.nor().erases.clone();
@@ -915,7 +915,7 @@ fn power_cuts_during_a_merged_rewrite() {
                 s.apply(ChanWrite::Put { ch: channel(n, NO_ZONE, 14_400_000 + i * 2500 + n as u32, "New", DEFAULT_CFG), from: None });
             }
             while let Some(j) = s.next_job() {
-                ferrite_store::block(s.run(j));
+                apex_store::block(s.run(j));
             }
             s.set_deferred(false);
         });
@@ -930,8 +930,8 @@ fn power_cuts_during_a_merged_rewrite() {
 /// the store until a restart, which mounts what Console wrote; the radio says so as for another layout (UPD-16).
 #[test]
 fn a_raw_write_stops_the_stores_own() {
-    use ferrite_app::data::DataWrite;
-    use ferrite_core::layout::{CHANNELS, LAYOUT_MOVING};
+    use apex_app::data::DataWrite;
+    use apex_core::layout::{CHANNELS, LAYOUT_MOVING};
     let s = mount(seeded());
     assert_eq!(s.mounted(), Mounted::Ok);
     assert!(s.get(0).is_some());
@@ -944,7 +944,7 @@ fn a_raw_write_stops_the_stores_own() {
     let mut b = [0u8; 64];
     assert!(s.data_read(CHANNELS.start + 10 * 4096, &mut b) && b == rec);
     assert_eq!(s.data_crc(CHANNELS.start, 64), Some({
-        let mut c = ferrite_store::Crc32::new();
+        let mut c = apex_store::Crc32::new();
         c.update(&[0xFF; 64]);
         c.get()
     }));
@@ -963,9 +963,9 @@ fn a_raw_write_stops_the_stores_own() {
 /// The raw writes of a move as Console makes them from its copy (LINK-62's step 4, Appendix G): every sector of
 /// each region erased, the target chip's bytes programmed 64 at a time (all-0xFF pieces skipped), the channel
 /// sector that holds layout 2's header last; then the stamp.
-fn move_plan(target: &SimFlash) -> Vec<ferrite_app::data::DataWrite> {
-    use ferrite_app::data::DataWrite;
-    use ferrite_core::layout::*;
+fn move_plan(target: &SimFlash) -> Vec<apex_app::data::DataWrite> {
+    use apex_app::data::DataWrite;
+    use apex_core::layout::*;
     let hs = V2_HEADER.start;
     let mut regions = vec![SETTINGS, TRIMS, PRESETS, SSB_PATCH, CHANNELS.start..hs, V2_HEADER.end..CHANNELS.end, ZONES, APRS, CONTACTS, HEARD, MESSAGES, WAYPOINTS, EVENT_LOG];
     regions.push(V2_HEADER);
@@ -991,13 +991,13 @@ fn move_plan(target: &SimFlash) -> Vec<ferrite_app::data::DataWrite> {
 /// Runs the queued jobs as the Storage task does (false once the flash has died).
 fn drain(s: &Store) {
     while let Some(j) = s.next_job() {
-        ferrite_store::block(s.run(j));
+        apex_store::block(s.run(j));
     }
 }
 
 /// The plan sent over the link to a radio (the store deferred, as on the radio): each write queued, `busy` waited
 /// out; stops when the flash has died (a cut). The flash operation count after each write is done.
-fn send(s: &Store, plan: &[ferrite_app::data::DataWrite]) -> Vec<u64> {
+fn send(s: &Store, plan: &[apex_app::data::DataWrite]) -> Vec<u64> {
     s.set_deferred(true);
     let mut done = Vec::new();
     for &w in plan {
@@ -1019,7 +1019,7 @@ fn send(s: &Store, plan: &[ferrite_app::data::DataWrite]) -> Vec<u64> {
 /// with nothing written by the mount, or (the stamp done) this layout with everything the target holds, or (a
 /// layout 3 chip cut before its mark was in place, nothing written yet) all it held before.
 fn check_after_cut(f: SimFlash, want: &Snap, want_set: &Option<Settings>, old: &(Snap, Option<Settings>), from: Mounted, what: &str) -> SimFlash {
-    use ferrite_core::layout::LAYOUT_MOVING;
+    use apex_core::layout::LAYOUT_MOVING;
     let before = f.mem.clone();
     let s = mount(f);
     let m = s.mounted();
@@ -1095,9 +1095,9 @@ fn a_move_from_layout_2_cut_anywhere_loses_nothing() {
         source.mem[a] = r.next() as u8; // stock's data
     }
     let mut h = [0xFFu8; 20];
-    h[..4].copy_from_slice(&ferrite_store::store::HEADER_MAGIC.to_le_bytes());
+    h[..4].copy_from_slice(&apex_store::store::HEADER_MAGIC.to_le_bytes());
     h[4..6].copy_from_slice(&2u16.to_le_bytes());
-    let mut c = ferrite_store::Crc32::new();
+    let mut c = apex_store::Crc32::new();
     c.update(&h[..16]);
     h[16..20].copy_from_slice(&c.get().to_le_bytes());
     source.mem[0x2C000..0x2C014].copy_from_slice(&h);
@@ -1126,8 +1126,8 @@ fn a_raw_rewrite_of_a_layout_3_chip_cut_anywhere_loses_nothing() {
 /// Console, and the stamp sent again finishes it.
 #[test]
 fn a_reset_right_after_the_stamps_answer_waits_for_console() {
-    use ferrite_app::data::DataWrite;
-    use ferrite_core::layout::{CHANNELS, LAYOUT_MOVING};
+    use apex_app::data::DataWrite;
+    use apex_core::layout::{CHANNELS, LAYOUT_MOVING};
     let s = mount(seeded());
     s.set_deferred(true);
     assert!(s.data_write(DataWrite::Erase(CHANNELS.start + 4096)));
@@ -1146,8 +1146,8 @@ fn a_reset_right_after_the_stamps_answer_waits_for_console() {
 /// `DATA_READ` never reads (or CRCs) a half-done write; once done, the CRC is the written bytes'.
 #[test]
 fn a_raw_write_being_done_keeps_reads_waiting() {
-    use ferrite_app::data::DataWrite;
-    use ferrite_core::layout::CHANNELS;
+    use apex_app::data::DataWrite;
+    use apex_core::layout::CHANNELS;
     let s = mount(seeded());
     s.set_deferred(true);
     let at = CHANNELS.start + 9 * 4096;
@@ -1155,12 +1155,12 @@ fn a_raw_write_being_done_keeps_reads_waiting() {
     assert!(s.data().busy());
     let begin = s.next_job().unwrap();
     assert!(s.data().busy(), "the begin taken, the program queued");
-    ferrite_store::block(s.run(begin));
+    apex_store::block(s.run(begin));
     let j = s.next_job().unwrap();
     assert!(s.data().busy(), "taken by the Storage task, not done: still busy");
-    ferrite_store::block(s.run(j));
+    apex_store::block(s.run(j));
     assert!(!s.data().busy() && s.idle());
-    let mut c = ferrite_store::Crc32::new();
+    let mut c = apex_store::Crc32::new();
     c.update(&[0x42; 64]);
     assert_eq!(s.data_crc(at, 64), Some(c.get()));
 }
@@ -1222,8 +1222,8 @@ fn lists_hashes_follow_the_contents() {
 /// check is either still Changed (accept again) or Same; never a format.
 #[test]
 fn accepting_the_calibration_through_a_power_cut() {
-    use ferrite_core::layout::CALIBRATION;
-    use ferrite_core::txcal::{testing::sector, CalCrc};
+    use apex_core::layout::CALIBRATION;
+    use apex_core::txcal::{testing::sector, CalCrc};
     let mut f = seeded();
     let at = SimFlash::at(CALIBRATION.start);
     let good = sector([0x81, 0x87, 0x8E, 0x93, 0x98, 0xA0, 0xBB]);

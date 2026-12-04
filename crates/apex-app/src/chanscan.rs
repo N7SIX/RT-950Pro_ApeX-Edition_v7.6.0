@@ -1,6 +1,6 @@
 //! Channel scans in the Radio task (SCAN-3, SCAN-12, SCAN-22, SCAN-24, SCAN-25): the UI says how long a slot's
 //! scan list is and answers for what is at each position; the Radio task's engine walks the positions
-//! ([`ferrite_core::scan::ChanList`]).
+//! ([`apex_core::scan::ChanList`]).
 //!
 //! The list (decision 333) is the slot's zone's channels in number order (Local's nearest first, CHAN-34), then
 //! those of the zones added with digits, each in turn: the store's member list of the slot's zone answers a
@@ -13,8 +13,8 @@
 
 use crate::chan::{Channel, ChannelStore, ZoneId, FLAG_PRIORITY, NO_ZONE};
 use crate::App;
-use ferrite_core::msg::{LiveAll, RadioCmd};
-use ferrite_core::scan::{Resume, POS_MAX, PRIO_MAX};
+use apex_core::msg::{LiveAll, RadioCmd};
+use apex_core::scan::{Resume, POS_MAX, PRIO_MAX};
 
 /// A channel scan being started (`full`: the resume rule and the start follow) or its list sent again after a
 /// change (one at a time; starting another replaces it).
@@ -74,13 +74,13 @@ fn stop(c: &Channel, relay: bool) -> bool {
 /// on chip 1 (a CB zone) are stops and the others are passed, and with it released the other way round. Below
 /// 18 MHz is HF mode's (the SI4732), never a stop.
 fn tunable(c: &Channel, relay: bool) -> bool {
-    crate::chan::rx_ok(c.rx) && !c.hf_mode_only() && ferrite_core::path::Sel::rx(c.rx).relay() == relay
+    crate::chan::rx_ok(c.rx) && !c.hf_mode_only() && apex_core::path::Sel::rx(c.rx).relay() == relay
 }
 
 /// The band relay's state as a scan finds it: energised while the active slot is on 18-64 MHz (SAFE-20: only the
 /// active slot moves it).
 fn relay(app: &App) -> bool {
-    ferrite_core::path::Sel::rx(app.tuned_freq(app.active)).relay()
+    apex_core::path::Sel::rx(app.tuned_freq(app.active)).relay()
 }
 
 /// SCAN-14.1: whether the slot's scan list mixes 18-64 MHz channels with ones above 64 MHz, so one side is passed
@@ -91,7 +91,7 @@ pub fn relay_split(app: &App, slot: u8, store: &impl ChannelStore) -> Option<boo
     for p in 0..len(app, slot, store) {
         match at(app, slot, p, store) {
             Some(c) if crate::chan::rx_ok(c.rx) && !c.hf_mode_only() => {
-                if ferrite_core::path::Sel::rx(c.rx).relay() { cb = true } else { other = true }
+                if apex_core::path::Sel::rx(c.rx).relay() { cb = true } else { other = true }
             }
             _ => {}
         }
@@ -192,7 +192,7 @@ pub fn answer(app: &mut App, live: &LiveAll, store: &impl ChannelStore) {
     let c = at(app, slot, pos, store).filter(|c| if pos < n { stop(c, r) } else { tunable(c, r) });
     // SCAN-28: how it receives, just before its frequency (the stop is tuned as that arrives)
     if let Some(c) = c {
-        let mode = ferrite_core::scan::Look::byte(c.cfg.mode, c.cfg.narrow);
+        let mode = apex_core::scan::Look::byte(c.cfg.mode, c.cfg.narrow);
         app.out.push(RadioCmd::ScanEntryLook { slot, pos, mode, rx_tone: c.cfg.rx_tone });
     }
     app.out.push(RadioCmd::ScanEntry { slot, pos, rx: c.map_or(0, |c| c.rx) });
@@ -297,7 +297,7 @@ mod tests {
         let mut want = std::vec::Vec::new();
         if stop(&c, relay(&app)) {
             // SCAN-28: its look first
-            want.push(RadioCmd::ScanEntryLook { slot: 1, pos: 0, mode: ferrite_core::scan::Look::byte(c.cfg.mode, c.cfg.narrow), rx_tone: c.cfg.rx_tone });
+            want.push(RadioCmd::ScanEntryLook { slot: 1, pos: 0, mode: apex_core::scan::Look::byte(c.cfg.mode, c.cfg.narrow), rx_tone: c.cfg.rx_tone });
         }
         want.push(RadioCmd::ScanEntry { slot: 1, pos: 0, rx });
         assert_eq!(core::iter::from_fn(|| app.pop_cmd()).collect::<std::vec::Vec<_>>(), want, "once per ask");
@@ -314,7 +314,7 @@ mod tests {
     }
 
     /// The answers to every position of slot 0's list: the frequency, or 0 for no stop.
-    fn answers(app: &mut App, store: &impl ChannelStore) -> std::vec::Vec<ferrite_core::freq::Freq10> {
+    fn answers(app: &mut App, store: &impl ChannelStore) -> std::vec::Vec<apex_core::freq::Freq10> {
         let mut live = LiveAll::default();
         let mut out = std::vec::Vec::new();
         while app.pop_cmd().is_some() {}
@@ -338,7 +338,7 @@ mod tests {
     fn a_cb_zone_scans_on_the_relay_it_has() {
         use crate::chan::{channel, Table};
         use crate::slot::DEFAULT_CFG;
-        use ferrite_core::freq::mhz;
+        use apex_core::freq::mhz;
         let chans = [
             channel(1, 0, mhz(26) + 96_500, "CB 1", DEFAULT_CFG),
             channel(2, 0, mhz(27) + 5_500, "CB 9", DEFAULT_CFG),
@@ -360,7 +360,7 @@ mod tests {
     fn a_mixed_zone_is_found() {
         use crate::chan::{channel, Table};
         use crate::slot::DEFAULT_CFG;
-        use ferrite_core::freq::mhz;
+        use apex_core::freq::mhz;
         let mixed = [channel(1, 0, mhz(27) + 5_500, "CB 9", DEFAULT_CFG), channel(2, 0, mhz(446) + 625, "PMR 1", DEFAULT_CFG)];
         let store = Table { zones: &[b"Mix"], channels: &mixed };
         let mut app = app();
@@ -379,7 +379,7 @@ mod tests {
     fn no_zones_scans_every_channel() {
         use crate::chan::{channel, Table};
         use crate::slot::DEFAULT_CFG;
-        use ferrite_core::freq::mhz;
+        use apex_core::freq::mhz;
         let chans = [channel(3, NO_ZONE, mhz(446) + 625, "PMR 1", DEFAULT_CFG), channel(8, NO_ZONE, mhz(446) + 13_125, "PMR 2", DEFAULT_CFG)];
         let store = Table { zones: &[], channels: &chans };
         let mut app = app();

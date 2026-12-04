@@ -8,8 +8,8 @@ use crate::font4::Font4;
 use crate::gfx::*;
 use crate::panel::Panel;
 use crate::text::Buf;
-use ferrite_core::freq::{self, Freq10};
-use ferrite_core::msg::GpsState;
+use apex_core::freq::{self, Freq10};
+use apex_core::msg::GpsState;
 
 /// Status bar rows 0-19 (the line is row 19), content 20-299, hint bar 300-319 (HOME-1).
 pub const SBAR_H: i32 = 20;
@@ -956,7 +956,7 @@ pub struct StatusBar {
     /// 0-4 bars.
     pub battery: u8,
     pub battery_low: bool,
-    /// SBAR-9.1: the fill's colour, `ferrite_core::battery::tier`'s (0 green, 1 amber, 2 red).
+    /// SBAR-9.1: the fill's colour, `apex_core::battery::tier`'s (0 green, 1 amber, 2 red).
     pub battery_tier: u8,
     pub battery_cutoff: bool,
     /// The cut-off blink's off phase.

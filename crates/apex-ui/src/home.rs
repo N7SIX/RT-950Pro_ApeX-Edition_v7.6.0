@@ -7,8 +7,8 @@ use crate::gfx::{Align, Gfx, BG, BLUE, GREEN, LINE, SUB, TEXT};
 use crate::panel::Panel;
 use crate::text::Buf;
 use crate::v;
-use ferrite_core::freq;
-use ferrite_core::msg::Live;
+use apex_core::freq;
+use apex_core::msg::Live;
 
 /// S-meter: -127 dBm (S0) to -53 dBm (S9 + 20) across 224 px.
 fn meter_px(dbm: i16) -> i32 {
@@ -19,7 +19,7 @@ fn meter_px(dbm: i16) -> i32 {
 pub fn draw(lcd: &mut impl Panel, live: &Live) {
     lcd.fill(0, 0, 240, 320, BG);
     // Status bar (its icons come with the look review's layout)
-    lcd.text4(8, 15, b"Ferrite", &UI_12B, SUB, BG);
+    lcd.text4(8, 15, b"ApeX", &UI_12B, SUB, BG);
     lcd.fill(0, 20, 240, 1, LINE);
     // Hint bar
     lcd.fill(0, 300, 240, 1, LINE);

@@ -6,8 +6,8 @@ use crate::keys::Press;
 use crate::sample::Sample;
 use crate::screens::link::LinkPage;
 use crate::Screen;
-use ferrite_core::keys::Key;
-use ferrite_core::msg::Device;
+use apex_core::keys::Key;
+use apex_core::msg::Device;
 use std::vec::Vec;
 
 /// The cable's other end: frames out, answers back.
@@ -160,7 +160,7 @@ fn hello_and_info() {
     let v = a[0] as usize;
     assert_eq!(u16::from_le_bytes([a[1 + v], a[2 + v]]), pc.st.count());
     // LINK-35.1: the 12 bytes before the layouts (LINK-62) are the unique ID as the MCU stores it
-    assert_eq!(a[a.len() - 14..a.len() - 2], ferrite_core::uid::bytes(pc.dev.selftest.uid));
+    assert_eq!(a[a.len() - 14..a.len() - 2], apex_core::uid::bytes(pc.dev.selftest.uid));
     assert_eq!(pc.link.hellos(), 1);
     assert!(pc.link.active(pc.now));
     assert!(!pc.link.active(pc.now + ACTIVE_MS));
@@ -175,7 +175,7 @@ fn hello_and_info() {
 /// and the lists generation.
 #[test]
 fn hello_and_info_give_the_build() {
-    use ferrite_core::link::build;
+    use apex_core::link::build;
     for (tx, on, bench, b) in [
         (false, false, false, 0u8),
         (true, false, false, 1),
@@ -190,13 +190,13 @@ fn hello_and_info_give_the_build() {
         pc.app.set_dry_tx(on);
         assert_eq!(build::dry(b), tx && on, "dry {b:#x}");
         // SELF-5.1: bit 6 on every build but an official release's (the tests are never one)
-        let b = b | if ferrite_core::OFFICIAL { 0 } else { build::UNOFFICIAL };
+        let b = b | if apex_core::OFFICIAL { 0 } else { build::UNOFFICIAL };
         assert_eq!(build::dry(b), tx && on, "dry {b:#x}, unofficial");
         let (_, a) = pc.ask(msg::HELLO, &[PROTOCOL]);
         let v = 4 + a[3] as usize;
-        let cmds = if cfg!(feature = "line-cmds") { ferrite_core::link::caps::LINE_CMDS } else { 0 };
+        let cmds = if cfg!(feature = "line-cmds") { apex_core::link::caps::LINE_CMDS } else { 0 };
         let g = super::lists_gen(&pc.st).to_le_bytes();
-        assert_eq!(a[v..], [b, ferrite_core::link::caps::AUDIO | cmds, 3, 3, g[0], g[1], g[2], g[3]], "HELLO, tx {tx} on {on} bench {bench}; LINK-35.2's caps (decision 385: no LZ, not asked; AUDIO, the cable; the line commands by build), then the layouts (LINK-62) and the lists hash (LINK-71)");
+        assert_eq!(a[v..], [b, apex_core::link::caps::AUDIO | cmds, 3, 3, g[0], g[1], g[2], g[3]], "HELLO, tx {tx} on {on} bench {bench}; LINK-35.2's caps (decision 385: no LZ, not asked; AUDIO, the cable; the line commands by build), then the layouts (LINK-62) and the lists hash (LINK-71)");
         let (_, a) = pc.ask(msg::INFO, &[]);
         let v = 1 + a[0] as usize + 8;
         let c = v + 1 + a[v] as usize;
@@ -458,16 +458,16 @@ fn cable_port_kiss_moves_to_kiss_tnc() {
 // ---- Remote PTT (LINK-20) ----
 
 use crate::remote::RemoteEnd;
-use ferrite_core::keys::{PTT_A, PTT_B};
-use ferrite_core::link::{key, Ptt};
-use ferrite_core::msg::{LiveAll, RadioCmd};
+use apex_core::keys::{PTT_A, PTT_B};
+use apex_core::link::{key, Ptt};
+use apex_core::msg::{LiveAll, RadioCmd};
 
 impl Pc {
     /// A transmit build with a region set, as a person's PTT would key.
     fn tx() -> Self {
         let mut pc = Pc::new(true);
         pc.app.radio.tx_built = true;
-        pc.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+        pc.app.set_region(Some(apex_core::txplan::Region::Us), false);
         while pc.app.pop_cmd().is_some() {}
         pc
     }
@@ -604,7 +604,7 @@ fn refusal_beeps(v: &[RadioCmd]) -> usize {
 fn remote_keyup_refusal_beeps() {
     let mut pc = Pc::tx();
     let a0 = pc.app.active as usize;
-    (pc.app.slots[a0].vfo, pc.app.slots[a0].vfo_mode) = (ferrite_core::freq::mhz(160), true);
+    (pc.app.slots[a0].vfo, pc.app.slots[a0].vfo_mode) = (apex_core::freq::mhz(160), true);
     pc.cmds();
     assert_eq!(pc.ptt(Ptt::On(key::ACTIVE)).0, Status::Invalid as u8);
     assert_eq!(refusal_beeps(&pc.cmds()), 1, "one refusal beep");
@@ -613,7 +613,7 @@ fn remote_keyup_refusal_beeps() {
     assert_eq!(pc.ptt(Ptt::On(key::ACTIVE)).0, 0);
     pc.cmds();
     let mut live = LiveAll::default();
-    live.tx.refused = Some(ferrite_core::txplan::Refusal::Hot);
+    live.tx.refused = Some(apex_core::txplan::Refusal::Hot);
     live.tx.refusals = live.tx.refusals.wrapping_add(1); // TX-50: as the Radio task counts it
     pc.pass(100, &live);
     assert!(matches!(pc.app.screen(), Screen::TxRefused(_)));
@@ -630,7 +630,7 @@ fn remote_ptt_refusals_pass_through() {
     // outside the band plan
     let mut pc = Pc::tx();
     let a0 = pc.app.active as usize;
-    (pc.app.slots[a0].vfo, pc.app.slots[a0].vfo_mode) = (ferrite_core::freq::mhz(160), true);
+    (pc.app.slots[a0].vfo, pc.app.slots[a0].vfo_mode) = (apex_core::freq::mhz(160), true);
     let (s, a) = pc.ptt(Ptt::On(key::ACTIVE));
     assert_eq!((s, text(&a)), (Status::Invalid as u8, "outside the band plan"));
     assert!(matches!(pc.app.screen(), Screen::TxRefused(_)), "the radio shows it as for PTT");
@@ -638,7 +638,7 @@ fn remote_ptt_refusals_pass_through() {
     let mut pc = Pc::tx();
     assert_eq!(pc.ptt(Ptt::On(key::ACTIVE)).0, 0);
     let mut live = LiveAll::default();
-    live.tx.refused = Some(ferrite_core::txplan::Refusal::Hot);
+    live.tx.refused = Some(apex_core::txplan::Refusal::Hot);
     live.tx.refusals = 1; // TX-50: as the Radio task counts it
     pc.pass(100, &live);
     assert!(!pc.app.remote_keyed());
@@ -662,9 +662,9 @@ fn remote_ptt_refusals_pass_through() {
 #[test]
 fn remote_ptt_never_on_an_emergency_frequency() {
     let mut pc = Pc::tx();
-    pc.app.set_region(Some(ferrite_core::txplan::Region::Us), true);
+    pc.app.set_region(Some(apex_core::txplan::Region::Us), true);
     let a0 = pc.app.active as usize;
-    (pc.app.slots[a0].vfo, pc.app.slots[a0].vfo_mode) = (ferrite_core::freq::mhz(406) + 2_500, true);
+    (pc.app.slots[a0].vfo, pc.app.slots[a0].vfo_mode) = (apex_core::freq::mhz(406) + 2_500, true);
     pc.cmds();
     let (s, a) = pc.ptt(Ptt::On(key::ACTIVE));
     assert_eq!(s, Status::Invalid as u8);
@@ -684,7 +684,7 @@ fn remote_ptt_never_on_an_emergency_frequency() {
 #[test]
 fn remote_ptt_never_on_the_aprs_frequency() {
     let mut pc = Pc::tx();
-    pc.app.set_region(Some(ferrite_core::txplan::Region::Us), true);
+    pc.app.set_region(Some(apex_core::txplan::Region::Us), true);
     pc.app.set_aprs_mode(true);
     let a0 = pc.app.active as usize;
     (pc.app.slots[a0].vfo, pc.app.slots[a0].vfo_mode) = (pc.app.aprs_freq(), true);
@@ -776,23 +776,23 @@ fn remote_ptt_needs_the_pin_on_bluetooth() {
 /// answers it as it is after; a refusal is `invalid` with the reason and changes nothing.
 #[test]
 fn slot_read_and_set() {
-    use ferrite_core::link::slot as m;
+    use apex_core::link::slot as m;
     let mut pc = Pc::new(true);
     let (s, a) = pc.ask(msg::SLOT, &[1]);
     assert_eq!((s, a.len(), a[0], a[1]), (0, 19, 1, 0), "slot B, not active");
     assert_eq!(u16::from_le_bytes([a[2], a[3]]), 0xFFFF, "on its VFO");
     let mut p = std::vec![1, m::FREQ | m::MODE | m::POWER | m::TX_TONE | m::ACTIVE];
-    p.extend_from_slice(&(ferrite_core::freq::mhz(146) + 94_000).to_le_bytes());
+    p.extend_from_slice(&(apex_core::freq::mhz(146) + 94_000).to_le_bytes());
     p.extend_from_slice(&[1, 0]);
     p.extend_from_slice(&1000u16.to_le_bytes());
     let (s, a) = pc.ask(msg::SLOT, &p);
     assert_eq!(s, 0);
-    assert_eq!(u32::from_le_bytes([a[4], a[5], a[6], a[7]]), ferrite_core::freq::mhz(146) + 94_000);
+    assert_eq!(u32::from_le_bytes([a[4], a[5], a[6], a[7]]), apex_core::freq::mhz(146) + 94_000);
     assert_eq!((a[1], a[8], a[9], u16::from_le_bytes([a[12], a[13]])), (1, 1, 0, 1000), "active, NFM, low, tone sent");
     assert_eq!(pc.app.active(), 1);
     // refused: nothing changes
     let mut p = std::vec![1, m::FREQ | m::MODE];
-    p.extend_from_slice(&ferrite_core::freq::mhz(7).to_le_bytes());
+    p.extend_from_slice(&apex_core::freq::mhz(7).to_le_bytes());
     p.push(0);
     let (s, a) = pc.ask(msg::SLOT, &p);
     assert_eq!(s, Status::Invalid as u8);
@@ -812,7 +812,7 @@ fn slot_read_and_set() {
     assert_eq!((s, i32::from_le_bytes([a[14], a[15], a[16], a[17]]), a[18] & m::SPLIT), (0, -60_000, 0));
     let (s, a) = pc.ask(msg::SLOT, &off(0, 0));
     assert_eq!((s, i32::from_le_bytes([a[14], a[15], a[16], a[17]])), (0, 0), "simplex");
-    let tx = (ferrite_core::freq::mhz(147) + 50_000) as i32;
+    let tx = (apex_core::freq::mhz(147) + 50_000) as i32;
     let (s, a) = pc.ask(msg::SLOT, &off(tx, 1));
     assert_eq!((s, i32::from_le_bytes([a[14], a[15], a[16], a[17]]), a[18] & m::SPLIT), (0, tx, m::SPLIT));
     assert_eq!(pc.ask(msg::SLOT, &off(0, 2)).0, Status::BadArg as u8);
@@ -824,14 +824,14 @@ fn slot_read_and_set() {
 /// frequency and name as the slot is.
 #[test]
 fn state_record() {
-    use ferrite_core::link::state as m;
+    use apex_core::link::state as m;
     let mut pc = Pc::new(true);
     let (s, a) = pc.ask(msg::STATE, &[]);
     assert_eq!((s, a.len(), a[0], a[1]), (0, m::LEN, m::VERSION, pc.app.active()));
     assert_eq!(pc.ask(msg::STATE, &[1]).0, Status::BadArg as u8);
     // slot B to a channel: its part says so, with the channel's number, zone, frequency and name
     let c = (0..pc.st.count()).find_map(|i| pc.st.by_number(i)).filter(|c| !c.is_hf()).unwrap();
-    let mut p = std::vec![1, ferrite_core::link::tune::CHANNEL];
+    let mut p = std::vec![1, apex_core::link::tune::CHANNEL];
     p.extend_from_slice(&c.num.to_le_bytes());
     assert_eq!(pc.ask(msg::TUNE, &p).0, 0);
     let (_, a) = pc.ask(msg::STATE, &[]);
@@ -851,7 +851,7 @@ fn state_record() {
 /// scan), leaves the active slot as it was (a scan's slot becomes active), and answers as `SLOT` reads it; refusals change nothing.
 #[test]
 fn tune_by_command() {
-    use ferrite_core::link::tune as t;
+    use apex_core::link::tune as t;
     let mut pc = Pc::new(true);
     let tune = |pc: &mut Pc, s: u8, op: u8, arg: &[u8]| {
         let mut p = std::vec![s, op];
@@ -906,7 +906,7 @@ fn tune_by_command() {
     assert_eq!(tune(&mut pc, other, t::SCAN, &[0]).0, 0);
     let mut stopped = false;
     while let Some(c) = pc.app.pop_cmd() {
-        stopped |= c == ferrite_core::msg::RadioCmd::Scan { slot: other, on: false };
+        stopped |= c == apex_core::msg::RadioCmd::Scan { slot: other, on: false };
     }
     assert!(stopped, "the Radio task told to stop (it reports the slot scanning no more)");
     assert_eq!(pc.app.active(), other, "and stays active");
@@ -920,7 +920,7 @@ fn tune_by_command() {
 /// only over home); in channel-only mode only the active slot can be tuned (PIN-5), as `SLOT` refuses the others.
 #[test]
 fn tune_keeps_the_screen_and_channel_only() {
-    use ferrite_core::link::tune as t;
+    use apex_core::link::tune as t;
     let mut pc = Pc::new(true);
     let other = (pc.app.active() + 1) % 3;
     let up = Screen::Status(crate::screens::status::Status { row: 0, from_menu: true });
@@ -941,8 +941,8 @@ fn tune_keeps_the_screen_and_channel_only() {
 /// "Mute speaker for APRS" follows) but is never off; 3 or more is a bad argument.
 #[test]
 fn tune_mute_and_off() {
-    use ferrite_core::link::{state as m, tune as t};
-    use ferrite_core::msg::RadioCmd;
+    use apex_core::link::{state as m, tune as t};
+    use apex_core::msg::RadioCmd;
     let mut pc = Pc::new(true);
     let active = pc.app.active();
     let b = (active + 1) % 3;
@@ -1169,14 +1169,14 @@ fn remote_key_names() {
         ("HASH", Key::Hash), ("#", Key::Hash), ("SIDE1", Key::Side(1)), ("PF2", Key::Side(2)), ("0", Key::Digit(0)), ("9", Key::Digit(9)),
     ];
     for (n, k) in want {
-        assert_eq!(key_code(n.as_bytes()).and_then(ferrite_core::keys::key), Some(k), "{n}");
+        assert_eq!(key_code(n.as_bytes()).and_then(apex_core::keys::key), Some(k), "{n}");
     }
     assert_eq!(key_code(b"PTT"), None);
     let mut l = crate::term::cmd::Line::new();
     let names: Vec<_> = (0..).map_while(|i| key_line(i, &mut l).then(|| std::string::String::from(text(l.as_bytes())))).collect();
     assert_eq!(names.len(), 23, "22 keys and the knob: {names:?}");
     for c in 0..22u8 {
-        assert!(ferrite_core::keys::key(c).is_some_and(|k| !matches!(k, Key::Ptt(_))), "code {c} is a key, not a PTT");
+        assert!(apex_core::keys::key(c).is_some_and(|k| !matches!(k, Key::Ptt(_))), "code {c} is a key, not a PTT");
     }
 }
 
@@ -1394,7 +1394,7 @@ fn xb_command_starts_and_stops_the_repeater() {
     let (s, why) = pc.cmd("xb start").unwrap_err();
     assert!(s == Status::Invalid as u8 && why.starts_with("xb start: can't start: "), "{why}");
     assert!(!pc.xb_running() && pc.app.take_xb_log().is_none(), "nothing started, nothing logged");
-    pc.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    pc.app.set_region(Some(apex_core::txplan::Region::Us), false);
     // Not while transmitting (remote PTT here), nor in channel-only mode.
     pc.app.go_home();
     assert_eq!(pc.ptt(Ptt::On(key::ACTIVE)).0, 0);
@@ -1478,7 +1478,7 @@ fn a_radio_key_stops_a_remote_repeater() {
 fn xb_over_bluetooth_needs_the_pin() {
     let mut bt = Pc::new(false);
     bt.app.radio.tx_built = true;
-    bt.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    bt.app.set_region(Some(apex_core::txplan::Region::Us), false);
     (bt.app.set.pin, bt.app.set.pin_len, bt.app.set.pin_mode) = (1234, 4, 1);
     assert_eq!(bt.ask(msg::CMD, b"xb start").0, Status::NotAuthorised as u8);
     assert_eq!(bt.ask(msg::KEY, &[key_code(b"#").unwrap(), key::SHORT]).0, Status::NotAuthorised as u8);
@@ -1562,7 +1562,7 @@ fn ui_status_line() {
         return; // the rest starts the repeater with a line command (decision 347)
     }
     assert!(pc.cmd("xb start").is_ok());
-    live.mode = ferrite_core::msg::ModeLive::Xb(ferrite_core::msg::XbLive { state: 1, passes: 3, ..Default::default() });
+    live.mode = apex_core::msg::ModeLive::Xb(apex_core::msg::XbLive { state: 1, passes: 3, ..Default::default() });
     let (full, st) = full_and_status(&pc, &live);
     assert!(st.starts_with("st scr=Crossband ") && st.contains(" mode=xb ") && st.ends_with(" xb=1,1,3"), "{st}");
     status_matches_cards(&full, &st);
@@ -1594,8 +1594,8 @@ fn ui_radio_report() {
     }
     assert!(all.starts_with("firmware version="), "{all}");
     // SELF-5.1: the build ID and whether it's an official release (the tests aren't, unless FERRITE_OFFICIAL=1)
-    let official = ferrite_core::OFFICIAL as u8;
-    assert!(all.contains(&std::format!(" build={} official={official} tx=", ferrite_core::build())), "{all}");
+    let official = apex_core::OFFICIAL as u8;
+    assert!(all.contains(&std::format!(" build={} official={official} tx=", apex_core::build())), "{all}");
     assert!(all.contains("flash id=0xef4016 mb=4 store=FAILED layout="), "{all}");
     assert!(all.contains("cal state=unknown") && all.contains("chips bk4829=0x3 ") && all.contains("data channels="), "{all}");
     assert!(all.contains("restart after=start in_a_row=0"), "{all}");
@@ -1922,7 +1922,7 @@ fn write_many_holds_the_port() {
 /// each event's age, source, frequency, flags, position, name and text as the log screen has them.
 #[test]
 fn log_read_newest_first() {
-    use ferrite_core::link::{LOG_FIXED, LOG_POS, LOG_UNREAD};
+    use apex_core::link::{LOG_FIXED, LOG_POS, LOG_UNREAD};
     let mut pc = Pc::new(true);
     let kept = pc.st.data().events();
     assert!(kept >= 3, "the sample has events");
@@ -2010,7 +2010,7 @@ fn contacts_over_the_link() {
 /// on Bluetooth, while transmitting, or as any other op.
 #[test]
 fn stock_restore_start_on_the_cable_only() {
-    use ferrite_core::restore::{ERASE, START};
+    use apex_core::restore::{ERASE, START};
     let mut pc = Pc::new(true);
     pc.app.radio.keyed = Some(0);
     assert_eq!(pc.ask(msg::STOCK_RESTORE, &[START]).0, Status::Busy as u8, "not while transmitting");
@@ -2036,7 +2036,7 @@ fn stock_restore_start_on_the_cable_only() {
 /// only; a store without a flash (the RAM sample) has nothing to read or write.
 #[test]
 fn raw_data_shapes_ranges_and_ports() {
-    use ferrite_core::link::data::{ERASE, PROGRAM, READ, STAMP};
+    use apex_core::link::data::{ERASE, PROGRAM, READ, STAMP};
     let mut pc = Pc::new(true);
     assert_eq!(pc.ask(msg::DATA_READ, &[READ, 0, 0, 0, 0, 16]).0, Status::NotFound as u8, "no flash here");
     assert_eq!(pc.ask(msg::DATA_READ, &[READ, 0, 0xF0, 0, 0, 16]).0, Status::Refused as u8, "calibration");
@@ -2060,8 +2060,8 @@ fn raw_data_shapes_ranges_and_ports() {
 /// after a `BEGIN` and only whole records inside its length; `CHECK` says what is held. Bluetooth past the PIN only.
 #[test]
 fn ssb_write_shapes() {
-    use ferrite_core::link::ssb::{begin, CHECK, FINISH, PROGRAM};
-    use ferrite_core::ssb::KNOWN_SHA256;
+    use apex_core::link::ssb::{begin, CHECK, FINISH, PROGRAM};
+    use apex_core::ssb::KNOWN_SHA256;
     let mut pc = Pc::new(true);
     assert_eq!(pc.ask(msg::SSB_WRITE, &[CHECK]), (Status::Ok as u8, std::vec![0]), "none held");
     let (st, why) = pc.ask(msg::SSB_WRITE, &begin(15_832, &[0x5A; 32]));
@@ -2074,7 +2074,7 @@ fn ssb_write_shapes() {
     assert_eq!(pc.ask(msg::SSB_WRITE, &begin(15_832, &KNOWN_SHA256)).0, Status::Busy as u8, "no store to queue it");
     assert_eq!(pc.ask(msg::SSB_WRITE, &[9]).0, Status::BadArg as u8);
     // Past a BEGIN (the session's own), a piece is checked against its length and the records' framing.
-    pc.link.ssb = Some(ferrite_core::ssb::Patch { len: 800, sha: KNOWN_SHA256 });
+    pc.link.ssb = Some(apex_core::ssb::Patch { len: 800, sha: KNOWN_SHA256 });
     assert_eq!(pc.ask(msg::SSB_WRITE, &[PROGRAM, 0, 0, 0x16, 0, 0, 0, 0, 0, 0, 0]).0, Status::BadArg as u8, "a 0x15 first");
     assert_eq!(pc.ask(msg::SSB_WRITE, &[PROGRAM, 0x20, 0x03, 0x16, 0, 0, 0, 0, 0, 0, 0]).0, Status::BadArg as u8, "past 800");
     assert_eq!(pc.ask(msg::SSB_WRITE, &[PROGRAM, 8, 0, 0x16, 0, 0, 0, 0, 0, 0, 0]).0, Status::Busy as u8, "shape ok: no store");
@@ -2088,7 +2088,7 @@ fn ssb_write_shapes() {
 /// UPD-16.2: `DATA_WRITE` `PART` names the part the installer writes now, for the Updating page; nothing is written.
 #[test]
 fn raw_data_part_mark() {
-    use ferrite_core::link::data::PART;
+    use apex_core::link::data::PART;
     let mut pc = Pc::new(true);
     assert_eq!(pc.ask(msg::DATA_WRITE, &[PART, 2, 4]).0, Status::Ok as u8);
     assert_eq!(pc.app.update_part, (2, 4));
@@ -2096,7 +2096,7 @@ fn raw_data_part_mark() {
         assert_eq!(pc.ask(msg::DATA_WRITE, bad).0, Status::BadArg as u8, "{bad:?}");
     }
     assert_eq!(pc.app.update_part, (2, 4));
-    use ferrite_core::link::data::{CRC, ERASE};
+    use apex_core::link::data::{CRC, ERASE};
     pc.ask(msg::DATA_READ, &[CRC, 0, 0, 9, 0, 16, 0, 0, 0]);
     assert!(pc.app.update_checking, "a read-back: checking");
     pc.ask(msg::DATA_WRITE, &[ERASE, 0, 0, 9, 0]);
@@ -2285,7 +2285,7 @@ fn link_74_acars_own_reads_and_writes() {
     let read = |pc: &mut Pc| {
         let (s, a) = pc.ask(msg::READ, &[what::ACARS_OWN, 0, 0, 0, 0, 200]);
         assert_eq!(s, 0);
-        assert_eq!(u16::from_le_bytes([a[0], a[1]]) as usize, ferrite_core::link::ACARS_OWN_LEN);
+        assert_eq!(u16::from_le_bytes([a[0], a[1]]) as usize, apex_core::link::ACARS_OWN_LEN);
         (0..8).map(|i| u32::from_le_bytes(a[2 + 4 * i..6 + 4 * i].try_into().unwrap())).collect::<std::vec::Vec<_>>()
     };
     let write = |pc: &mut Pc, own: &[u32]| {
@@ -2312,7 +2312,7 @@ fn radio_record_reads_and_writes() {
     let read = |pc: &mut Pc| {
         let (s, a) = pc.ask(msg::READ, &[what::RADIO, 0, 0, 0, 0, 200]);
         assert_eq!(s, 0);
-        assert_eq!(u16::from_le_bytes([a[0], a[1]]) as usize, ferrite_core::link::RADIO_LEN);
+        assert_eq!(u16::from_le_bytes([a[0], a[1]]) as usize, apex_core::link::RADIO_LEN);
         a[2..].to_vec()
     };
     let write = |pc: &mut Pc, rec: &[u8]| {
@@ -2337,7 +2337,7 @@ fn radio_record_reads_and_writes() {
     // No fix: the fixed position when it is on (GPS-3), no age.
     pc.app.set.fixed_on = true;
     pc.app.set.fixed = crate::data::Pos { lat: 491_234_567, lon: -1_231_234_567 };
-    let mut buf = [0u8; ferrite_core::link::RADIO_LEN];
+    let mut buf = [0u8; apex_core::link::RADIO_LEN];
     let mut w = super::Window { b: &mut buf, from: 0, n: 0 };
     super::radio_record(&pc.app, None, &mut w);
     assert_eq!(buf[2], 0, "no fix");

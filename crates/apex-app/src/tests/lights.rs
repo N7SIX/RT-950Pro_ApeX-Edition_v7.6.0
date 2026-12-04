@@ -186,7 +186,7 @@ fn wake_screen_on() {
     // Broadcast FM never wakes it, nor lights the LED.
     t.wait(16_000);
     assert!(t.app.dark());
-    t.live.mode = ferrite_core::msg::ModeLive::Fm { freq: 10_050, ps: [b' '; 8], rt: [0; 64], rssi: 40, snr: 20, stereo: true, pty: 0, heard: true };
+    t.live.mode = apex_core::msg::ModeLive::Fm { freq: 10_050, ps: [b' '; 8], rt: [0; 64], rssi: 40, snr: 20, stereo: true, pty: 0, heard: true };
     t.wait(1_000);
     assert!(t.app.dark(), "broadcast plays: still dark");
     assert!(!t.app.leds(&t.live, &dev(90, false)).green, "no receive LED for broadcast");
@@ -331,7 +331,7 @@ fn remote_key_wakes_and_acts() {
     t.wait(16_000);
     assert!(t.app.dark());
     let f = t.freq();
-    let up = (0..=ferrite_core::link::key::LAST_CODE).find(|&c| ferrite_core::keys::key(c) == Some(Key::Up)).unwrap();
+    let up = (0..=apex_core::link::key::LAST_CODE).find(|&c| apex_core::keys::key(c) == Some(Key::Up)).unwrap();
     t.app.remote_press(up, Press::Short, BY_BT, t.t, &store()).unwrap();
     assert!(!t.app.dark(), "lit");
     assert_ne!(t.freq(), f, "and the key acted");
@@ -348,7 +348,7 @@ fn remote_key_wakes_and_acts() {
 /// black the wake redraw took 885 ms at 24 MHz, Nov 3, 2026).
 #[test]
 fn waking_key_raises_the_clock() {
-    use ferrite_core::clocktree::why;
+    use apex_core::clocktree::why;
     let mut t = T::new();
     t.app.set.backlight = 3;
     t.wait(16_000);

@@ -6,9 +6,9 @@
 //! layout, the crossband, FM and HF memories) are in [`crate::settings`].
 
 use crate::{App, Screen};
-use ferrite_core::freq::Freq10;
-use ferrite_core::msg::{BroadcastCmd, Device, LiveAll, RadioCmd, SLOTS};
-use ferrite_core::txplan::Region;
+use apex_core::freq::Freq10;
+use apex_core::msg::{BroadcastCmd, Device, LiveAll, RadioCmd, SLOTS};
+use apex_core::txplan::Region;
 
 /// The exclusive mode a screen started on the Radio task.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,7 +83,7 @@ pub struct RadioUi {
     pub keyed: Option<u8>,
     /// TX-24.1: a data key-up (APRS, SSTV) asked for and not yet let go: the broadcast stops for it as for PTT.
     pub data_keyed: bool,
-    /// TX-50: the Radio task's refusal count ([`ferrite_core::msg::TxLive::refusals`]) last seen, and as it was at
+    /// TX-50: the Radio task's refusal count ([`apex_core::msg::TxLive::refusals`]) last seen, and as it was at
     /// the last key-up: only a refusal after that ends a transmission.
     pub refusals_seen: u8,
     pub refusals_at_key: u8,
@@ -93,7 +93,7 @@ pub struct RadioUi {
     /// The scope's centre, kept between openings.
     pub centre: Freq10,
     pub hits: [Hit; HIT_LIST],
-    /// The scan hit count ([`ferrite_core::msg::SlotLive::hits`]) last counted into the list.
+    /// The scan hit count ([`apex_core::msg::SlotLive::hits`]) last counted into the list.
     pub hits_seen: u8,
     /// Scan: zones 0-15 added with digits (SCAN-3).
     pub zones: u16,
@@ -114,9 +114,9 @@ pub struct RadioUi {
     pub feed: Option<crate::chanscan::Feed>,
     pub scan_ver: u32,
     pub refresh: u8,
-    /// The Radio task's last ask for a channel's frequencies, answered ([`ferrite_core::msg::LiveAll::want`]).
+    /// The Radio task's last ask for a channel's frequencies, answered ([`apex_core::msg::LiveAll::want`]).
     pub want_seen: u16,
-    /// The Radio task's count of dialled sequences sent ([`ferrite_core::msg::TxLive::dtmf_sent`]) as last seen
+    /// The Radio task's count of dialled sequences sent ([`apex_core::msg::TxLive::dtmf_sent`]) as last seen
     /// unkeyed: a dialled transmission ends when it moves (DTMF-1).
     pub dtmf_seen: u8,
     /// MODE-1: the crossband repeater was started with # (XB-1) and not stopped; it runs while its screen is
@@ -386,7 +386,7 @@ impl App {
             self.radio.mode = want;
             self.start_cmds(want);
             self.radio.lease_at = self.now;
-        } else if want != Mode::Off && self.now.wrapping_sub(self.radio.lease_at) >= ferrite_core::lease::RENEW_MS {
+        } else if want != Mode::Off && self.now.wrapping_sub(self.radio.lease_at) >= apex_core::lease::RENEW_MS {
             if self.out.q.is_empty() {
                 self.out.push(RadioCmd::Lease); // a queued command renews it as well (MODE-3)
             }
@@ -526,8 +526,8 @@ impl App {
     /// Every tick: each slot's activity for the watch + activity layout.
     pub(crate) fn radio_tick(&mut self, live: &LiveAll) {
         // XB-2 on the radio (decision 93): it refused to start the repeater; say why and stop.
-        if let (Mode::Xb, ferrite_core::msg::ModeLive::Xb(x)) = (self.radio.mode, live.mode) {
-            if let Some(why) = ferrite_core::xb::Stop::from_code(x.stopped) {
+        if let (Mode::Xb, apex_core::msg::ModeLive::Xb(x)) = (self.radio.mode, live.mode) {
+            if let Some(why) = apex_core::xb::Stop::from_code(x.stopped) {
                 self.radio.xb_on = false;
                 self.radio.xb_log = Some(super::xb::XbLog { on: false, by: super::xb::BY_KEYS, why: super::xb::XB_REFUSED | x.stopped });
                 self.reconcile_mode();
@@ -577,6 +577,6 @@ pub fn txt(b: &[u8]) -> &str {
 }
 
 /// "2:47" (minutes and seconds).
-pub fn mmss<const N: usize>(s: u32, b: &mut ferrite_ui::text::Buf<N>) {
+pub fn mmss<const N: usize>(s: u32, b: &mut apex_ui::text::Buf<N>) {
     let _ = ufmt::uwrite!(b, "{}:{}{}", s / 60, (s % 60) / 10, s % 10);
 }

@@ -10,8 +10,8 @@
 
 use crate::io::Flash;
 use crate::{u16_at, u32_at, Nor, Result};
-use ferrite_app::persist::Source;
-use ferrite_core::layout::SETTINGS;
+use apex_app::persist::Source;
+use apex_core::layout::SETTINGS;
 
 const MAGIC: u16 = 0x4153; // "SA"
 const HEAD: u32 = 8;

@@ -3,7 +3,7 @@
 //! then, once # starts it, ready (listening both) and passing (one direction, its timeout), both with the last
 //! 30 minutes of activity (XB-16). BACK stops (XB-14), and so does leaving by any route (hold BACK, a
 //! timeout). Local PTT transmits on its own slot and the repeater carries on after (XB-14); each side is simplex
-//! (XB-18). MENU 0 3 5. The radio side is the `tx` build's (`ferrite_core::xb`, decision 93); a refusal from the
+//! (XB-18). MENU 0 3 5. The radio side is the `tx` build's (`apex_core::xb`, decision 93); a refusal from the
 //! radio comes back in `XbLive::stopped` and the screen goes back to its start page saying why.
 //!
 //! XB-20 (decision 161): the link starts and stops it too, in every build: `xb start` / `xb stop` (the terminal
@@ -19,15 +19,15 @@ use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::slot::{band_name, tone_text};
 use crate::{App, Screen};
-use ferrite_core::freq::{band, mhz};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{ModeLive, RadioCmd, XbCfg, XbLive, SLOTS, XB_COLS};
-use ferrite_core::txplan;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::freq::{band, mhz};
+use apex_core::keys::Key;
+use apex_core::msg::{ModeLive, RadioCmd, XbCfg, XbLive, SLOTS, XB_COLS};
+use apex_core::txplan;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// XB-10's duty limit, until the bench sets it.
@@ -121,7 +121,7 @@ fn checks(app: &App, batt: u8, out: &mut [(Check, Buf<40>); 4]) -> Option<usize>
     if hf {
         // the stop's own wording (XB-14's checks), without the bands: "6 m and UHF, HF needs the relay" ran past
         // the line's 206 px (ferrite#144); the longest band pair with "one chip" or "two chips" fits
-        put(0, Check::Fail, ferrite_core::xb::Stop::Hf.text().as_bytes(), &mut fail);
+        put(0, Check::Fail, apex_core::xb::Stop::Hf.text().as_bytes(), &mut fail);
     } else {
         let _ = uwrite!(b, "{} and {}, ", band_name(f1), band_name(f2));
         b.push(if chip1 == chip2 { b"one chip" } else { b"two chips" });
@@ -136,7 +136,7 @@ fn checks(app: &App, batt: u8, out: &mut [(Check, Buf<40>); 4]) -> Option<usize>
     let sq0 = app.sq_level(c.side1) == 0 || app.sq_level(c.side2) == 0;
     if !app.radio.tx_built {
         // Decision 93: the repeater keys only in the `tx` build.
-        put(1, Check::Fail, ferrite_core::xb::Stop::NoTx.text().as_bytes(), &mut fail);
+        put(1, Check::Fail, apex_core::xb::Stop::NoTx.text().as_bytes(), &mut fail);
     } else if !tx(c.side1) || !tx(c.side2) {
         let which = if !tx(c.side1) { 1 } else { 2 };
         b.clear();
@@ -195,7 +195,7 @@ pub fn by_word(by: u8) -> &'static str {
 }
 
 /// Why it stopped, for the log: a key ([`XB_KEY`]), `xb stop` ([`XB_CMD`]), its screen closed ([`XB_SCREEN`]), or
-/// the radio refused it (`XB_REFUSED | ferrite_core::xb::Stop` code).
+/// the radio refused it (`XB_REFUSED | apex_core::xb::Stop` code).
 pub const XB_KEY: u8 = 0;
 pub const XB_CMD: u8 = 1;
 pub const XB_SCREEN: u8 = 2;
@@ -224,7 +224,7 @@ impl XbLog {
                 XB_KEY => b"a key".as_slice(),
                 XB_CMD => b"xb stop",
                 XB_SCREEN => b"its screen closed",
-                w => ferrite_core::xb::Stop::from_code(w & !XB_REFUSED).map_or(b"refused".as_slice(), |s| s.text().as_bytes()),
+                w => apex_core::xb::Stop::from_code(w & !XB_REFUSED).map_or(b"refused".as_slice(), |s| s.text().as_bytes()),
             });
         }
     }
@@ -396,7 +396,7 @@ pub(crate) fn send_start(app: &mut App) {
 /// A side's card: letter, band, "Side n"; frequency; tone; a last line. `border` marks focus or direction.
 fn side_card(app: &App, lcd: &mut impl Panel, x: i32, y: i32, slot: u8, side: u8, border: u16, tag: (&[u8], u16), last: &[u8], fill: u16) {
     let (wd, h) = (104, 70);
-    ferrite_ui::canvas::banded(lcd, x, y, wd, h, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, x, y, wd, h, BG, |lcd| {
         lcd.fill_r(x, y, wd, h, 3, fill);
         lcd.frame_r(x, y, wd, h, 3, border);
         let f = app.slot(slot).freq();
@@ -454,7 +454,7 @@ fn render_start(s: Crossband, app: &mut App, lcd: &mut impl Panel, batt: u8) {
     let mut out = [(Check::Ok, Buf::new()); 4];
     let fail = checks(app, batt, &mut out);
     if app.dirty(10, Mix::new().any(&out).get()) {
-        ferrite_ui::canvas::banded(lcd, 6, 187, 228, 74, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 6, 187, 228, 74, BG, |lcd| {
             lcd.fill_r(6, 187, 228, 74, 3, SURFACE);
             for (i, (k, t)) in out.iter().enumerate() {
                 let y = 190 + 17 * i as i32;
@@ -472,7 +472,7 @@ fn render_start(s: Crossband, app: &mut App, lcd: &mut impl Panel, batt: u8) {
             }
         });
         let (bg, fg, t): (u16, u16, &[u8]) = if fail.is_some() { (LINE, SUB, b"Can't start yet") } else { (GREEN, BLUE_FG, b"# Start") };
-        ferrite_ui::canvas::banded(lcd, 6, 266, 228, 24, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 6, 266, 228, 24, BG, |lcd| {
             lcd.fill_r(6, 266, 228, 24, 2, bg);
             w::field(lcd, 16, 208, 268, 288, 283, t, &w::st(&UI_12B, fg, bg, Align::Center));
         });
@@ -493,7 +493,7 @@ fn render_running(app: &mut App, lcd: &mut impl Panel, x: &XbLive) {
     }
     if app.dirty(1, Mix::new().h(&x.state).h(&t).get()) {
         let (border, fill) = if passing { (GREEN, rgb565(0x10, 0x22, 0x16)) } else { (LINE, SURFACE) };
-        ferrite_ui::canvas::banded(lcd, 6, 25, 228, 22, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 6, 25, 228, 22, BG, |lcd| {
             lcd.fill_r(6, 25, 228, 22, 2, fill);
             lcd.frame_r(6, 25, 228, 22, 2, border);
             parts::dot(lcd, 14, 32, 7, if passing { RED } else { GREEN }, fill);
@@ -567,7 +567,7 @@ fn render_running(app: &mut App, lcd: &mut impl Panel, x: &XbLive) {
         }
     }
     if app.dirty(4, Mix::new().h(&passing).h(&(x.state == 2)).get()) {
-        ferrite_ui::canvas::banded(lcd, 110, 75, 20, 14, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 110, 75, 20, 14, BG, |lcd| {
             if passing {
                 parts::arrow(lcd, 112, 82, 16, if x.state == 1 { 3 } else { 2 }, GREEN);
             } else {
@@ -594,7 +594,7 @@ fn render_running(app: &mut App, lcd: &mut impl Panel, x: &XbLive) {
         line.set(b"No passes yet");
     }
     if app.dirty(5, Mix::new().h(&line).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 127, 240, 17, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 127, 240, 17, BG, |lcd| {
             if passing {
                 w::field(lcd, 8, 50, 127, 144, 140, b"Timeout", const { &w::st(&UI_12, SUB, BG, Align::Left) });
                 parts::bar(lcd, 60, 132, 88, 6, x.pass_s as u32, c.timeout_10s as u32 * 10, SUB, BG);
@@ -683,7 +683,7 @@ fn strip(app: &mut App, lcd: &mut impl Panel, region: usize, x: &XbLive, s1: u8,
         return;
     }
     let (y, h) = (146, 60);
-    ferrite_ui::canvas::banded(lcd, 6, y, 228, h, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, 6, y, 228, h, BG, |lcd| {
         lcd.fill_r(6, y, 228, h, 3, SURFACE);
         dir_label(lcd, 12, y + 13, s1, s2, SUB, SURFACE);
         w::field(lcd, 150, 78, y + 2, y + 16, y + 13, b"Last 30 min", const { &w::st(&UI_12, SUB, SURFACE, Align::Right) });

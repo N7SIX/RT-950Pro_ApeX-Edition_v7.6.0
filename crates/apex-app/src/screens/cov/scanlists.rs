@@ -4,7 +4,7 @@
 use super::*;
 use crate::data::Data;
 use crate::screens::scanlists::{Page, ScanLists};
-use ferrite_core::freq::mhz;
+use apex_core::freq::mhz;
 
 fn page(t: &T) -> Page {
     match t.screen() {
@@ -96,7 +96,7 @@ impl Data for OneSkip {
     fn skips(&self) -> u16 {
         1
     }
-    fn skip(&self, i: u16) -> Option<ferrite_core::freq::Freq10> {
+    fn skip(&self, i: u16) -> Option<apex_core::freq::Freq10> {
         (i == 0).then_some(mhz(446) + 6_250)
     }
 }

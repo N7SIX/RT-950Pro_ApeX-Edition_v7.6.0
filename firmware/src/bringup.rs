@@ -7,7 +7,7 @@
 
 use crate::chan::{TERM_OUT, TERM_WAKE};
 use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
-use ferrite_ui::text::Buf;
+use apex_ui::text::Buf;
 
 /// The log is on (until the PC sends a byte). On at power on in every build, for the boot report.
 pub static ON: AtomicBool = AtomicBool::new(true);

@@ -1,5 +1,5 @@
 //! ACARS (manual chapter 27b, ACARS-11): while the ACARS screen is open the VHF chip receives the chosen frequency in
-//! narrow AM and its audio goes to the decoder (EARO, PA2: the DSP task's ACARS receiver, `ferrite_core::acarsrx`);
+//! narrow AM and its audio goes to the decoder (EARO, PA2: the DSP task's ACARS receiver, `apex_core::acarsrx`);
 //! the speaker stays off unless the monitor is latched; the UHF chip sleeps; watch, scans, Battery Save's sleeps
 //! and the other decoders wait, as in satellite mode. The relay never moves (`Cause::Auto`: airband is on the VHF
 //! path either way).

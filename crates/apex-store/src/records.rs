@@ -6,11 +6,11 @@
 //! list) are kept as they were when a record is rewritten.
 
 use crate::{crc16, u16_at, u32_at, SECTOR};
-use ferrite_app::chan::{Channel, Name, ZoneId, NO_ZONE};
-use ferrite_app::data::{Dtmf, Pos, RangePreset, ZoneCfg, DTMF_MEMS};
-use ferrite_app::slot::{band_near, SlotCfg, BANDS, DEFAULT_CFG, SQ_GLOBAL};
-use ferrite_core::layout::{CHANNELS, PAGER_NAMES, PRESETS, ZONES};
-use ferrite_ui::text::Buf;
+use apex_app::chan::{Channel, Name, ZoneId, NO_ZONE};
+use apex_app::data::{Dtmf, Pos, RangePreset, ZoneCfg, DTMF_MEMS};
+use apex_app::slot::{band_near, SlotCfg, BANDS, DEFAULT_CFG, SQ_GLOBAL};
+use apex_core::layout::{CHANNELS, PAGER_NAMES, PRESETS, ZONES};
+use apex_ui::text::Buf;
 
 // ---- channels ----
 
@@ -125,7 +125,7 @@ pub fn ch_decode(num: u16, b: &[u8; CH_LEN]) -> Option<Channel> {
         0 => SQ_GLOBAL,
         s => (s - 1).min(9),
     };
-    let ui = (flags & UI_FLAGS) as u8 | if flags & PRIORITY != 0 { ferrite_app::chan::FLAG_PRIORITY } else { 0 };
+    let ui = (flags & UI_FLAGS) as u8 | if flags & PRIORITY != 0 { apex_app::chan::FLAG_PRIORITY } else { 0 };
     // Byte 31 (decision 86): end tone bits 0-2, tail bits 3-4; 0 (every record before it) is Global for both,
     // and so is a value out of range.
     let mut c = Channel { num, zone: ch_zone(b), rx, name: [0; 16], cfg, flags: ui, tones: b[31] & 0x1F };
@@ -169,7 +169,7 @@ pub fn ch_encode(ch: &Channel, old: &[u8; CH_LEN]) -> [u8; CH_LEN] {
     let old_flags = if keep { u16_at(old, 16) } else { 0 };
     let flags = (old_flags & !(UI_FLAGS | 3 << BUSY_SHIFT | REVERSE | SPLIT | PRIORITY))
         | (ch.flags as u16 & UI_FLAGS)
-        | if ch.flags & ferrite_app::chan::FLAG_PRIORITY != 0 { PRIORITY } else { 0 }
+        | if ch.flags & apex_app::chan::FLAG_PRIORITY != 0 { PRIORITY } else { 0 }
         | ((c.busy.min(1) as u16) << BUSY_SHIFT)
         | if c.reverse { REVERSE } else { 0 }
         | if c.split { SPLIT } else { 0 };
@@ -234,8 +234,8 @@ pub const ZONE_LEN: usize = 32;
 /// Zones in one sector.
 pub const ZONES_PER_SECTOR: u32 = 127;
 /// Zones 0 to `MAX_ZONES` - 1 (CHAN-6; 0xFFFF is "no zone").
-pub use ferrite_app::chan::MAX_ZONES;
-const _: () = assert!(MAX_ZONES < NO_ZONE && MAX_ZONES < ferrite_app::local::LOCAL);
+pub use apex_app::chan::MAX_ZONES;
+const _: () = assert!(MAX_ZONES < NO_ZONE && MAX_ZONES < apex_app::local::LOCAL);
 const _: () = assert!(MAX_ZONES as u32 <= (ZONES.end - ZONES.start) / SECTOR * ZONES_PER_SECTOR);
 
 /// Zone `z`'s record: sector z / 127, slot z % 127.
@@ -397,18 +397,18 @@ pub fn dtmf_name_encode(name: &[u8]) -> [u8; DTMF_NAME_LEN] {
 /// ACARS-3.2 (decision 490): your own ACARS frequencies, one record of 8 × u32 (10 Hz units, little-endian; erased,
 /// 0xFFFFFFFF, for none) after the DTMF memories' names, in the same sector (0x4FC0-0x4FDF), clear of its last 32
 /// bytes (the scratch footer's room).
-pub const ACARS_OWN_LEN: usize = 4 * ferrite_app::acars::OWN;
+pub const ACARS_OWN_LEN: usize = 4 * apex_app::acars::OWN;
 
 pub fn acars_own_addr() -> u32 {
     dtmf_name_addr(0) + DTMF_MEMS as u32 * DTMF_NAME_LEN as u32
 }
 
 /// The list as stored: one outside the airband (or erased, or half written by a power cut) reads as none.
-pub fn acars_own_decode(b: &[u8]) -> [u32; ferrite_app::acars::OWN] {
-    core::array::from_fn(|i| Some(u32_at(b, 4 * i)).filter(|f| ferrite_app::acars::OWN_RANGE.contains(f)).unwrap_or(0))
+pub fn acars_own_decode(b: &[u8]) -> [u32; apex_app::acars::OWN] {
+    core::array::from_fn(|i| Some(u32_at(b, 4 * i)).filter(|f| apex_app::acars::OWN_RANGE.contains(f)).unwrap_or(0))
 }
 
-pub fn acars_own_encode(own: &[u32; ferrite_app::acars::OWN]) -> [u8; ACARS_OWN_LEN] {
+pub fn acars_own_encode(own: &[u32; apex_app::acars::OWN]) -> [u8; ACARS_OWN_LEN] {
     let mut b = [0xFFu8; ACARS_OWN_LEN];
     for (i, &f) in own.iter().enumerate().filter(|(_, f)| **f != 0) {
         b[4 * i..4 * i + 4].copy_from_slice(&f.to_le_bytes());
@@ -428,15 +428,15 @@ pub fn pager_name_addr(i: u8) -> u32 {
 }
 
 /// A name as stored, None when erased, torn (the CRC) or outside the rules (as the radio keeps one).
-pub fn pager_name_decode(b: &[u8]) -> Option<ferrite_app::pager::PagerName> {
+pub fn pager_name_decode(b: &[u8]) -> Option<apex_app::pager::PagerName> {
     if b[..4] == [0xFF; 4] || crc16(&b[..30]) != u16_at(b, 30) {
         return None;
     }
     let n = b[4..16].iter().position(|&c| c == 0).unwrap_or(12);
-    ferrite_app::pager::PagerName::check(u32_at(b, 0), &b[4..4 + n]).ok()
+    apex_app::pager::PagerName::check(u32_at(b, 0), &b[4..4 + n]).ok()
 }
 
-pub fn pager_name_encode(n: &ferrite_app::pager::PagerName) -> [u8; PAGER_NAME_LEN] {
+pub fn pager_name_encode(n: &apex_app::pager::PagerName) -> [u8; PAGER_NAME_LEN] {
     let mut b = [0xFFu8; PAGER_NAME_LEN];
     b[..4].copy_from_slice(&n.capcode.to_le_bytes());
     b[4..16].fill(0);
@@ -458,8 +458,8 @@ pub fn dtmf_encode(m: &Dtmf) -> [u8; DTMF_LEN] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferrite_app::chan::channel;
-    use ferrite_app::slot::DCS_FLAG;
+    use apex_app::chan::channel;
+    use apex_app::slot::DCS_FLAG;
 
     /// CHAN-1: 4,000 channels of 64 B from SPI 0x010000, 63 a sector, all inside the region; an erased record (RX
     /// frequency 0xFFFFFFFF) is empty. CHAN-6: 512 zones of 32 B from 0x050000, 127 a sector, inside theirs.
@@ -480,7 +480,7 @@ mod tests {
     /// version 1 record, or a zone that can't be (past the last, not none), reads as no channel.
     #[test]
     fn a_channel_record_holds_a_two_byte_zone() {
-        let mut c = channel(7, 300, 14_600_000, "Club", ferrite_app::slot::DEFAULT_CFG);
+        let mut c = channel(7, 300, 14_600_000, "Club", apex_app::slot::DEFAULT_CFG);
         let b = ch_encode(&c, &[0xFF; CH_LEN]);
         assert_eq!((b[60], b[CH_ZONE_LO], b[CH_ZONE_HI], ch_zone(&b)), (2, 44, 1, 300));
         assert_eq!(ch_decode(7, &b).map(|c| c.zone), Some(300));
@@ -535,7 +535,7 @@ mod tests {
         cfg.reverse = true;
         cfg.squelch = 0;
         let mut c = channel(11, 1, 14_694_000, "North hill", cfg);
-        c.flags = ferrite_app::chan::FLAG_SKIP;
+        c.flags = apex_app::chan::FLAG_SKIP;
         let r = ch_encode(&c, &[0xFF; CH_LEN]);
         assert_eq!(ch_decode(11, &r), Some(c));
         // Split: TX is stored as itself and comes back the same (RX 446.000, TX 146.520).
@@ -571,7 +571,7 @@ mod tests {
     /// record bit 7 stays "has position".
     #[test]
     fn hidden_and_priority_round_trip() {
-        use ferrite_app::chan::{FLAG_HIDDEN, FLAG_PRIORITY, FLAG_SKIP};
+        use apex_app::chan::{FLAG_HIDDEN, FLAG_PRIORITY, FLAG_SKIP};
         let c = Channel { num: 3, zone: 0, rx: 14_652_000, name: [0; 16], cfg: DEFAULT_CFG, flags: FLAG_HIDDEN | FLAG_PRIORITY, tones: 0 };
         let r = ch_encode(&c, &[0xFF; CH_LEN]);
         assert_eq!(u16_at(&r, 16) & (1 << 8), 1 << 8);
@@ -623,7 +623,7 @@ mod tests {
     /// or out of the rules reads as none.
     #[test]
     fn pager_names_round_trip() {
-        use ferrite_app::pager::{PagerName, NAMES};
+        use apex_app::pager::{PagerName, NAMES};
         assert_eq!(pager_name_addr(0), PAGER_NAMES.start);
         assert!(pager_name_addr(NAMES - 1) + PAGER_NAME_LEN as u32 <= PAGER_NAMES.start + SECTOR - 32);
         let n = PagerName::check(1_234_567, b"Fire hall 3").unwrap();

@@ -12,10 +12,10 @@ use super::contacts::Sel;
 use crate::data::Op;
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::keys::Key;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets::Row;
+use apex_core::keys::Key;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets::Row;
 
 /// Whose options.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -392,7 +392,7 @@ impl View for Options {
             match all[self.row as usize % all.len()].1 {
                 Act::Open(Dest::AprsTraffic) if bad.0 > 0 => {
                     if app.dirty(crate::screens::shared::R_HELP, crate::screens::shared::Mix::new().h(&3u8).h(&bad.2).h(&p).get()) {
-                        ferrite_ui::widgets::help_box(lcd, y, 46, bad.2.as_bytes(), p.as_bytes());
+                        apex_ui::widgets::help_box(lcd, y, 46, bad.2.as_bytes(), p.as_bytes());
                     }
                 }
                 _ => app.help_txt(lcd, y, 46, help, p.as_bytes()),

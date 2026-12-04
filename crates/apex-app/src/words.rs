@@ -6,15 +6,15 @@
 //! the same keys come best first. The short forms (TEXT-4) and the factory quick messages (TEXT-7) stay in MCU
 //! flash, read in place.
 
-use ferrite_core::part;
-use ferrite_ui::text::Buf;
+use apex_core::part;
+use apex_ui::text::Buf;
 
 const BLOB: &[u8] = include_bytes!("../../../assets/words/dict.bin");
 const fn u32_le(b: &[u8], i: usize) -> usize {
     b[i] as usize | (b[i + 1] as usize) << 8 | (b[i + 2] as usize) << 16 | (b[i + 3] as usize) << 24
 }
 /// Where the short forms start (the header's first section offset): the words before it are the SPI part
-/// ([`ferrite_core::part::DICT`], decision 345), the short forms and quick messages after it stay in MCU flash.
+/// ([`apex_core::part::DICT`], decision 345), the short forms and quick messages after it stay in MCU flash.
 const SHORT_AT: usize = u32_le(BLOB, 8);
 /// Where the quick messages start (the header's second section offset).
 const QUICK_AT: usize = u32_le(BLOB, 12);

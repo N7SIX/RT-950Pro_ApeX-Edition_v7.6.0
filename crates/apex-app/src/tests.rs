@@ -4,9 +4,9 @@ use super::*;
 use crate::chan::{channel, Table};
 use crate::screens::{advanced::Advanced, edit::Edit, quick::Quick, status::Status};
 use crate::slot::{DEFAULT_CFG, Item};
-use ferrite_core::msg::{Device, GpsState, SlotLive};
-use ferrite_ui::fb::FrameBuffer;
-use ferrite_ui::gfx::{BG, BLUE, GREEN};
+use apex_core::msg::{Device, GpsState, SlotLive};
+use apex_ui::fb::FrameBuffer;
+use apex_ui::gfx::{BG, BLUE, GREEN};
 use std::vec::Vec;
 
 static ZONES: [&[u8]; 3] = [b"Local", b"Empty", b"Repeaters"];
@@ -611,7 +611,7 @@ fn side2_scans_the_active_slot() {
 fn shortcuts_and_menu_paths() {
     let mut t = T::new();
     t.app.radio.tx_built = true; // hold 2 sets power where the slot can transmit (HOME-4.2)
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), false);
     // KEY-11: 1 opens the scope, 3/5/7 their editors, 9 on a VFO the save form (KEY-23); BACK comes home.
     for (d, name) in [(1, "Scope"), (3, "Value editor"), (5, "Tone picker"), (7, "Value editor"), (9, "Save as channel")] {
         t.hold(Key::Digit(d));
@@ -669,7 +669,7 @@ fn shortcuts_and_menu_paths() {
 fn ptt_from_any_screen() {
     let mut t = T::new();
     t.app.radio.tx_built = true;
-    t.app.set_region(Some(ferrite_core::txplan::Region::Us), false);
+    t.app.set_region(Some(apex_core::txplan::Region::Us), false);
     t.tap(Key::Menu);
     t.hold(Key::Hash);
     let s = store();
@@ -691,7 +691,7 @@ fn every_destination_draws() {
         t.app.open(dest);
         t.render(&mut fb);
         assert!(count_px(&fb, 20, 300, |c| c != BG) > 100, "{dest:?} drew nothing");
-        let mut b = ferrite_ui::text::Buf::<10>::new();
+        let mut b = apex_ui::text::Buf::<10>::new();
         t.app.screen().title(&t.app, &mut b);
         assert!(!b.is_empty(), "{dest:?}: no status bar name");
         if dest != Dest::Transmit {
@@ -785,7 +785,7 @@ fn redraws_only_what_changed() {
 /// new screen) draws every row.
 #[test]
 fn status_value_change_redraws_its_row_only() {
-    use ferrite_core::gpspower::GpsPhase;
+    use apex_core::gpspower::GpsPhase;
     // windows that pixels went to (the simulator's text-hint pass sends windows with no pixels)
     struct Count(FrameBuffer, Vec<(i32, i32, i32, i32)>, u64, Option<(i32, i32, i32, i32)>);
     impl Count {
@@ -916,7 +916,7 @@ fn slot_change_leaves_no_trace() {
 /// character set (tools/mkassets.py), and a missing character would silently draw as '?'.
 #[test]
 fn fonts_have_every_character_the_ui_draws() {
-    use ferrite_ui::assets::{UI_12, UI_12B};
+    use apex_ui::assets::{UI_12, UI_12B};
     let sources = [
         ("lib.rs", include_str!("lib.rs")),
         ("screens/mod.rs", include_str!("screens/mod.rs")),
@@ -968,18 +968,18 @@ fn fonts_have_every_character_the_ui_draws() {
     }
     assert!(checked > 2000, "the scan found only {checked} characters");
     for c in "0123456789.- ".chars() {
-        for f in [&ferrite_ui::assets::DIG_46, &ferrite_ui::assets::DIG_28, &ferrite_ui::assets::DIG_26, &ferrite_ui::assets::DIG_17] {
+        for f in [&apex_ui::assets::DIG_46, &apex_ui::assets::DIG_28, &apex_ui::assets::DIG_26, &apex_ui::assets::DIG_17] {
             assert!(f.has(c), "digit fonts lack {c:?}");
         }
     }
 }
 
-/// CHAN-31: the name fonts hold every character a channel name may (`ferrite_core::name`), the 22 px one also the
+/// CHAN-31: the name fonts hold every character a channel name may (`apex_core::name`), the 22 px one also the
 /// GPS screen's degree sign and double quote (GPS-15), and the sample channels' names are in the set.
 #[test]
 fn chan_31_name_fonts_have_the_name_set() {
-    use ferrite_core::name::name_char;
-    use ferrite_ui::assets::{NAME_22, NAME_26};
+    use apex_core::name::name_char;
+    use apex_ui::assets::{NAME_22, NAME_26};
     let set: std::vec::Vec<u8> = (0..=255u8).filter(|&c| name_char(c)).collect();
     for &c in &set {
         assert!(NAME_26.has(c as char) && NAME_22.has(c as char), "name fonts lack {:?}", c as char);
@@ -1254,15 +1254,15 @@ fn theme_change_redraws_everything() {
     let mut fb = FrameBuffer::new();
     t.render(&mut fb);
     assert_eq!(fb.at(1, 318), BG, "dark: the hint bar's ground");
-    t.app.settings_mut().theme = ferrite_ui::theme::NIGHT_RED;
+    t.app.settings_mut().theme = apex_ui::theme::NIGHT_RED;
     t.render(&mut fb);
     for (x, y) in [(5, 5), (120, 150), (1, 318), (60, 60)] {
         assert_eq!(fb.at(x, y) & 0x07FF, 0, "({x}, {y}) is red only");
     }
-    t.app.settings_mut().theme = ferrite_ui::theme::DAYLIGHT;
+    t.app.settings_mut().theme = apex_ui::theme::DAYLIGHT;
     t.render(&mut fb);
-    assert_eq!(fb.at(1, 318), ferrite_ui::gfx::WHITE, "daylight: white ground");
-    t.app.settings_mut().theme = ferrite_ui::theme::DARK;
+    assert_eq!(fb.at(1, 318), apex_ui::gfx::WHITE, "daylight: white ground");
+    t.app.settings_mut().theme = apex_ui::theme::DARK;
     t.render(&mut fb);
     assert_eq!(fb.at(1, 318), BG);
 }
@@ -1274,11 +1274,11 @@ fn theme_change_redraws_everything() {
 fn night_red_is_red_or_black() {
     for layout in 0..3u8 {
         let mut t = T::new();
-        t.app.settings_mut().theme = ferrite_ui::theme::NIGHT_RED;
+        t.app.settings_mut().theme = apex_ui::theme::NIGHT_RED;
         t.app.settings_mut().layout = layout;
         let mut fb = FrameBuffer::new();
         t.render(&mut fb);
-        let (red, black) = (ferrite_ui::theme::NIGHT_INK, ferrite_ui::gfx::BLACK);
+        let (red, black) = (apex_ui::theme::NIGHT_INK, apex_ui::gfx::BLACK);
         let mut other = 0;
         for &c in &fb.px {
             assert_eq!(c & 0x07FF, 0, "red only");
@@ -1343,8 +1343,8 @@ fn arrows_are_the_knob() {
 /// the mode, shift and power slots as it was; a shorter shift leaves nothing behind.
 #[test]
 fn chip_slots_never_move() {
-    use ferrite_ui::gfx::SURFACE;
-    use ferrite_ui::widgets::{SLOT_MODE, SLOT_POWER, SLOT_SHIFT, SLOT_TONE};
+    use apex_ui::gfx::SURFACE;
+    use apex_ui::widgets::{SLOT_MODE, SLOT_POWER, SLOT_SHIFT, SLOT_TONE};
     let mut t = T::new();
     let base = crate::slot::SlotCfg { tx_tone: 1000, offset: -60_000, ..DEFAULT_CFG };
     t.app.set_vfo(0, 14_652_000);
@@ -1369,8 +1369,8 @@ fn chip_slots_never_move() {
     assert!(grab(&fb, SLOT_SHIFT).iter().all(|&c| c == SURFACE));
     assert_eq!(grab(&fb, SLOT_POWER), power);
     // The widest text each slot shows fits it.
-    use ferrite_ui::assets::UI_12;
-    use ferrite_ui::gfx::text4_width;
+    use apex_ui::assets::UI_12;
+    use apex_ui::gfx::text4_width;
     for (s, (_, w)) in [("NFM", SLOT_MODE), ("T 254.1", SLOT_TONE), ("R-12.5M", SLOT_SHIFT), ("R SPLIT", SLOT_SHIFT), ("No TX", SLOT_POWER)] {
         assert!(text4_width(s.as_bytes(), &UI_12) <= w - 4, "{s} fits its slot");
     }

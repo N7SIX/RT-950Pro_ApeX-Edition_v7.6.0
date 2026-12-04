@@ -1,5 +1,5 @@
 [package]
-name = "ferrite-reader"
+name = "apex-reader"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,14 +8,14 @@ publish.workspace = true
 description = "The reader image: Ferrite Console loads it through the stock bootloader to back a radio's SPI flash up, read only by construction (decision 264)"
 
 [[bin]]
-name = "ferrite-reader"
+name = "apex-reader"
 path = "src/main.rs"
 test = false
 bench = false
 
 [dependencies]
-ferrite-core.workspace = true
-ferrite-ui.workspace = true
+apex-core.workspace = true
+apex-ui.workspace = true
 ufmt.workspace = true
 uradio-bus.workspace = true
 st7789.workspace = true

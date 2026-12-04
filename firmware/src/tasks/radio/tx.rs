@@ -10,7 +10,7 @@ impl Radio {
     /// SAFE-14: one held from boot for over 1 s is reported stuck (`TxLive::ptt_stuck`, the UI's notice; a cable
     /// log line with its name when that changes) until let go.
     pub(super) fn ptt_seen_released(&mut self) -> bool {
-        use ferrite_radio::ptt;
+        use apex_radio::ptt;
         let was = self.tx.ptt.open();
         let ok = self.tx.ptt.look(ptt_pressed());
         if ok && !was {
@@ -19,8 +19,8 @@ impl Radio {
         let stuck = self.tx.ptt.stuck(now_ms() as u32);
         // The high nibble keeps what was stuck since boot, so the UI names it even when released before it looked.
         let was = self.live.tx.ptt_stuck;
-        self.live.tx.ptt_stuck = ferrite_core::stuck::latch(was, stuck);
-        if stuck != was & ferrite_core::stuck::NOW {
+        self.live.tx.ptt_stuck = apex_core::stuck::latch(was, stuck);
+        if stuck != was & apex_core::stuck::NOW {
             // "ptt stuck: PTT A + side PTT 5" (the bits last), "ptt stuck: let go 0" (no formatter: this task stays
             // in the fast flash).
             let mut t = [0u8; 36];
@@ -38,13 +38,13 @@ impl Radio {
         ok
     }
 
-    /// SND-12.7 (decision 430): the mic for this key-up from the PTT pressed (`ferrite_radio::ptt::mic_src`), the
+    /// SND-12.7 (decision 430): the mic for this key-up from the PTT pressed (`apex_radio::ptt::mic_src`), the
     /// route (PE1) set to it; put back at the unkey ([`Radio::unkeyed`]).
     pub(super) fn mic_route(&mut self) -> u8 {
-        let src = ferrite_radio::ptt::mic_src(acc_plugged(), ptt_pressed());
-        crate::board::ACC_ROUTE.write(src == ferrite_core::msg::MIC_SRC_SPK);
+        let src = apex_radio::ptt::mic_src(acc_plugged(), ptt_pressed());
+        crate::board::ACC_ROUTE.write(src == apex_core::msg::MIC_SRC_SPK);
         // SND-12.7: the radio's mic is silenced while PB8 is on; a speaker mic holds it on, so let it go.
-        let radio = src == ferrite_core::msg::MIC_SRC_RADIO;
+        let radio = src == apex_core::msg::MIC_SRC_RADIO;
         super::RADIO_MIC.store(radio, core::sync::atomic::Ordering::Relaxed);
         if radio {
             crate::board::AMP_EN[0].write(false);
@@ -200,23 +200,23 @@ impl Radio {
         self.tx_take(n);
         let setup = self.tx_chip_setup(f, narrow, tone, data.is_some() || testing);
         radio_chip::tx_setup(&mut self.chip(n), &setup);
-        self.tx.pre_raised = (setup.pre != ferrite_core::vox::PRE_STOCK).then_some(n); // VOX-15.3: put back at the unkey
+        self.tx.pre_raised = (setup.pre != apex_core::vox::PRE_STOCK).then_some(n); // VOX-15.3: put back at the unkey
         self.rx_set[n as usize] = None; // SQL-18.10: the next receive tune is the full one
         // APRS-14 (decision 135): an APRS burst (a data key-up) goes out with the `data` TX audio set-up, as
         // `txtest`'s `data`; a test with `flat` or `data` its own; both put back at the unkey. `afsk-bk` and `voice`
         // leave the chip's voice settings.
         #[cfg(feature = "bench")]
-        let filters = ferrite_core::txtest::key_up_filters(data.is_some(), test);
+        let filters = apex_core::txtest::key_up_filters(data.is_some(), test);
         #[cfg(not(feature = "bench"))]
-        let filters = ferrite_core::txfilters::aprs_filters(data.is_some());
+        let filters = apex_core::txfilters::aprs_filters(data.is_some());
         if let Some(f) = filters {
             self.tx.test_regs = Some((n, radio_chip::tx_test_filters(&mut self.chip(n), f)));
         }
         // TERM-33.15, TERM-33.16: a test's `bypass` (REG_47<0>, the soft limiter off) and its equaliser's gain
         // stages (REG_7D, REG_40), over the set-up just made; put back at the unkey before it.
         #[cfg(feature = "bench")]
-        if let Some(t) = test.filter(|t| filters.is_some() && (t.bypass || t.eq != ferrite_core::txeq::Eq::Off)) {
-            let dev = (t.eq != ferrite_core::txeq::Eq::Off).then(|| t.eq.deviation());
+        if let Some(t) = test.filter(|t| filters.is_some() && (t.bypass || t.eq != apex_core::txeq::Eq::Off)) {
+            let dev = (t.eq != apex_core::txeq::Eq::Off).then(|| t.eq.deviation());
             self.tx.test_extra = Some((n, radio_chip::tx_test_extra(&mut self.chip(n), t.bypass, t.eq.mic_steps(), dev)));
         }
         // TERM-42.3: the bench's held registers over the transmit set-up too, last, so a transmit-side register can
@@ -255,9 +255,9 @@ impl Radio {
         #[cfg(feature = "bench")]
         if let Some(t) = test {
             self.tx.test = None;
-            if t.signal == ferrite_core::txtest::Signal::Suite {
+            if t.signal == apex_core::txtest::Signal::Suite {
                 self.suite_start(n, &setup);
-            } else if let Some(g) = ferrite_core::txtest::Gen::from_arm(&t) {
+            } else if let Some(g) = apex_core::txtest::Gen::from_arm(&t) {
                 self.tx.test_playing = true;
                 crate::tasks::dsp::TXTEST.signal(Some((g, t.eq)));
             } else {
@@ -293,9 +293,9 @@ impl Radio {
         self.tx.narrow = narrow;
         let tone_dev = self.tx.cal.map_or(0, |c| c.tone_dev(tone, self.tone_level));
         // VOX-15.2: a key-up on the speaker mic (its PTT, or VOX/the link with one plugged in, SND-12.7) one step up
-        let spk = ferrite_radio::ptt::mic_src(acc_plugged(), ptt_pressed()) == ferrite_core::msg::MIC_SRC_SPK;
+        let spk = apex_radio::ptt::mic_src(acc_plugged(), ptt_pressed()) == apex_core::msg::MIC_SRC_SPK;
         // VOX-15.3: Mic gain 10 to 12 go on through the pre-emphasis gain; a data key-up keeps stock's
-        let (mic, pre) = if data { (ferrite_core::vox::MIC_DATA, ferrite_core::vox::PRE_STOCK) } else { ferrite_core::vox::mic_reg_for(self.tx.mic, spk) };
+        let (mic, pre) = if data { (apex_core::vox::MIC_DATA, apex_core::vox::PRE_STOCK) } else { apex_core::vox::mic_reg_for(self.tx.mic, spk) };
         self.tx.meter_gain = (mic, pre); // TX-12.5
         let freq = self.tx.cal.map_or(freq, |c| c.tx_word(freq)); // CAL-12: the factory crystal trim
         radio_chip::TxSetup { freq, narrow, tone, tone_dev, mic, pre }
@@ -474,7 +474,7 @@ impl Radio {
         let e = self.tx.end_heard.take_due();
         let Some(notes) = tonegen::END_TONES.get(e as usize).copied().filter(|n| !n.is_empty()) else { return };
         let playing = SPEAKER_ON.load(core::sync::atomic::Ordering::Relaxed);
-        if !ferrite_core::audioout::beep_plays(self.dac_taken(), playing, notes[0].0, ferrite_app::ALERT_HZ) {
+        if !apex_core::audioout::beep_plays(self.dac_taken(), playing, notes[0].0, apex_app::ALERT_HZ) {
             return;
         }
         self.dac_notes(notes, self.beep_level, false).await;
@@ -525,17 +525,17 @@ impl Radio {
     }
 }
 
-/// The PTT inputs pressed now (low when pressed): `ferrite_radio::ptt`'s PTT A (PE3), PTT B (PE2), the connector's
+/// The PTT inputs pressed now (low when pressed): `apex_radio::ptt`'s PTT A (PE3), PTT B (PE2), the connector's
 /// (PE6).
 #[cfg(feature = "tx")]
 fn ptt_pressed() -> u8 {
     use crate::board::{KEY_PTT, KEY_SIDE1, KEY_SIDE2};
-    use ferrite_radio::ptt;
+    use apex_radio::ptt;
     (if KEY_PTT.read() { 0 } else { ptt::PTT_A }) | (if KEY_SIDE1.read() { 0 } else { ptt::PTT_B }) | (if KEY_SIDE2.read() { 0 } else { ptt::PTT_EXT })
 }
 
 /// SND-12: a speaker mic plugged in (the input task's debounced detect).
 #[cfg(feature = "tx")]
 fn acc_plugged() -> bool {
-    crate::chan::ACCESSORY.load(core::sync::atomic::Ordering::Relaxed) & ferrite_core::acc::ON != 0
+    crate::chan::ACCESSORY.load(core::sync::atomic::Ordering::Relaxed) & apex_core::acc::ON != 0
 }

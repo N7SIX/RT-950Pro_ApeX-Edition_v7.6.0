@@ -601,7 +601,7 @@ pub mod what {
     /// 0-48 of them. `READ_MANY` lists the presets that have any; a `WRITE_MANY` record replaces the list (length 0
     /// clears it). Only from
     pub const PRESET_SKIPS: u8 = 11;
-    /// A satellite, 0-31 (LINK-63, SAT-2): the record of `ferrite_core::sat::wire` ([`super::SAT_LEN`] bytes: status,
+    /// A satellite, 0-31 (LINK-63, SAT-2): the record of `apex_core::sat::wire` ([`super::SAT_LEN`] bytes: status,
     /// flags, transponders used, catalogue number, name, elements, five transponders). `READ_MANY` lists the ones
     /// held; a `WRITE_MANY` record replaces the satellite at its index (the per-satellite choices stay with its
     /// catalogue number), length 0 deletes it, and length 0 at [`super::ADD`] deletes them all (one rewrite of the

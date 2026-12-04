@@ -1,12 +1,12 @@
-//! The radio's side of `STOCK_RESTORE` (BACKUP-7, decision 261; the protocol is [`ferrite_core::restore`]): each
+//! The radio's side of `STOCK_RESTORE` (BACKUP-7, decision 261; the protocol is [`apex_core::restore`]): each
 //! request carried out on the chip and answered. Only inside `ranges` (the driver's own writable ranges), never
-//! calibration or the update area ([`ferrite_core::restore::allowed`]); the driver's guard refuses them as well.
+//! calibration or the update area ([`apex_core::restore::allowed`]); the driver's guard refuses them as well.
 
 use crate::{Crc32, Nor, Result};
 use core::ops::Range;
-use ferrite_core::layout::CALIBRATION;
-use ferrite_core::link::Status;
-use ferrite_core::restore::{self as r, Op};
+use apex_core::layout::CALIBRATION;
+use apex_core::link::Status;
+use apex_core::restore::{self as r, Op};
 
 /// What the caller does after sending the answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,7 +102,7 @@ mod tests {
     use super::*;
     use crate::block;
     use crate::sim::SimFlash;
-    use ferrite_core::layout::{SETTINGS, UPDATE_AREA, WRITABLE};
+    use apex_core::layout::{SETTINGS, UPDATE_AREA, WRITABLE};
     use std::vec::Vec;
 
     const UID: [u32; 3] = [0x3F2A_91C0, 0x7D44_0123, 0x89AB_CDEF];
@@ -134,7 +134,7 @@ mod tests {
         assert_eq!(&a[4..8], &c.get().to_le_bytes());
         assert_eq!(a[8] as usize, WRITABLE.len());
         assert_eq!(a.len(), 9 + 8 * WRITABLE.len() + r::UID_LEN);
-        assert_eq!(&a[a.len() - r::UID_LEN..], &ferrite_core::uid::bytes(UID));
+        assert_eq!(&a[a.len() - r::UID_LEN..], &apex_core::uid::bytes(UID));
 
         let at = SETTINGS.start;
         f.mem[at as usize..at as usize + 4096].fill(0x00);

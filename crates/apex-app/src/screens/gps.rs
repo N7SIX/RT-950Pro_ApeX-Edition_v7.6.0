@@ -11,13 +11,13 @@ use crate::chan::ChannelStore;
 use crate::data::{Data, Fix, Op, WpSrc};
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen};
-use ferrite_core::keys::Key;
-use ferrite_core::msg::{Device, GpsState};
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_core::msg::{Device, GpsState};
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -193,7 +193,7 @@ const NEAR_Y: i32 = 246;
 /// A labelled value in a box: the label small, the value in 15 px bold.
 fn tile(lcd: &mut impl Panel, k: i32, label: &[u8], value: &[u8], c: u16) {
     let (x, y) = (if k % 2 == 0 { 6 } else { 122 }, TILE_Y + k / 2 * TILE_DY);
-    ferrite_ui::canvas::banded(lcd, x, y, TILE_W, TILE_H, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, x, y, TILE_W, TILE_H, BG, |lcd| {
         lcd.text4_rows(x + 8, y + 15, label, &UI_12, SUB, BG, y + 1, y + 18);
         lcd.text4_rows(x + 8, y + 35, w::fit(value, &UI_15B, TILE_W - 14), &UI_15B, c, BG, y + 18, y + TILE_H - 1);
         lcd.frame_r(x, y, TILE_W, TILE_H, 2, LINE);
@@ -221,7 +221,7 @@ fn position(app: &mut App, lcd: &mut impl Panel, data: &dyn Data, fix: Option<Fi
         app.drawn.hash[R_ROW..R_ROW + 8].fill(0);
         app.drawn.hash[R_NOTE] = 0;
         // in bands, with the message when the fix went: no blank page between (DISP-25)
-        ferrite_ui::canvas::banded(lcd, 0, HEAD_Y + 21, 240, 298 - HEAD_Y - 21, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, HEAD_Y + 21, 240, 298 - HEAD_Y - 21, BG, |lcd| {
             if fix.is_none() {
                 App::empty_now(lcd, none.0, none.1);
             }
@@ -237,7 +237,7 @@ fn position(app: &mut App, lcd: &mut impl Panel, data: &dyn Data, fix: Option<Fi
     // The position, large (GPS-15): latitude and longitude in the 0 6 3 format; as a grid square, the square
     // large and the coordinates small under it.
     if app.dirty(R_ROW, Mix::new().any(&f.pos).h(&fmt).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 42, 240, 64, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 42, 240, 64, BG, |lcd| {
             let (big, small) = position_lines(f, fmt);
             if fmt == 3 {
                 lcd.text4(10, 72, big.as_bytes(), &NAME_26, TEXT, BG);
@@ -261,7 +261,7 @@ fn position(app: &mut App, lcd: &mut impl Panel, data: &dyn Data, fix: Option<Fi
     let key = near.map(|((m, d), wp)| (m, d, wp.name));
     if app.dirty(R_NOTE, Mix::new().h(&key).h(&units).get()) {
         let y = NEAR_Y;
-        ferrite_ui::canvas::banded(lcd, 6, y, 228, 47, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 6, y, 228, 47, BG, |lcd| {
             lcd.text4_rows(14, y + 15, b"Nearest waypoint", &UI_12, SUB, BG, y + 1, y + 18);
             match near {
                 Some(((m, deg), wp)) => {
@@ -413,7 +413,7 @@ fn satellites(app: &mut App, lcd: &mut impl Panel, data: &dyn Data, fix: Option<
     let sky = (0..n).filter_map(|i| data.sat(i)).fold(0u32, |h, s| h.wrapping_mul(31).wrapping_add(s.prn as u32 * 7 + s.elev as u32 * 3 + s.azim as u32 + s.used as u32));
     if app.dirty(R_ROW, sky) {
         let (cx, cy, rr) = SKY;
-        ferrite_ui::canvas::banded(lcd, 0, cy - rr - 4, 240, 2 * rr + 9, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, cy - rr - 4, 240, 2 * rr + 9, BG, |lcd| {
             ring(lcd, cx, cy, rr, 1, LINE);
             ring(lcd, cx, cy, rr * 2 / 3, 1, LINE);
             ring(lcd, cx, cy, rr / 3, 1, LINE);
@@ -456,7 +456,7 @@ fn satellites(app: &mut App, lcd: &mut impl Panel, data: &dyn Data, fix: Option<
         }
         let x = 8 + i as i32 * bw;
         let h = (s.snr.min(50) as i32 * (base - top) / 50).max(2);
-        ferrite_ui::canvas::banded(lcd, x, top, bw, base - top + 21, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, x, top, bw, base - top + 21, BG, |lcd| {
             lcd.fill_r(x + 2, base - h, bw - 4, h, 1, match (s.used, s.beidou) {
                 (false, _) => DIM,
                 (true, false) => BLUE,
@@ -511,7 +511,7 @@ fn waypoints(app: &mut App, lcd: &mut impl Panel, data: &dyn Data, fix: Option<F
 /// The go-to dial (GPS-19): a ring with N; course up while moving (the ring turns so the direction of travel is
 /// up and N moves round it, a tick marks "ahead"), north up when stopped; the arrow points to the waypoint.
 fn dial(lcd: &mut impl Panel, cx: i32, cy: i32, r: i32, course: Option<u16>, bearing: Option<u16>) {
-    ferrite_ui::canvas::banded(lcd, cx - r - 7, cy - r - 9, 2 * r + 15, 2 * r + 17, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, cx - r - 7, cy - r - 9, 2 * r + 15, 2 * r + 17, BG, |lcd| {
         ring(lcd, cx, cy, r, 2, LINE);
         let up = course.unwrap_or(0) as i32;
         let a = (360 - up) * 10; // where north sits, clockwise from up
@@ -541,7 +541,7 @@ fn go(app: &mut App, lcd: &mut impl Panel, data: &dyn Data, fix: Option<Fix>, i:
     let where_ = fix.map(|f| dist_bearing(f.pos, wp.pos));
     let course = fix.filter(|f| f.speed_kmh >= MOVING_KMH).map(|f| (f.heading, f.speed_kmh));
     if app.dirty(R_TOP, Mix::new().any(&wp).h(&where_).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 20, 240, 50, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 20, 240, 50, BG, |lcd| {
             lcd.text4(8, 42, wp.name.as_bytes(), &UI_12B, TEXT, BG);
             // the position page's coordinate format (deg-min under a grid square), not the lists' compact one
             let fmt = if app.set.coord_fmt == 3 { 1 } else { app.set.coord_fmt };
@@ -568,7 +568,7 @@ fn go(app: &mut App, lcd: &mut impl Panel, data: &dyn Data, fix: Option<Fix>, i:
         w::field(lcd, 8, 224, 204, 221, 217, t.as_bytes(), const { &w::st(&UI_12, SUB, BG, Align::Center) });
     }
     if app.dirty(R_HELP, Mix::new().h(&where_).h(&course).h(&units).get()) {
-        ferrite_ui::canvas::banded(lcd, 0, 222, 240, 76, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, 0, 222, 240, 76, BG, |lcd| {
             match where_ {
                 Some((m, deg)) => {
                     let mut d = Buf::<16>::new();

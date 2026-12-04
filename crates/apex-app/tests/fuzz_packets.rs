@@ -7,11 +7,11 @@
 #[path = "../../../fuzz/src/harness.rs"]
 mod harness;
 
-use ferrite_fuzzkit::{hex_lines, mutate, root, samples_to_bytes, testdata, Fuzz, Rng};
+use apex_fuzzkit::{hex_lines, mutate, root, samples_to_bytes, testdata, Fuzz, Rng};
 use std::sync::OnceLock;
 use uafsk::{Modulator, TxConfig};
 use uaprs::ax25::{Address, Frame, Tnc2};
-use ferrite_app::aprs_live::{AprsLive, Sending, FRAME_MAX};
+use apex_app::aprs_live::{AprsLive, Sending, FRAME_MAX};
 use ufx25::Encoder;
 
 /// Every target's seeds, built once per test process.
@@ -67,7 +67,7 @@ fn seeds() -> &'static Seeds {
                 tnc2.extend(hex_lines(&td.join("aprs").join(f)).into_iter().step_by(step));
             }
         }
-        let tx = TxConfig { rate_hz: ferrite_core::decoders::RATE_HZ, preamble: 4, postamble: 2, amp: 12000 };
+        let tx = TxConfig { rate_hz: apex_core::decoders::RATE_HZ, preamble: 4, postamble: 2, amp: 12000 };
         let mut s = Seeds { tnc2: tnc2.clone(), frames: vec![], aprs: vec![], kiss: vec![], hdlc: vec![], fx_block: vec![], fx_bits: vec![], audio: vec![], live: vec![] };
         for line in &tnc2 {
             let Some((f, dest, info)) = frame(line) else { continue };
@@ -209,11 +209,11 @@ fn fuzz_aprs_live() {
 fn fuzz_acars() {
     let mut corpus = Vec::new();
     let mut all = Vec::new();
-    for (_, f, _) in ferrite_app::acars::sample::FRAMES.iter() {
+    for (_, f, _) in apex_app::acars::sample::FRAMES.iter() {
         let mut b = [0u8; 256];
-        let n = ferrite_core::acars::encode(f, &mut b);
+        let n = apex_core::acars::encode(f, &mut b);
         corpus.push(b[..n].to_vec());
-        all.push(ferrite_core::acars::SOH);
+        all.push(apex_core::acars::SOH);
         all.extend_from_slice(&b[..n]);
     }
     corpus.push(all);
@@ -323,7 +323,7 @@ fn fuzz_fx25_recovers() {
 #[test]
 fn fuzz_afsk_recovers() {
     let s = seeds();
-    let tx = TxConfig { rate_hz: ferrite_core::decoders::RATE_HZ, preamble: 30, postamble: 2, amp: 12000 };
+    let tx = TxConfig { rate_hz: apex_core::decoders::RATE_HZ, preamble: 30, postamble: 2, amp: 12000 };
     Fuzz::new("afsk_recovers", 0xAF5D, 250).slow_ms(5_000).run(
         |r| {
             // pieces of audio up to a second in all: packets mutated (cut short, bits flipped), noise at any level,
@@ -335,7 +335,7 @@ fn fuzz_afsk_recovers() {
                     0 => {
                         let mut p = r.pick(&s.audio).clone();
                         mutate(r, &mut p, 16_000, &s.audio);
-                        a.extend(ferrite_fuzzkit::bytes_to_samples(&p));
+                        a.extend(apex_fuzzkit::bytes_to_samples(&p));
                     }
                     1 => {
                         let amp = r.range(1, 32768) as i32;
@@ -358,15 +358,15 @@ fn fuzz_afsk_recovers() {
             // the short frames keep the cases quick: the garbage is what is tested
             let short: Vec<&Vec<u8>> = s.frames.iter().filter(|f| f.len() <= 80).collect();
             let f = &short[(d[0] as usize | (d[1] as usize) << 8) % short.len()][..];
-            let mut dec = ferrite_core::decoders::Decoder::afsk();
-            let mut audio = ferrite_fuzzkit::bytes_to_samples(g);
+            let mut dec = apex_core::decoders::Decoder::afsk();
+            let mut audio = apex_fuzzkit::bytes_to_samples(g);
             audio.extend(Modulator::new(f, tx));
             audio.extend(std::iter::repeat_n(0i16, 2400));
             let at = g.len() / 2;
             let mut got = false;
             for (i, block) in audio.chunks(96).enumerate() {
                 dec.push(block, |x| {
-                    if let ferrite_core::decoders::Found::Frame(x) = x {
+                    if let apex_core::decoders::Found::Frame(x) = x {
                         got |= i * 96 + 96 > at && x == f;
                     }
                 });
@@ -428,8 +428,8 @@ fn fuzz_aprs_clock() {
         |d| {
             let Some((start, ev)) = d.split_first_chunk::<4>() else { return };
             let live = AprsLive::new();
-            let mut cfg = ferrite_app::aprs::AprsCfg::DEFAULT;
-            cfg.digi = ferrite_app::aprs::DIGI_ON;
+            let mut cfg = apex_app::aprs::AprsCfg::DEFAULT;
+            cfg.digi = apex_app::aprs::DIGI_ON;
             let mut ms = u32::from_le_bytes(*start) as u64;
             let mut out = [0u8; FRAME_MAX];
             let sending = [Sending::All, Sending::All, Sending::Beacons, Sending::Nothing];
@@ -456,11 +456,11 @@ fn fuzz_aprs_clock() {
                         let _ = live.tick(now, sending[e[2] as usize & 3], e[2] & 4 == 0, if e[2] & 8 == 0 { ME } else { b"" }, None, &cfg, &mut out);
                     }
                 }
-                assert!(live.stations() <= ferrite_app::aprs::HEARD_MAX);
-                assert!(live.notices() as usize <= ferrite_app::aprs_live::NOTICES);
-                assert!(live.beacons_sent() as usize <= ferrite_app::aprs_live::SENT_MAX);
+                assert!(live.stations() <= apex_app::aprs::HEARD_MAX);
+                assert!(live.notices() as usize <= apex_app::aprs_live::NOTICES);
+                assert!(live.beacons_sent() as usize <= apex_app::aprs_live::SENT_MAX);
                 let t = live.traffic();
-                assert!(t.used() as usize <= ferrite_app::aprs_traffic::TRAFFIC_BYTES);
+                assert!(t.used() as usize <= apex_app::aprs_traffic::TRAFFIC_BYTES);
                 for i in 0..t.len() {
                     assert!(t.get(i).is_some(), "Traffic entry {i} of {} missing", t.len());
                 }
@@ -502,15 +502,15 @@ fn fuzz_aprs_clock() {
 /// its own within JOIN_S, and a single block is listed at once.
 #[test]
 fn fuzz_acars_clock() {
-    use ferrite_app::acars::{AcarsLive, KEEP};
-    use ferrite_core::acars::{encode, Fields, JOIN_MAX, JOIN_S, NAK};
+    use apex_app::acars::{AcarsLive, KEEP};
+    use apex_core::acars::{encode, Fields, JOIN_MAX, JOIN_S, NAK};
     let enc = |f: &Fields| {
         let mut b = [0u8; 256];
         let n = encode(f, &mut b);
         b[..n].to_vec()
     };
     let base = Fields { mode: b'2', reg: b".C-FTJO", ack: NAK, label: *b"H1", block: b'1', msgno: b"M01A", flight: b"AC0123", text: b"FIRST BLOCK", more: true };
-    let mut corpus: Vec<Vec<u8>> = ferrite_app::acars::sample::FRAMES.iter().map(|(_, f, _)| enc(f)).collect();
+    let mut corpus: Vec<Vec<u8>> = apex_app::acars::sample::FRAMES.iter().map(|(_, f, _)| enc(f)).collect();
     corpus.push(enc(&base));
     corpus.push(enc(&Fields { msgno: b"M01B", block: b'2', text: b"SECOND", more: false, ..base }));
     Fuzz::new("acars_clock", 0xACA7, 3_000).run(
@@ -532,14 +532,14 @@ fn fuzz_acars_clock() {
                     1 => {
                         let i = e[2] as usize % f.len();
                         f[i] ^= e[1] | 1;
-                        let _ = live.frame(&f, ferrite_app::acars::FREQS[e[2] as usize % 7], now);
+                        let _ = live.frame(&f, apex_app::acars::FREQS[e[2] as usize % 7], now);
                     }
                     _ => {
-                        let crc_ok = ferrite_core::acars::parse(&f).is_ok_and(|p| p.crc_ok);
-                        let _ = live.frame(&f, ferrite_app::acars::FREQS[e[2] as usize % 7], now);
+                        let crc_ok = apex_core::acars::parse(&f).is_ok_and(|p| p.crc_ok);
+                        let _ = live.frame(&f, apex_app::acars::FREQS[e[2] as usize % 7], now);
                         let (len, dups) = (live.len(), live.counts().2);
                         if crc_ok && e[0] & 4 != 0 {
-                            let _ = live.frame(&f, ferrite_app::acars::FREQS[e[2] as usize % 7], now);
+                            let _ = live.frame(&f, apex_app::acars::FREQS[e[2] as usize % 7], now);
                             assert_eq!((live.len(), live.counts().2), (len, dups + 1), "a block heard twice in one second kept twice");
                         }
                     }
@@ -572,7 +572,7 @@ fn fuzz_acars_clock() {
 /// however busy the channel: never a wait that doesn't end.
 #[test]
 fn fuzz_clear_wait_ends() {
-    use ferrite_app::aprs_live::{Clear, ClearWait, CLEAR_WAIT_MS};
+    use apex_app::aprs_live::{Clear, ClearWait, CLEAR_WAIT_MS};
     Fuzz::new("clear_wait_ends", 0xC1EA, 20_000).run(
         |r| {
             let n = r.len(60);
@@ -616,12 +616,12 @@ fn fuzz_clear_wait_ends() {
 /// The ACARS recordings (`acars/*.wav` in the test data, at the radio's 12 or 16 kHz) as `acars_audio` inputs:
 /// each whole, and windows of a few seconds (a burst is about half a second).
 fn acars_recordings() -> Vec<Vec<u8>> {
-    let Some(dir) = ferrite_fuzzkit::testdata_private_file("acars") else { return Vec::new() };
+    let Some(dir) = apex_fuzzkit::testdata_private_file("acars") else { return Vec::new() };
     let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "wav")).collect();
     files.sort();
     let mut out = Vec::new();
     for p in files {
-        let Some((x, rate)) = ferrite_fuzzkit::read_wav(&p) else { continue };
+        let Some((x, rate)) = apex_fuzzkit::read_wav(&p) else { continue };
         let cfg = match rate {
             12_000 => 1,
             16_000 => 2,
@@ -687,9 +687,9 @@ fn fuzz_acars_screen() {
     for flags in 0..8u8 {
         // the sample frames, each as raw bytes, with keys between
         let mut v = vec![flags];
-        for (k, (_, f, _)) in ferrite_app::acars::sample::FRAMES.iter().enumerate() {
+        for (k, (_, f, _)) in apex_app::acars::sample::FRAMES.iter().enumerate() {
             let mut b = [0u8; 256];
-            let n = ferrite_core::acars::encode(f, &mut b);
+            let n = apex_core::acars::encode(f, &mut b);
             v.extend([0, (n - 1) as u8]);
             v.extend_from_slice(&b[..n - 1]);
             v.extend([2, k as u8, 4, 30]);

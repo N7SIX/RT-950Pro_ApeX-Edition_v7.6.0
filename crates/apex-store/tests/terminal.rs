@@ -3,18 +3,18 @@
 //! takes them (a line runs only once the store has caught up), dumped again, and dumped once more after a
 //! remount: the same text each time.
 
-use ferrite_app::chan::{ChanWrite, Channel, Name, NO_ZONE};
-use ferrite_app::data::{Data, NoData, Op, RangePreset, ZoneCfg};
-use ferrite_app::screens::alert::AlertInfo;
-use ferrite_app::settings::Settings;
-use ferrite_app::slot::{SlotCfg, CTCSS, DCS, DCS_FLAG, DCS_INV};
-use ferrite_app::term::{cmd, Sink, Term};
-use ferrite_app::App;
-use ferrite_core::freq::mhz;
-use ferrite_core::msg::{Device, LiveAll};
-use ferrite_store::sim::SimFlash;
-use ferrite_store::{block, FlashStore};
-use ferrite_ui::text::Buf;
+use apex_app::chan::{ChanWrite, Channel, Name, NO_ZONE};
+use apex_app::data::{Data, NoData, Op, RangePreset, ZoneCfg};
+use apex_app::screens::alert::AlertInfo;
+use apex_app::settings::Settings;
+use apex_app::slot::{SlotCfg, CTCSS, DCS, DCS_FLAG, DCS_INV};
+use apex_app::term::{cmd, Sink, Term};
+use apex_app::App;
+use apex_core::freq::mhz;
+use apex_core::msg::{Device, LiveAll};
+use apex_store::sim::SimFlash;
+use apex_store::{block, FlashStore};
+use apex_ui::text::Buf;
 
 type Store = FlashStore<SimFlash, NoData>;
 

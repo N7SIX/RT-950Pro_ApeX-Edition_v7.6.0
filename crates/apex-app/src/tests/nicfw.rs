@@ -3,7 +3,7 @@
 use super::*;
 use crate::screens::save::Save;
 use crate::slot::SlotCfg;
-use ferrite_core::msg::Param;
+use apex_core::msg::Param;
 
 static HF_ZONES: [&[u8]; 1] = [b"Mixed"];
 static HF_CHANNELS: [Channel; 3] = [
@@ -64,7 +64,7 @@ fn hf_mode_saves_a_channel() {
     t.open(crate::screens::nav::Dest::HfMode);
     t.app.set.hf.freq = 1_420_000;
     t.app.set.hf.mode = 3;
-    t.live.mode = ferrite_core::msg::ModeLive::Hf { freq: 1_420_000, rssi: -90, snr: 10, si4732: true, loading: 255 };
+    t.live.mode = apex_core::msg::ModeLive::Hf { freq: 1_420_000, rssi: -90, snr: 10, si4732: true, loading: 255 };
     t.wait(200);
     t.hold(Key::VfoMem);
     assert!(matches!(t.app.screen(), Screen::Hf(_)), "hold V/M: no zones in HF mode");
@@ -90,11 +90,11 @@ fn receive_to_1300() {
     t.app.slots[0].vfo_mode = true;
     type_in(&mut t, "129**6000"); // the second * takes the point away: a fourth MHz digit
     assert_eq!(t.app.slot(0).vfo, mhz(1296), "{:?}", t.app.screen());
-    assert!(ferrite_core::freq::receivable(mhz(1296)) && !ferrite_core::freq::receivable(mhz(700)));
-    assert!(ferrite_core::freq::receivable(mhz(1300)) && !ferrite_core::freq::receivable(mhz(1300) + 1), "1300 is in");
-    assert!(ferrite_core::freq::receivable(mhz(630)) && !ferrite_core::freq::receivable(mhz(630) + 1), "630 is in");
-    for r in ferrite_core::txplan::Region::ALL {
-        assert!(ferrite_core::txplan::check(mhz(1296), r, true).is_err(), "{r:?}: no transmit above 1000 MHz");
+    assert!(apex_core::freq::receivable(mhz(1296)) && !apex_core::freq::receivable(mhz(700)));
+    assert!(apex_core::freq::receivable(mhz(1300)) && !apex_core::freq::receivable(mhz(1300) + 1), "1300 is in");
+    assert!(apex_core::freq::receivable(mhz(630)) && !apex_core::freq::receivable(mhz(630) + 1), "630 is in");
+    for r in apex_core::txplan::Region::ALL {
+        assert!(apex_core::txplan::check(mhz(1296), r, true).is_err(), "{r:?}: no transmit above 1000 MHz");
     }
     // airband entry is unchanged: 118 then 950
     type_in(&mut t, "118950");
@@ -129,7 +129,7 @@ fn entry_four_mhz_digits_and_the_ends() {
     assert_eq!(hints(&t)[0], ("*", "again: 4-digit MHz"));
     let fits = |t: &mut T| {
         let h = hints(t);
-        let w = ferrite_ui::widgets::hint_width(&mut ferrite_ui::fb::FrameBuffer::new(), &h);
+        let w = apex_ui::widgets::hint_width(&mut apex_ui::fb::FrameBuffer::new(), &h);
         assert!(w <= 224, "KEY-9: {h:?} is {w} px");
     };
     fits(&mut t);
@@ -173,7 +173,7 @@ fn clarifier() {
     let c = t.cmds();
     assert!(c.contains(&RadioCmd::SlotParam { slot: 0, param: Param::Clarifier, value: 300 }), "{c:?}");
     assert!(!c.iter().any(|c| matches!(c, RadioCmd::Monitor { .. })), "no monitor latch");
-    let mut b = ferrite_ui::text::Buf::<16>::new();
+    let mut b = apex_ui::text::Buf::<16>::new();
     crate::slot::clar_text(3, &mut b);
     assert_eq!(b.as_bytes(), b"CLR +0.3");
     crate::slot::clar_text(-12, &mut b);

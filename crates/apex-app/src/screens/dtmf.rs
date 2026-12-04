@@ -16,12 +16,12 @@ use crate::chan::ChannelStore;
 use crate::data::{Dtmf, Op, DTMF_MEMS};
 use crate::keys::{KeyEvent, Press};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 /// The dialer's memory link: none (a plain dial) or the memory it was opened from.
@@ -179,7 +179,7 @@ impl View for DtmfPad {
         let _ = uwrite!(right, "{}/16", self.digits.len);
         app.list_head(lcd, head.as_bytes(), right.as_bytes());
         if app.dirty(R_NOTE, Mix::new().h(&t).get()) {
-            ferrite_ui::canvas::banded(lcd, 8, 60, 224, 60, BG, |lcd| {
+            apex_ui::canvas::banded(lcd, 8, 60, 224, 60, BG, |lcd| {
                 lcd.frame_r(8, 60, 224, 60, 3, if t.is_empty() { LINE } else { BLUE });
                 let s: &[u8] = if t.is_empty() { b"type the digits" } else { t.as_bytes() };
                 let (f, c) = if t.is_empty() { (&UI_12, DIM) } else { (&UI_15B, TEXT) };

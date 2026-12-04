@@ -12,13 +12,13 @@
 //!
 //! Invariants: no panic, and the properties each says.
 
-use ferrite_core::layout::{CALIBRATION, UPDATE_AREA, WRITABLE};
-use ferrite_core::link::data as raw;
-use ferrite_core::part::{self, Kind, HEADER, KINDS};
-use ferrite_core::reader::{self, Command, Link, LineEdit, Out, BLOCK, ZCHUNK};
-use ferrite_core::restore::{self, Op};
-use ferrite_core::ssb;
-use ferrite_fuzzkit::{mutate, Fuzz, Rng};
+use apex_core::layout::{CALIBRATION, UPDATE_AREA, WRITABLE};
+use apex_core::link::data as raw;
+use apex_core::part::{self, Kind, HEADER, KINDS};
+use apex_core::reader::{self, Command, Link, LineEdit, Out, BLOCK, ZCHUNK};
+use apex_core::restore::{self, Op};
+use apex_core::ssb;
+use apex_fuzzkit::{mutate, Fuzz, Rng};
 
 fn touches(a: u64, end: u64, r: &core::ops::Range<u32>) -> bool {
     a < r.end as u64 && (r.start as u64) < end
@@ -90,7 +90,7 @@ fn fuzz_ssb_headers() {
         },
         |d| {
             let h: [u8; ssb::HEADER] = d[..ssb::HEADER].try_into().unwrap();
-            let slot = ferrite_core::layout::SSB_PATCH.end - ferrite_core::layout::SSB_PATCH.start;
+            let slot = apex_core::layout::SSB_PATCH.end - apex_core::layout::SSB_PATCH.start;
             for p in [ssb::bundle(&h), ssb::stored(&h)].into_iter().flatten() {
                 assert!(p.len.is_multiple_of(8) && ssb::HEADER as u64 + p.len as u64 <= slot as u64, "a patch longer than its slot");
             }

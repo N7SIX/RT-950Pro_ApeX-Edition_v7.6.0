@@ -1,22 +1,22 @@
 //! The simulator's stand-ins: a fake three-slot radio that obeys the app's commands, the sample records
-//! (channels, event log, APRS, GPS: `ferrite_app::sample`), and the radio-wide state for the status bar.
+//! (channels, event log, APRS, GPS: `apex_app::sample`), and the radio-wide state for the status bar.
 //!
-//! The fake radio runs the firmware's own engines (ferrite_core's `watch`, `scan`, `txseq` and `path`): only the
+//! The fake radio runs the firmware's own engines (apex_core's `watch`, `scan`, `txseq` and `path`): only the
 //! carriers are made up, so watch turns, scan stops and transmit refusals look as they will on the radio.
 
-use ferrite_app::chan::ChannelStore;
-use ferrite_app::sample::Sample;
-use ferrite_app::slot::{band_of, BANDS, DEFAULT_CFG};
-use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::path::{Cause, Path, Rx, Sel, Steps};
-use ferrite_core::scan::{Range, Resume, Scan};
-use ferrite_core::txseq::{self, Kind, Req, TxSeq};
-use ferrite_core::watch::{self, BcastTurn, Watch};
-use ferrite_core::msg::{BroadcastCmd, Device, GpsState, LiveAll, ModeLive, RadioCmd, SlotLive, TxLive, XbLive, SCOPE_BARS, XB_COLS};
-use ferrite_core::txplan::Region;
-use ferrite_core::msg::{CalState, LinkLive, SameDecoded, SelfTest};
+use apex_app::chan::ChannelStore;
+use apex_app::sample::Sample;
+use apex_app::slot::{band_of, BANDS, DEFAULT_CFG};
+use apex_core::freq::{mhz, Freq10};
+use apex_core::path::{Cause, Path, Rx, Sel, Steps};
+use apex_core::scan::{Range, Resume, Scan};
+use apex_core::txseq::{self, Kind, Req, TxSeq};
+use apex_core::watch::{self, BcastTurn, Watch};
+use apex_core::msg::{BroadcastCmd, Device, GpsState, LiveAll, ModeLive, RadioCmd, SlotLive, TxLive, XbLive, SCOPE_BARS, XB_COLS};
+use apex_core::txplan::Region;
+use apex_core::msg::{CalState, LinkLive, SameDecoded, SelfTest};
 
-const fn cfg(tone: u16, offset: i32) -> ferrite_app::slot::SlotCfg {
+const fn cfg(tone: u16, offset: i32) -> apex_app::slot::SlotCfg {
     let mut c = DEFAULT_CFG;
     c.tx_tone = tone;
     c.offset = offset;
@@ -25,7 +25,7 @@ const fn cfg(tone: u16, offset: i32) -> ferrite_app::slot::SlotCfg {
 
 /// The look review's sample: A a VFO with tone and shift, B on "Club repeater", C scanning airband, watch
 /// A+B+C. The app's start-up commands go to the radio first (they tune C, which would stop its scan).
-pub fn sample(app: &mut ferrite_app::App, store: &impl ChannelStore, radio: &mut FakeRadio) {
+pub fn sample(app: &mut apex_app::App, store: &impl ChannelStore, radio: &mut FakeRadio) {
     sample_app(app, store);
     while let Some(c) = app.pop_cmd() {
         radio.cmd(c);
@@ -35,19 +35,19 @@ pub fn sample(app: &mut ferrite_app::App, store: &impl ChannelStore, radio: &mut
 }
 
 /// The sample's app side alone (the slots, watch, region and callsign), to put back between screenshots.
-pub fn sample_app(app: &mut ferrite_app::App, store: &impl ChannelStore) {
+pub fn sample_app(app: &mut apex_app::App, store: &impl ChannelStore) {
     app.set_vfo_cfg(0, cfg(1000, -60_000));
     app.set_channel(1, 1, 1, store);
     app.set_watch(2);
     app.set_region(Some(Region::Canada), false); // as the mock-ups have it
 }
 
-/// An app on the sample settings ([`ferrite_app::sample::settings`]: callsign, Canada, HF recent), kept for
+/// An app on the sample settings ([`apex_app::sample::settings`]: callsign, Canada, HF recent), kept for
 /// the program's life as the firmware keeps its own.
-pub fn app() -> ferrite_app::App {
-    let set = Box::leak(Box::new(ferrite_app::sample::settings()));
-    let alert = Box::leak(Box::new(ferrite_app::screens::alert::AlertInfo::NONE));
-    ferrite_app::App::new(set, alert)
+pub fn app() -> apex_app::App {
+    let set = Box::leak(Box::new(apex_app::sample::settings()));
+    let alert = Box::leak(Box::new(apex_app::screens::alert::AlertInfo::NONE));
+    apex_app::App::new(set, alert)
 }
 
 /// Channels in zones, an event log, APRS, GPS, waypoints and the scan lists: [`Sample`].
@@ -68,7 +68,7 @@ enum Fake {
     Fm { t0: f32 },
     Hf { t0: f32, freq: Freq10, mode: u8 },
     /// The crossband repeater: the real engine, fed made-up signals (decision 93); or the radio's refusal.
-    Xb { t0: f32, rep: ferrite_core::xb::Repeater },
+    Xb { t0: f32, rep: apex_core::xb::Repeater },
     XbStopped(u8),
     /// Satellite mode (SAT-1): the downlink heard, and the uplink a key-up goes out on.
     Sat { up: Freq10 },
@@ -126,7 +126,7 @@ pub struct FakeRadio {
     preset_arm: u8,
     pub preset_skips: std::vec::Vec<Freq10>,
     /// Channel scans: the sets the UI sends and the frequencies it answers with, as the Radio task keeps them.
-    chans: ferrite_core::scan::ChanScans,
+    chans: apex_core::scan::ChanScans,
     seq: TxSeq,
     path: Path,
     /// The slot each chip listened to on the last step.
@@ -147,10 +147,10 @@ pub struct FakeRadio {
     bk: [[u16; 128]; 2],
     #[cfg(feature = "bench")]
     /// The BK4829 settle waits the terminal sets (TERM-31); the fake has no chip power to wait on.
-    settle: ferrite_core::settle::Settle,
+    settle: apex_core::settle::Settle,
     /// The transmit test armed from the terminal (TERM-33): kept and shown; the simulator sends no audio.
     #[cfg(feature = "bench")]
-    txtest: Option<ferrite_core::txtest::Arm>,
+    txtest: Option<apex_core::txtest::Arm>,
     /// Slots with monitor latched: squelch held open.
     pub monitor: u8,
     /// Slots with receive priority (APRS-21.1, [`RadioCmd::Awake`]).
@@ -216,7 +216,7 @@ impl FakeRadio {
             preset: [None; 3],
             preset_arm: 0,
             preset_skips: std::vec::Vec::new(),
-            chans: ferrite_core::scan::ChanScans::new(),
+            chans: apex_core::scan::ChanScans::new(),
             seq: TxSeq::new(),
             path,
             on_chip: [None; 2],
@@ -230,7 +230,7 @@ impl FakeRadio {
             #[cfg(feature = "bench")]
             bk: fake_bk(),
             #[cfg(feature = "bench")]
-            settle: ferrite_core::settle::Settle::DEFAULT,
+            settle: apex_core::settle::Settle::DEFAULT,
             #[cfg(feature = "bench")]
             txtest: None,
             monitor: 0,
@@ -341,13 +341,13 @@ impl FakeRadio {
                     }
                     let r = range_of(self.preset[i], &self.preset_skips, s.freq);
                     self.scans[i].fast = true;
-                    self.scans[i].start(ferrite_core::scan::range_pos(&r, s.freq), now);
+                    self.scans[i].start(apex_core::scan::range_pos(&r, s.freq), now);
                 } else {
                     self.scans[i].stop();
                 }
             }
             RadioCmd::ScanRangeSet { slot, what, f } => {
-                use ferrite_core::msg::{RANGE_HI, RANGE_LO, RANGE_SKIP, RANGE_STEP};
+                use apex_core::msg::{RANGE_HI, RANGE_LO, RANGE_SKIP, RANGE_STEP};
                 let i = slot as usize % 3;
                 match what {
                     RANGE_LO => {
@@ -364,11 +364,11 @@ impl FakeRadio {
             RadioCmd::Watch(m) => self.watch = m,
             RadioCmd::Awake(m) => self.prio = m,
             RadioCmd::AprsSlot(m) => self.aprs_slot = m,
-            RadioCmd::SlotParam { slot, param: ferrite_core::msg::Param::RxTone, .. } => self.hint = self.hint.filter(|h| h.0 != slot),
-            RadioCmd::SlotParam { slot, param: ferrite_core::msg::Param::Squelch, value } if slot < 3 => {
+            RadioCmd::SlotParam { slot, param: apex_core::msg::Param::RxTone, .. } => self.hint = self.hint.filter(|h| h.0 != slot),
+            RadioCmd::SlotParam { slot, param: apex_core::msg::Param::Squelch, value } if slot < 3 => {
                 self.sq0 = self.sq0 & !(1 << slot) | u8::from(value == 0) << slot;
             }
-            RadioCmd::SlotParam { slot, param: ferrite_core::msg::Param::Power, value } => self.power[slot as usize % 4] = value.clamp(0, 2) as u8,
+            RadioCmd::SlotParam { slot, param: apex_core::msg::Param::Power, value } => self.power[slot as usize % 4] = value.clamp(0, 2) as u8,
             RadioCmd::PauseWatch(secs) => {
                 let now = self.ms();
                 self.watcher.pause(now, secs);
@@ -458,9 +458,9 @@ impl FakeRadio {
             }
             RadioCmd::Crossband(Some(cfg)) => {
                 let f = [cfg.side1, cfg.side2].map(|s| self.live.slots[s as usize % 3].freq);
-                match ferrite_core::xb::sides_ok(f, self.path.relay()) {
+                match apex_core::xb::sides_ok(f, self.path.relay()) {
                     Ok(()) => {
-                        let mut rep = ferrite_core::xb::Repeater::new(cfg, self.ms());
+                        let mut rep = apex_core::xb::Repeater::new(cfg, self.ms());
                         rep.demo_past(XB_PAST, 72 * 60, 23, 9 * 60);
                         self.set(Fake::Xb { t0: self.now, rep });
                     }
@@ -486,7 +486,7 @@ impl FakeRadio {
             RadioCmd::Vox { level, tail } => self.vox = (level, tail),
             RadioCmd::VoxScreen(_) => {}
             RadioCmd::DtmfSend { len } if self.live.tx.keyed => {
-                let ms = ferrite_core::tonegen::dtmf_seq_ms(len as usize, self.dtmf.0 as u16, self.dtmf.1 as u16 * 10);
+                let ms = apex_core::tonegen::dtmf_seq_ms(len as usize, self.dtmf.0 as u16, self.dtmf.1 as u16 * 10);
                 self.dialling = Some(self.now + ms as f32 / 1000.0);
             }
             _ => {}
@@ -501,8 +501,8 @@ impl FakeRadio {
 
     /// The fake pager system (DEC-4): while the pager decoder is wanted, a page every 20 s, in turn from a
     /// short list (text, numeric, tone only), as the DSP task's decoder would hand them to the UI task.
-    pub fn take_page(&mut self, wanted: bool) -> Option<ferrite_core::decoders::Page> {
-        use ferrite_core::decoders::{Page, PAGE_TEXT};
+    pub fn take_page(&mut self, wanted: bool) -> Option<apex_core::decoders::Page> {
+        use apex_core::decoders::{Page, PAGE_TEXT};
         const PAGES: [(u32, u16, u8, &[u8]); 3] =
             [(1_234_567, 1200, 3, b"NET TONIGHT 1930 ON 146.520 ALL WELCOME"), (1_234_570, 512, 0, b"5551234"), (1_234_571, 2400, 2, b"")];
         if !wanted {
@@ -525,7 +525,7 @@ impl FakeRadio {
         match (wx, self.wx_since) {
             (Some(_), None) => self.wx_since = Some(t),
             (Some(i), Some(t0)) if t - t0 >= 8.0 && t0 >= 0.0 => {
-                if let Some(header) = ferrite_core::same::parse(SAME_HEADER) {
+                if let Some(header) = apex_core::same::parse(SAME_HEADER) {
                     self.same = Some(SameDecoded { header, slot: i as u8, freq: self.live.slots[i].freq });
                 }
                 self.wx_since = Some(-1.0); // heard; not again until the slot leaves
@@ -638,7 +638,7 @@ impl FakeRadio {
     }
 
     /// A scan engine's answer: the step it tuned, a hit, the end.
-    fn scan_out(&mut self, i: usize, o: ferrite_core::scan::Out) {
+    fn scan_out(&mut self, i: usize, o: apex_core::scan::Out) {
         let s = &mut self.live.slots[i];
         if let Some(f) = o.tune {
             s.freq = f;
@@ -817,7 +817,7 @@ pub fn device_at(secs: u64) -> Device {
         utc: true,
         gps: GpsState::Fix,
         sats: 9,
-        gps_phase: ferrite_core::gpspower::GpsPhase::Off,
+        gps_phase: apex_core::gpspower::GpsPhase::Off,
         bt: false,
         battery_mv: 7700,
         battery_pct: 82,
@@ -837,7 +837,7 @@ pub fn device_at(secs: u64) -> Device {
         bench: cfg!(feature = "bench"),
         selftest: SelfTest {
             uid: [0x3F2A_91C0, 0x7D44_0E18, 0xA2B6_5C93], // SELF-8: a sample
-            idcode: ferrite_core::chipid::EXPECTED_PID,
+            idcode: apex_core::chipid::EXPECTED_PID,
             mcu_ok: true,
             flash_id: 0xEF_4016,
             flash_mb: 4,
@@ -873,10 +873,10 @@ impl FakeRadio {
     /// The terminal's debug requests (TERM-21), answered with made-up memory: flash and RAM read as the low byte
     /// of each address, peripherals as 0, the GPIO input registers as a pattern; BK4829 registers from the fake
     /// register file (the same refusals as the radio); the SI4732 answers its status byte 0x80 and zeros.
-    pub fn debug(&mut self, r: ferrite_core::msg::DebugReq) -> ferrite_core::msg::DebugAns {
-        use ferrite_core::msg::{DebugAns, DebugReq};
+    pub fn debug(&mut self, r: apex_core::msg::DebugReq) -> apex_core::msg::DebugAns {
+        use apex_core::msg::{DebugAns, DebugReq};
         #[cfg(feature = "bench")]
-        use ferrite_core::msg::{bk_write_refused, DEBUG_MEM};
+        use apex_core::msg::{bk_write_refused, DEBUG_MEM};
         match r {
             #[cfg(feature = "bench")]
             DebugReq::Mem { addr, n, words } => {
@@ -911,15 +911,15 @@ impl FakeRadio {
             // TERM-30: the sentence suspected on the black radio (field 9 about 17 m low, field 11 empty), 1 s old.
             DebugReq::Gga => {
                 let s = b"$GNGGA,143210.000,4525.2950,N,07541.8600,W,1,09,0.9,-12.3,M,,M,,*57";
-                let mut data = [0u8; ferrite_core::msg::GGA_MAX];
+                let mut data = [0u8; apex_core::msg::GGA_MAX];
                 data[..s.len()].copy_from_slice(s);
                 DebugAns::Gga { data, n: s.len() as u8, age_s: 1 }
             }
             #[cfg(feature = "bench")]
             // TERM-36: a module that answers a query with its firmware version, and nothing to a standby.
             DebugReq::Gps { id, .. } => {
-                let s: &[u8] = if id == ferrite_core::gpspower::CAS_QUERY { b"$GPTXT,01,01,02,SW=URANUS5,V5.3.0.0*1D" } else { b"" };
-                let mut data = [0u8; ferrite_core::msg::GGA_MAX];
+                let s: &[u8] = if id == apex_core::gpspower::CAS_QUERY { b"$GPTXT,01,01,02,SW=URANUS5,V5.3.0.0*1D" } else { b"" };
+                let mut data = [0u8; apex_core::msg::GGA_MAX];
                 data[..s.len()].copy_from_slice(s);
                 DebugAns::GpsSent { data, n: s.len() as u8 }
             }
@@ -931,7 +931,7 @@ impl FakeRadio {
             DebugReq::Linkz => DebugAns::Linkz([0; 11]),
             #[cfg(feature = "bench")]
             // TERM-27, LINK-36: the module off, at the default pace (or the one just set).
-            DebugReq::BtStat { pace, .. } => DebugAns::BtStat(ferrite_core::msg::BtStats {
+            DebugReq::BtStat { pace, .. } => DebugAns::BtStat(apex_core::msg::BtStats {
                 pace: pace.unwrap_or_default(),
                 ..Default::default()
             }),
@@ -941,7 +941,7 @@ impl FakeRadio {
             #[cfg(feature = "bench")]
             DebugReq::RxBoth(Some(on)) => match self.path.set_both(on, &mut Steps::default()) {
                 Ok(()) => DebugAns::RxBoth(on),
-                Err(ferrite_core::path::Blocked::Keyed) => DebugAns::Refused("transmitting: try again after the unkey"),
+                Err(apex_core::path::Blocked::Keyed) => DebugAns::Refused("transmitting: try again after the unkey"),
                 Err(_) => DebugAns::Refused("an HF slot has the relay energised: tune VHF or UHF first"),
             },
             #[cfg(feature = "bench")]
@@ -954,7 +954,7 @@ impl FakeRadio {
             // TERM-32: the simulator has no mic: a quiet tap (all zero), as the radio reads at rest.
             // TERM-33: armed and shown as a tx build does; the simulator has no DAC, so nothing plays at a key-up.
             DebugReq::TxTest(ask) => {
-                if let ferrite_core::txtest::Ask::Set(a) = ask {
+                if let apex_core::txtest::Ask::Set(a) = ask {
                     self.txtest = a;
                 }
                 DebugAns::TxTest(self.txtest)
@@ -971,7 +971,7 @@ impl FakeRadio {
             // TERM-40, TERM-41: the power bench's switches are the radio's.
             DebugReq::Save(_) | DebugReq::Lcd(_) => DebugAns::Refused("the power bench's switches are the radio's"),
             #[cfg(feature = "bench")]
-            DebugReq::Mic(_) => DebugAns::Mic(ferrite_core::vox::MicCapture::from_samples(&[0; ferrite_core::vox::MIC_SAMPLES], 32_000)),
+            DebugReq::Mic(_) => DebugAns::Mic(apex_core::vox::MicCapture::from_samples(&[0; apex_core::vox::MIC_SAMPLES], 32_000)),
             // TERM-42 - TERM-46: register overrides, the meter, FSK tests and the audio pins act on real chips and pins
             #[cfg(feature = "bench")]
             DebugReq::RxAf(_) | DebugReq::RxIf(_) | DebugReq::Hold(_) | DebugReq::Swap(_) | DebugReq::Meter(_) | DebugReq::Fsk(_) | DebugReq::SynthFsk(_) | DebugReq::Pin { .. } | DebugReq::Dac { .. } => {

@@ -1,7 +1,7 @@
 //! The BK4829's TX audio set-ups for a data key-up (APRS-14, decision 135; TERM-33): what an APRS burst changes on
 //! the keyed chip in every build, and what a bench build's `txtest` arms (`crate::txtest`, decision 151).
 
-/// The BK4829's TX audio set-up for a data key-up (`ferrite_radio::chip::tx_test_filters`): an APRS burst's `data`
+/// The BK4829's TX audio set-up for a data key-up (`apex_radio::chip::tx_test_filters`): an APRS burst's `data`
 /// (APRS-14, decision 135) in every build, and a bench build's `txtest` arming (TERM-33).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Filters {

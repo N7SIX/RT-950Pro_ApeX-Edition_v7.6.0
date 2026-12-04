@@ -4,9 +4,9 @@
 use super::*;
 use crate::bcast::rds_text;
 use crate::screens::activity::Mode;
-use ferrite_core::freq::mhz;
-use ferrite_core::msg::{BroadcastCmd, ModeLive};
-use ferrite_core::txplan::Region;
+use apex_core::freq::mhz;
+use apex_core::msg::{BroadcastCmd, ModeLive};
+use apex_core::txplan::Region;
 
 const FM1005: Freq10 = mhz(100) + 50_000;
 const FM991: Freq10 = mhz(99) + 10_000;
@@ -316,7 +316,7 @@ fn strip_sweeps_beside_the_broadcast() {
     assert_eq!(t.app.radio.mode, Mode::Strip);
     assert!(!c.iter().any(|c| matches!(c, RadioCmd::Broadcast(_))), "the broadcast never restarts: {c:?}");
     // the slot heard while the strip sweeps (the strip's report has the mode): B says FM, then muted
-    t.live.mode = ModeLive::Scope { centre: TWO_M, bars: [0; ferrite_core::msg::SCOPE_BARS], n: 56, sweeps: 1, listen: 0, open: false };
+    t.live.mode = ModeLive::Scope { centre: TWO_M, bars: [0; apex_core::msg::SCOPE_BARS], n: 56, sweeps: 1, listen: 0, open: false };
     t.live.bcast_heard = true;
     assert_eq!(t.app.state(1, &t.live).0, "WFM");
     t.live.bcast_heard = false;
@@ -431,8 +431,8 @@ fn wfm_is_a_broadcast_slot_on_64_to_108() {
     t.wait(100);
     assert_eq!(t.app.bcast_slot(), Some(0), "WFM on 70.05: broadcast");
     assert_eq!(t.app.fm_range(), (6_400, 10_800), "its range is the SI4732's");
-    assert_eq!(crate::screens::transmit::refusal(&t.app, 0), Some(ferrite_core::txplan::Refusal::WfmRxOnly), "TX-20.6: WFM says it is broadcast");
-    assert_eq!(crate::screens::transmit::short(ferrite_core::txplan::Refusal::WfmRxOnly), "WFM is broadcast: RX only");
+    assert_eq!(crate::screens::transmit::refusal(&t.app, 0), Some(apex_core::txplan::Refusal::WfmRxOnly), "TX-20.6: WFM says it is broadcast");
+    assert_eq!(crate::screens::transmit::short(apex_core::txplan::Refusal::WfmRxOnly), "WFM is broadcast: RX only");
 }
 
 /// BCR-25.1, KEY-4 (ferrite#154, #95): an ◀▶ hold that starts on the broadcast VFO steps one band, to the

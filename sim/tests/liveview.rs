@@ -4,8 +4,8 @@
 
 mod common;
 use common::{key, Radio};
-use ferrite_core::link::{self as wire, event as ev, msg, MAX_WIRE, PROTOCOL};
-use ferrite_core::liveview::{self, Lines};
+use apex_core::link::{self as wire, event as ev, msg, MAX_WIRE, PROTOCOL};
+use apex_core::liveview::{self, Lines};
 
 #[derive(Default)]
 struct Phone {

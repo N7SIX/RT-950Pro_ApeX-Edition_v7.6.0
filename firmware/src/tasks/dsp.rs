@@ -12,7 +12,7 @@
 //!   UI task unkeys. Receiving pauses while it plays.
 //! - **Transmit test (TERM-33, TERM-34, the tx-bench build; TERM-38):** the Radio task, after a PTT key-up with `txtest` armed,
 //!   signals [`TXTEST`] with the generator to play (a test signal at the arming's level, made a sample at a time:
-//!   [`ferrite_core::txtest::Gen`]); a new generator while one plays takes over at the next half (the suite's
+//!   [`apex_core::txtest::Gen`]); a new generator while one plays takes over at the next half (the suite's
 //!   steps, DAC1 running throughout); None at the release stops it. Receiving pauses while it plays, as for AFSK.
 
 use crate::chan::DSP;
@@ -23,10 +23,10 @@ use embassy_futures::select::{select, select4, Either, Either4};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex as M;
 use embassy_sync::channel::Channel;
 use embassy_sync::signal::Signal;
-use ferrite_app::aprs_live::FRAME_MAX;
-use ferrite_core::audio::{afsk_tx_at, burst_bits, to_dac, uafsk, Decim, TxBits, BLOCK_DAC, BLOCK_IN, BLOCK_OUT, BURST_MAX};
-use ferrite_core::decoders::{Claim, Decoder, Found, Page};
-use ferrite_core::msg::{DecoderKind, DspCmd};
+use apex_app::aprs_live::FRAME_MAX;
+use apex_core::audio::{afsk_tx_at, burst_bits, to_dac, uafsk, Decim, TxBits, BLOCK_DAC, BLOCK_IN, BLOCK_OUT, BURST_MAX};
+use apex_core::decoders::{Claim, Decoder, Found, Page};
+use apex_core::msg::{DecoderKind, DspCmd};
 
 /// An AX.25 frame without its FCS, as the demodulator gives it and the modulator takes it.
 #[derive(Clone, Copy)]
@@ -48,7 +48,7 @@ impl Frame {
 }
 
 /// KISS-14 (decision 516): what one key-up sends: one frame (ours, or a KISS client's), or a KISS client's frames
-/// back to back, each after its 2-byte length (`ferrite_core::audio::burst_push`), [`BURST_MAX`] bytes at most.
+/// back to back, each after its 2-byte length (`apex_core::audio::burst_push`), [`BURST_MAX`] bytes at most.
 #[derive(Clone, Copy)]
 pub struct Burst {
     pub len: u16,
@@ -79,17 +79,17 @@ pub static AFSK_DONE: Signal<M, bool> = Signal::new();
 /// TERM-33, TERM-34: the transmit test's generator to play now (Some, from the key-up; another Some takes over
 /// seamlessly) or to stop (None, at the release), and the equaliser its samples go through (TERM-33.16).
 #[cfg(all(feature = "tx", feature = "bench"))]
-pub static TXTEST: Signal<M, Option<(ferrite_core::txtest::Gen, ferrite_core::txeq::Eq)>> = Signal::new();
+pub static TXTEST: Signal<M, Option<(apex_core::txtest::Gen, apex_core::txeq::Eq)>> = Signal::new();
 /// One capture half, ms (the blocks [`audio::ADC_HALF`] marks: 8 ms, decision 358).
-const HALF_MS: u32 = BLOCK_IN as u32 * 1_000 / ferrite_core::audio::ADC_HZ;
+const HALF_MS: u32 = BLOCK_IN as u32 * 1_000 / apex_core::audio::ADC_HZ;
 /// SSTV-2: received rows for the UI task, a ring of four (it takes each within a few ms; rows come 75 ms apart at
-/// the soonest), and the events naming them (`ferrite_core::sstv::Event`).
-pub static SSTV_ROWS: embassy_sync::blocking_mutex::Mutex<M, RefCell<[[u16; ferrite_core::sstv::WIDTH]; 4]>> =
-    embassy_sync::blocking_mutex::Mutex::new(RefCell::new([[0; ferrite_core::sstv::WIDTH]; 4]));
-pub static SSTV_EV: Channel<M, ferrite_core::sstv::Event, 8> = Channel::new();
+/// the soonest), and the events naming them (`apex_core::sstv::Event`).
+pub static SSTV_ROWS: embassy_sync::blocking_mutex::Mutex<M, RefCell<[[u16; apex_core::sstv::WIDTH]; 4]>> =
+    embassy_sync::blocking_mutex::Mutex::new(RefCell::new([[0; apex_core::sstv::WIDTH]; 4]));
+pub static SSTV_EV: Channel<M, apex_core::sstv::Event, 8> = Channel::new();
 /// SSTV-5: a picture to send on the transmission the UI task just keyed; stop it (SSTV-5.4); its end (true: all of
 /// it); and the frame being sent.
-pub static SSTV_TX: Signal<M, ferrite_core::sstv::Send> = Signal::new();
+pub static SSTV_TX: Signal<M, apex_core::sstv::Send> = Signal::new();
 pub static SSTV_STOP: AtomicBool = AtomicBool::new(false);
 pub static SSTV_DONE: Signal<M, bool> = Signal::new();
 pub static SSTV_FRAME: AtomicU32 = AtomicU32::new(0);
@@ -97,7 +97,7 @@ pub static SSTV_FRAME: AtomicU32 = AtomicU32::new(0);
 #[derive(Clone, Copy)]
 pub struct AcarsFrame {
     pub len: u8,
-    pub b: [u8; ferrite_core::acarsrx::FRAME_MAX],
+    pub b: [u8; apex_core::acarsrx::FRAME_MAX],
 }
 
 /// ACARS-11: frames heard, to the UI task: two deep (476 B; bursts come a few seconds apart at the most).
@@ -113,7 +113,7 @@ pub static AUDIO_WAITS: AtomicU32 = AtomicU32::new(0);
 /// the DC is taken off, full scale 32767), and the stream's gain (Q8, LINK-13.8). The readback's `audio` line.
 pub static AUDIO_CLIPS: AtomicU32 = AtomicU32::new(0);
 pub static AUDIO_PEAK: AtomicU32 = AtomicU32::new(0);
-pub static AUDIO_GAIN: AtomicU32 = AtomicU32::new(ferrite_core::rxlevel::UNITY as u32);
+pub static AUDIO_GAIN: AtomicU32 = AtomicU32::new(apex_core::rxlevel::UNITY as u32);
 /// PWR-26.4: how often (in capture halves: 10 s) a capture running at 24 MHz asks again for the build's speed.
 const RECHECK_HALVES: u32 = 10_000 / HALF_MS;
 /// The peak's window, in capture halves: one second.
@@ -124,14 +124,14 @@ const LVL_HALVES: u32 = 64 / HALF_MS;
 /// each with what it was heard from.
 const AUDIO_QUEUE: usize = 8;
 /// A keep-alive this many blocks apart while nothing is heard (about 1 s, LINK-13.4).
-const KEEPALIVE_BLOCKS: u8 = (ferrite_core::rxaudio::RATE_HZ as usize / ferrite_core::rxaudio::BLOCK) as u8;
+const KEEPALIVE_BLOCKS: u8 = (apex_core::rxaudio::RATE_HZ as usize / apex_core::rxaudio::BLOCK) as u8;
 
 /// Decision 290: the DSP task's own sender of receive audio. Blocks are framed and put straight into the cable's
 /// output ring (its transmit interrupt sends them), never waiting for the UI task, whose redraws took longer than
 /// the old six-block hand-off held. A block waits here only while the ring is full or a thread-mode writer is
 /// mid-frame ([`crate::chan::TERM_OUT_LOCK`]).
 struct AudioOut {
-    q: [(ferrite_core::rxaudio::Block, u16); AUDIO_QUEUE],
+    q: [(apex_core::rxaudio::Block, u16); AUDIO_QUEUE],
     head: u8,
     n: u8,
     seq: u16,
@@ -140,14 +140,14 @@ struct AudioOut {
 
 impl AudioOut {
     fn new() -> Self {
-        AudioOut { q: [([0; ferrite_core::rxaudio::BLOCK], 0); AUDIO_QUEUE], head: 0, n: 0, seq: 0, quiet: 0 }
+        AudioOut { q: [([0; apex_core::rxaudio::BLOCK], 0); AUDIO_QUEUE], head: 0, n: 0, seq: 0, quiet: 0 }
     }
 
     /// One whole frame into `TERM_OUT`, or nothing (`false`).
-    fn put(&mut self, src: u16, blk: Option<&ferrite_core::rxaudio::Block>) -> bool {
-        let (slot, flags) = ferrite_core::rxaudio::unpack_source(src);
-        let mut w = [0u8; ferrite_core::link::MAX_WIRE];
-        let Some(k) = ferrite_core::rxaudio::frame(self.seq, slot, flags, blk, &mut w) else { return false };
+    fn put(&mut self, src: u16, blk: Option<&apex_core::rxaudio::Block>) -> bool {
+        let (slot, flags) = apex_core::rxaudio::unpack_source(src);
+        let mut w = [0u8; apex_core::link::MAX_WIRE];
+        let Some(k) = apex_core::rxaudio::frame(self.seq, slot, flags, blk, &mut w) else { return false };
         if !to_cable(&w[..k]) {
             return false;
         }
@@ -157,9 +157,9 @@ impl AudioOut {
 
     /// A block made: queued if something is heard (the oldest dropped when full), a keep-alive about once a second
     /// otherwise; then as many queued as fit go out.
-    fn block(&mut self, b: &ferrite_core::rxaudio::Block) {
+    fn block(&mut self, b: &apex_core::rxaudio::Block) {
         let src = crate::chan::AUDIO_SRC.load(Relaxed);
-        if ferrite_core::rxaudio::unpack_source(src).1 & ferrite_core::rxaudio::SQ_OPEN != 0 {
+        if apex_core::rxaudio::unpack_source(src).1 & apex_core::rxaudio::SQ_OPEN != 0 {
             if self.n as usize == AUDIO_QUEUE {
                 AUDIO_DROPS.fetch_add(1, Relaxed); // the oldest goes: the PC hears a gap
                 self.head = (self.head + 1) % AUDIO_QUEUE as u8;
@@ -195,13 +195,13 @@ impl AudioOut {
 }
 /// A whole link frame into the cable's send ring (decision 290), or nothing (`false`): not while the bring-up log has
 /// the cable, a thread-mode writer is mid-frame, or the ring lacks room. Decision 331: room for the frame and one
-/// more of the session's ([`ferrite_core::link::MAX_WIRE`]) stays free, so a session that found room for its answer
+/// more of the session's ([`apex_core::link::MAX_WIRE`]) stays free, so a session that found room for its answer
 /// before working it out still finds it after, whatever audio went in meanwhile.
 fn to_cable(w: &[u8]) -> bool {
     use crate::chan::{TERM_OUT, TERM_OUT_LOCK};
     if crate::bringup::ON.load(Relaxed)
         || TERM_OUT_LOCK.load(core::sync::atomic::Ordering::SeqCst)
-        || (TERM_OUT.room() as usize) < w.len() + ferrite_core::link::MAX_WIRE
+        || (TERM_OUT.room() as usize) < w.len() + apex_core::link::MAX_WIRE
     {
         return false;
     }
@@ -221,8 +221,8 @@ const RAW_QUEUE: usize = 3;
 /// whatever the squelch; the oldest dropped when the queue is full (the PC sees the gap in the sample index).
 #[cfg(feature = "bench")]
 struct RawOut {
-    pack: ferrite_core::rawaudio::Packer,
-    q: [(ferrite_core::rawaudio::Block, u16); RAW_QUEUE],
+    pack: apex_core::rawaudio::Packer,
+    q: [(apex_core::rawaudio::Block, u16); RAW_QUEUE],
     head: u8,
     n: u8,
     seq: u16,
@@ -231,8 +231,8 @@ struct RawOut {
 #[cfg(feature = "bench")]
 impl RawOut {
     fn new(mode: u8) -> Self {
-        let p = ferrite_core::rawaudio::Packer::new(mode);
-        let blank = ferrite_core::rawaudio::Block { first: 0, clipped: false, bytes: [0; ferrite_core::rawaudio::BLOCK_BYTES] };
+        let p = apex_core::rawaudio::Packer::new(mode);
+        let blank = apex_core::rawaudio::Block { first: 0, clipped: false, bytes: [0; apex_core::rawaudio::BLOCK_BYTES] };
         RawOut { pack: p, q: [(blank, 0); RAW_QUEUE], head: 0, n: 0, seq: 0 }
     }
 
@@ -253,9 +253,9 @@ impl RawOut {
         }
         while self.n > 0 {
             let (b, src) = &self.q[self.head as usize];
-            let (slot, flags) = ferrite_core::rxaudio::unpack_source(*src);
-            let mut w = [0u8; ferrite_core::link::MAX_WIRE];
-            let Some(k) = ferrite_core::rawaudio::frame(self.seq, slot, flags, b, &mut w) else { return };
+            let (slot, flags) = apex_core::rxaudio::unpack_source(*src);
+            let mut w = [0u8; apex_core::link::MAX_WIRE];
+            let Some(k) = apex_core::rawaudio::frame(self.seq, slot, flags, b, &mut w) else { return };
             if !to_cable(&w[..k]) {
                 AUDIO_WAITS.fetch_add(1, Relaxed);
                 return;
@@ -273,7 +273,7 @@ impl RawOut {
 #[allow(clippy::large_enum_variant)]
 enum Stream {
     Off,
-    Listen { pack: ferrite_core::rxaudio::Packer, sender: AudioOut, agc: ferrite_core::rxlevel::Agc },
+    Listen { pack: apex_core::rxaudio::Packer, sender: AudioOut, agc: apex_core::rxlevel::Agc },
     #[cfg(feature = "bench")]
     Raw(RawOut),
 }
@@ -291,29 +291,29 @@ impl Stream {
         match mode {
             0 => Stream::Off,
             #[cfg(feature = "bench")]
-            m if ferrite_core::rawaudio::rate(m).is_some() => Stream::Raw(RawOut::new(m)),
-            _ => Stream::Listen { pack: ferrite_core::rxaudio::Packer::new(), sender: AudioOut::new(), agc: ferrite_core::rxlevel::Agc::new() },
+            m if apex_core::rawaudio::rate(m).is_some() => Stream::Raw(RawOut::new(m)),
+            _ => Stream::Listen { pack: apex_core::rxaudio::Packer::new(), sender: AudioOut::new(), agc: apex_core::rxlevel::Agc::new() },
         }
     }
 }
 
 /// TERM-44 (decision 315): the receive level meter's last report, for the Radio task's answer.
 #[cfg(feature = "bench")]
-static METER: embassy_sync::blocking_mutex::Mutex<M, core::cell::Cell<ferrite_core::rxmeter::Report>> =
-    embassy_sync::blocking_mutex::Mutex::new(core::cell::Cell::new(ferrite_core::rxmeter::Report::OFF));
+static METER: embassy_sync::blocking_mutex::Mutex<M, core::cell::Cell<apex_core::rxmeter::Report>> =
+    embassy_sync::blocking_mutex::Mutex::new(core::cell::Cell::new(apex_core::rxmeter::Report::OFF));
 
 /// TERM-44: `meter on` zeroes the report, `meter off` keeps its bins.
 #[cfg(feature = "bench")]
 pub fn meter_reset(on: bool) {
     METER.lock(|m| {
         let r = m.get();
-        m.set(if on { ferrite_core::rxmeter::FRESH.report } else { ferrite_core::rxmeter::Report { on: false, ..r } });
+        m.set(if on { apex_core::rxmeter::FRESH.report } else { apex_core::rxmeter::Report { on: false, ..r } });
     });
 }
 
 /// TERM-44: the meter's last report.
 #[cfg(feature = "bench")]
-pub fn meter_report() -> ferrite_core::rxmeter::Report {
+pub fn meter_report() -> apex_core::rxmeter::Report {
     METER.lock(|m| m.get())
 }
 
@@ -321,7 +321,7 @@ pub fn meter_report() -> ferrite_core::rxmeter::Report {
 /// (LINK-13.9), the decoders' own otherwise. The decoders take the same samples.
 fn decim(listen: u8) -> Decim {
     #[cfg(feature = "bench")]
-    if ferrite_core::rawaudio::rate(listen).is_some() {
+    if apex_core::rawaudio::rate(listen).is_some() {
         return Decim::wide();
     }
     let _ = listen;
@@ -369,7 +369,7 @@ fn feed(slot: &mut Decoder, x: &[i16], level: u16, heard: &mut bool, since_cap: 
         Found::SstvStart(_) | Found::SstvLine(..) | Found::SstvEnd(_) => sstv_found(f),
         Found::Acars(b) => acars_found(b),
     });
-    let at = since_cap.map(|s| s * 1_000 / ferrite_core::decoders::RATE_HZ);
+    let at = since_cap.map(|s| s * 1_000 / apex_core::decoders::RATE_HZ);
     if let Some(s) = since_cap {
         *s += x.len() as u32;
     }
@@ -415,7 +415,7 @@ fn miss_found(m: &uafsk::Miss, level: u16) {
 #[inline(never)]
 fn acars_found(b: &[u8]) {
     FRAMES.fetch_add(1, Relaxed);
-    let mut fr = AcarsFrame { len: b.len().min(ferrite_core::acarsrx::FRAME_MAX) as u8, b: [0; ferrite_core::acarsrx::FRAME_MAX] };
+    let mut fr = AcarsFrame { len: b.len().min(apex_core::acarsrx::FRAME_MAX) as u8, b: [0; apex_core::acarsrx::FRAME_MAX] };
     fr.b[..fr.len as usize].copy_from_slice(&b[..fr.len as usize]);
     if ACARS_RX.try_send(fr).is_err() {
         DROPPED.fetch_add(1, Relaxed);
@@ -426,7 +426,7 @@ fn acars_found(b: &[u8]) {
 /// a gap).
 #[inline(never)]
 fn sstv_found(f: Found) {
-    use ferrite_core::sstv::Event;
+    use apex_core::sstv::Event;
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let ev = match f {
         Found::SstvStart(vis) => Event::Start(vis),
@@ -469,7 +469,7 @@ pub async fn task() {
     // TERM-44 (decision 315): the bench's receive level meter, on ADC1's 48 kHz samples ahead of `dec`
     let mut meter_on = false;
     #[cfg(feature = "bench")]
-    let mut meter: Option<ferrite_core::rxmeter::Meter> = None;
+    let mut meter: Option<apex_core::rxmeter::Meter> = None;
     // PWR-26.9: the APRS slot's squelch (the Radio task's), and the halves left of the capture's tail once it shut
     let (mut sq, mut tail) = (false, 0u32);
     let mut sq_at: Option<embassy_time::Instant> = None;
@@ -499,12 +499,12 @@ pub async fn task() {
                         meter_on = on && cfg!(feature = "bench");
                         #[cfg(feature = "bench")]
                         {
-                            meter = on.then_some(ferrite_core::rxmeter::FRESH);
+                            meter = on.then_some(apex_core::rxmeter::FRESH);
                         }
                     }
                     DspCmd::Squelch(open) => {
                         if sq && !open {
-                            tail = ferrite_core::msg::SQ_TAIL_MS / HALF_MS;
+                            tail = apex_core::msg::SQ_TAIL_MS / HALF_MS;
                         }
                         if open && !sq {
                             sq_at = Some(embassy_time::Instant::now());
@@ -582,7 +582,7 @@ pub async fn task() {
                 let mut clips = 0;
                 for s in &audio::ADC_BUF[base..base + BLOCK_IN] {
                     let s = s.load(Relaxed);
-                    clips += ferrite_core::rxlevel::at_rail(s) as u32; // TERM-32.1
+                    clips += apex_core::rxlevel::at_rail(s) as u32; // TERM-32.1
                     dec.push(s, |x| {
                         if n < BLOCK_OUT {
                             out[n] = x;
@@ -615,10 +615,10 @@ pub async fn task() {
                     Stream::Off => {}
                     Stream::Listen { pack, sender, agc } => {
                         // LINK-13.8: scaled for the PC only, held while nothing is heard
-                        let open = ferrite_core::rxaudio::unpack_source(crate::chan::AUDIO_SRC.load(Relaxed)).1 & ferrite_core::rxaudio::SQ_OPEN != 0;
+                        let open = apex_core::rxaudio::unpack_source(crate::chan::AUDIO_SRC.load(Relaxed)).1 & apex_core::rxaudio::SQ_OPEN != 0;
                         let mut y = out;
                         // the AGC's steps are per 2 ms chunk (its release rate), whatever the half
-                        for c in y[..n].chunks_mut(ferrite_core::rxlevel::CHUNK) {
+                        for c in y[..n].chunks_mut(apex_core::rxlevel::CHUNK) {
                             agc.chunk(c, open);
                         }
                         AUDIO_GAIN.store(agc.gain() as u32, Relaxed);
@@ -680,7 +680,7 @@ pub async fn task() {
                 // PWR-26.9.1: a digipeater's copy comes back before the squelch's open reaches here (Alex, Nov 4,
                 // clear: the speaker broke squelch on the echo, nothing framed): capture now, whatever the squelch.
                 if running == DecoderKind::Afsk {
-                    tail = tail.max(ferrite_core::msg::AFTER_TX_MS / HALF_MS);
+                    tail = tail.max(apex_core::msg::AFTER_TX_MS / HALF_MS);
                 }
                 let want = capturing || running == DecoderKind::Afsk;
                 if want {
@@ -743,13 +743,13 @@ struct FlashPic {
     /// (Robot 36's 240 from the middle of 256).
     lines: u16,
     skip: u16,
-    rows: [[u8; ferrite_core::sstv::ROW_LEN]; 4],
+    rows: [[u8; apex_core::sstv::ROW_LEN]; 4],
     tag: [u16; 4],
 }
 
 impl FlashPic {
-    fn new(s: &ferrite_core::sstv::Send, mode: &usstv::Mode) -> FlashPic {
-        use ferrite_core::sstv::{slot_addr, Header, HEADER_LEN, LINES, TEST_CARD};
+    fn new(s: &apex_core::sstv::Send, mode: &usstv::Mode) -> FlashPic {
+        use apex_core::sstv::{slot_addr, Header, HEADER_LEN, LINES, TEST_CARD};
         let mut lines = LINES as u16;
         if s.src != TEST_CARD {
             let mut h = [0xFFu8; HEADER_LEN];
@@ -757,7 +757,7 @@ impl FlashPic {
         }
         // SSTV-5.3: the picture's own middle (a 256-line one sent in Robot 36 loses 8 at each end; a 240-line one none).
         let skip = lines.saturating_sub(mode.lines) / 2;
-        FlashPic { src: s.src, call: s.call, lines, skip, rows: [[0x80; ferrite_core::sstv::ROW_LEN]; 4], tag: [u16::MAX; 4] }
+        FlashPic { src: s.src, call: s.call, lines, skip, rows: [[0x80; apex_core::sstv::ROW_LEN]; 4], tag: [u16::MAX; 4] }
     }
 
     fn row_of(&self, y: usize) -> u16 {
@@ -766,7 +766,7 @@ impl FlashPic {
 
     /// The rows frame `f` and the next use, read now if they aren't here.
     fn prefetch(&mut self, mode: &usstv::Mode, f: u16) {
-        if self.src == ferrite_core::sstv::TEST_CARD {
+        if self.src == apex_core::sstv::TEST_CARD {
             return;
         }
         let used = |f: u16| -> core::ops::Range<u16> {
@@ -785,7 +785,7 @@ impl FlashPic {
                 continue;
             }
             let Some(k) = (0..4).find(|&k| !want.clone().any(|w| self.row_of(w as usize) == self.tag[k])) else { return };
-            if crate::store::part_read(ferrite_core::sstv::row_addr(self.src, r), &mut self.rows[k]) {
+            if crate::store::part_read(apex_core::sstv::row_addr(self.src, r), &mut self.rows[k]) {
                 self.tag[k] = r;
             }
         }
@@ -794,8 +794,8 @@ impl FlashPic {
 
 impl usstv::Picture for FlashPic {
     fn rgb(&mut self, x: usize, y: usize) -> (u8, u8, u8) {
-        if self.src == ferrite_core::sstv::TEST_CARD {
-            return ferrite_core::sstv::test_card(x, self.row_of(y) as usize, &self.call);
+        if self.src == apex_core::sstv::TEST_CARD {
+            return apex_core::sstv::test_card(x, self.row_of(y) as usize, &self.call);
         }
         let r = self.row_of(y);
         match self.tag.iter().position(|&t| t == r) {
@@ -806,10 +806,10 @@ impl usstv::Picture for FlashPic {
 }
 
 /// SSTV-5: a picture out of DAC1, VIS first, until it ends or [`SSTV_STOP`]; true when all of it went.
-async fn play_sstv(s: ferrite_core::sstv::Send) -> bool {
+async fn play_sstv(s: apex_core::sstv::Send) -> bool {
     let Some(mode) = usstv::Mode::by_vis(s.vis) else { return false };
     let mut pic = FlashPic::new(&s, mode);
-    let mut e = usstv::Encoder::new(mode, ferrite_core::audio::DAC_HZ, s.amp);
+    let mut e = usstv::Encoder::new(mode, apex_core::audio::DAC_HZ, s.amp);
     SSTV_STOP.store(false, Relaxed);
     SSTV_FRAME.store(0, Relaxed);
     pic.prefetch(mode, 0);
@@ -851,10 +851,10 @@ async fn play_sstv(s: ferrite_core::sstv::Send) -> bool {
 /// by itself. Then a half of silence, and stopped once that has played. TERM-33.16: the samples through the
 /// equaliser asked for (its 380-byte delay line lives here, in the DSP task's future: bench builds only).
 #[cfg(all(feature = "tx", feature = "bench"))]
-async fn play_test(mut g: ferrite_core::txtest::Gen, eq: ferrite_core::txeq::Eq) {
-    use ferrite_core::txeq::Fir;
+async fn play_test(mut g: apex_core::txtest::Gen, eq: apex_core::txeq::Eq) {
+    use apex_core::txeq::Fir;
     let mut fir = Fir::new(eq);
-    let fill = |half: usize, g: Option<&mut ferrite_core::txtest::Gen>, fir: &mut Fir| match g {
+    let fill = |half: usize, g: Option<&mut apex_core::txtest::Gen>, fir: &mut Fir| match g {
         Some(g) => {
             for d in &audio::DAC_BUF[half * BLOCK_DAC..(half + 1) * BLOCK_DAC] {
                 d.store(to_dac(fir.run(g.sample())), Relaxed);

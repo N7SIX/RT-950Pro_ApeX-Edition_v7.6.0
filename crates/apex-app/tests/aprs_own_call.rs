@@ -3,10 +3,10 @@
 //! APRS-53.1), messages, acks, rejects and queries to us (APRS-6, APRS-13, APRS-33, APRS-57, APRS-58), between
 //! beacons sent and messages queued, with random digipeater, beacon, path and FX.25 settings. The packet fuzz
 //! harness (`fuzz_aprs_live`) almost never reaches these: its seeds are other stations' packets. No panic.
-use ferrite_app::aprs::AprsCfg;
-use ferrite_app::aprs_live::{AprsLive, Sending, FRAME_MAX};
-use ferrite_app::data::{Fix, Pos};
-use ferrite_fuzzkit::{hex_lines, mutate, root, testdata, Fuzz, Rng};
+use apex_app::aprs::AprsCfg;
+use apex_app::aprs_live::{AprsLive, Sending, FRAME_MAX};
+use apex_app::data::{Fix, Pos};
+use apex_fuzzkit::{hex_lines, mutate, root, testdata, Fuzz, Rng};
 use uaprs::ax25::{Address, Frame, Tnc2};
 
 const ME: &[u8] = b"VE7ABC-7";

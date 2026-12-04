@@ -8,19 +8,19 @@ use super::Cx;
 use crate::chan::ChannelStore;
 use crate::slot::{band_name, chan_label, mode_chip};
 use crate::App;
-use ferrite_ui::assets::*;
-use ferrite_ui::font4::Font4;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_ui::assets::*;
+use apex_ui::font4::Font4;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 
 /// Text wrapped on words into `lines` lines of `lh` pixels from y (the box x..x+w, y..y+lines*lh, cleared to
 /// bg). Returns the lines used.
 pub(crate) fn para(lcd: &mut impl Panel, x: i32, y: i32, w_: i32, lines: i32, lh: i32, text: &[u8], f: &'static Font4, fg: u16, bg: u16) -> i32 {
     // in bands, so the old text never blanks before the new (DISP-25)
     let mut drawn = 0;
-    ferrite_ui::canvas::banded(lcd, x, y, w_, lines * lh, bg, |lcd| {
+    apex_ui::canvas::banded(lcd, x, y, w_, lines * lh, bg, |lcd| {
         let (mut line, mut rest) = (0, text);
         while !rest.is_empty() && line < lines {
             let mut cut = rest.len();
@@ -66,7 +66,7 @@ impl App {
             let fx = 26 + text4_width(head.as_bytes(), &UI_12).clamp(66, 94);
             w::field(lcd, 26, fx - 26, 21, 39, 35, head.as_bytes(), const { &w::st(&UI_12, SUB, BG, Align::Left) });
             let mut fb = [0u8; 16];
-            let n = ferrite_core::freq::format(f, &mut fb);
+            let n = apex_core::freq::format(f, &mut fb);
             w::field(lcd, fx, 200 - fx, 21, 39, 35, &fb[..n], const { &w::st(&UI_12B, TEXT, BG, Align::Left) });
             w::field(lcd, 200, 32, 21, 39, 35, m.as_bytes(), const { &w::st(&UI_12, SUB, BG, Align::Right) });
             lcd.fill(0, 40, 240, 1, LINE);
@@ -80,7 +80,7 @@ impl App {
 pub(crate) fn field_box(lcd: &mut impl Panel, x: i32, y: i32, w_: i32, h: i32, label: &[u8], value: &[u8], focused: bool, cursor: bool) {
     let (bg, border) = if focused { (FOCUS, BLUE) } else { (BG, LINE) };
     let lc = if focused { BLUE } else { SUB };
-    ferrite_ui::canvas::banded(lcd, x, y, w_, h, BG, |lcd| {
+    apex_ui::canvas::banded(lcd, x, y, w_, h, BG, |lcd| {
         lcd.fill_r(x, y, w_, h, 2, bg);
         let two = h >= 36 && !label.is_empty();
         let (vx, vb) = if two {
@@ -116,7 +116,7 @@ pub(crate) fn picker(lcd: &mut impl Panel, x: i32, y: i32, w_: i32, rows: i32, r
         text((cur + k).rem_euclid(n), &mut b);
         let base = ry + rh / 2 + 5;
         if k == 0 {
-            ferrite_ui::canvas::banded(lcd, x, ry, w_, rh, bg, |lcd| {
+            apex_ui::canvas::banded(lcd, x, ry, w_, rh, bg, |lcd| {
                 lcd.fill_r(x, ry, w_, rh, 1, BLUE);
                 w::field(lcd, x + 8, w_ - 16, ry + 1, ry + rh - 1, base, b.as_bytes(), const { &w::st(&UI_12B, BLUE_FG, BLUE, Align::Center) });
             });
@@ -133,7 +133,7 @@ pub(crate) fn keypad(lcd: &mut impl Panel, y: i32, legend: impl Fn(u8) -> &'stat
     const ORDER: [u8; 12] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 11];
     for (i, &k) in ORDER.iter().enumerate() {
         let (cx, cy) = (8 + (i as i32 % 3) * 76, y + (i as i32 / 3) * 24);
-        ferrite_ui::canvas::banded(lcd, cx, cy, 72, 22, BG, |lcd| {
+        apex_ui::canvas::banded(lcd, cx, cy, 72, 22, BG, |lcd| {
             lcd.frame_r(cx, cy, 72, 22, 1, LINE);
             let (key, text): (&[u8], &[u8]) = match k {
                 10 => (b"*", star),

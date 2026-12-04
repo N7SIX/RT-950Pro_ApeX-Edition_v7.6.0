@@ -9,12 +9,12 @@ use crate::chan::ChannelStore;
 use crate::keys::{KeyEvent, Press};
 use crate::slot::GRID;
 use crate::{App, Screen, EDIT_IDLE_MS};
-use ferrite_core::keys::Key;
-use ferrite_ui::assets::*;
-use ferrite_ui::gfx::*;
-use ferrite_ui::panel::Panel;
-use ferrite_ui::text::Buf;
-use ferrite_ui::widgets as w;
+use apex_core::keys::Key;
+use apex_ui::assets::*;
+use apex_ui::gfx::*;
+use apex_ui::panel::Panel;
+use apex_ui::text::Buf;
+use apex_ui::widgets as w;
 use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -129,7 +129,7 @@ impl View for Edit {
 }
 
 /// The other two slots under an editor, one line each (HomeEdit, HomeEditCh).
-pub(crate) fn other_slots(app: &mut App, lcd: &mut impl Panel, live: &ferrite_core::msg::LiveAll) {
+pub(crate) fn other_slots(app: &mut App, lcd: &mut impl Panel, live: &apex_core::msg::LiveAll) {
     let a = app.active;
     // The other two slots, one line each.
     for (k, s) in [(a + 1) % 3, (a + 2) % 3].into_iter().enumerate() {

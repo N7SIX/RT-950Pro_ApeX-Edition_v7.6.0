@@ -1,5 +1,5 @@
 //! TERM-45 (decision 318, a bench test): 4FSK from the keyed chip's tone generator with the microphone off
-//! (`ferrite_core::synthfsk`). A blocking burst on the Radio task: the carrier moved down by `shift_hz` (written
+//! (`apex_core::synthfsk`). A blocking burst on the Radio task: the carrier moved down by `shift_hz` (written
 //! before re-entering transmit, the only way a frequency takes effect), tone transmit (REG_30 0xC3FA: the mic ADC
 //! off), the transmit filters and DC blocks bypassed, REG_40 at the run's scale, tone 1 run for a quarter cycle at
 //! 1 kHz and then stopped so its output holds near its peak, then tone 1's gain written each step on the cycle
@@ -8,7 +8,7 @@
 use super::*;
 use bk4829::tx::Source;
 use core::sync::atomic::Ordering;
-use ferrite_core::synthfsk::{Cfg, Report, Steps};
+use apex_core::synthfsk::{Cfg, Report, Steps};
 
 impl Radio {
     pub(super) fn synth_fsk(&mut self, c: Cfg) -> DebugAns {

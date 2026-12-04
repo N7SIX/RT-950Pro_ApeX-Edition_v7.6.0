@@ -7,7 +7,7 @@
 #[path = "../../../fuzz/src/aprs_screen.rs"]
 mod aprs_screen;
 
-use ferrite_fuzzkit::{mutate, root, Fuzz, Rng};
+use apex_fuzzkit::{mutate, root, Fuzz, Rng};
 
 fn corpus() -> Vec<Vec<u8>> {
     let spec = std::fs::read_to_string(root().join("digimodes/uaprs/tests/spec_packets.txt")).unwrap();

@@ -1,14 +1,14 @@
 //! The audio converters, each paced by a timer and fed by DMA into a ping-pong buffer (roadmap 2f, 5b, 5c):
 //!
 //! - **Capture:** ADC1 channel 2 (PA2, the BK4829s' EARO), triggered by TMR4 channel 4 at
-//!   [`ferrite_core::audio::ADC_HZ`], DMA1 channel 1 into [`ADC_BUF`]; each half done raises DMA1 channel 1's
+//!   [`apex_core::audio::ADC_HZ`], DMA1 channel 1 into [`ADC_BUF`]; each half done raises DMA1 channel 1's
 //!   interrupt, which signals [`ADC_HALF`]. Stock's path, at 48 kHz instead of 9.6 (`analysis/audio_path.md`:
 //!   stock triggers on TMR2 CH2, DMA1 ch1). Ferrite's TMR2 dims the keypad light ([`super::backlight`], DISP-22),
 //!   so the trigger is TMR4 CH4, the other timer compare ADC1's ordinary group takes. Only its internal compare
 //!   event is used: TMR4 CH4's pin, PB9 (Bluetooth power), stays a general-purpose output, so the channel's
 //!   output never reaches it.
 //! - **Playback:** DAC1 (PA4, output buffer off as stock), triggered by TMR6's update at
-//!   [`ferrite_core::audio::DAC_HZ`], DMA2 channel 3 from [`DAC_BUF`]; each half played signals [`DAC_HALF`] for
+//!   [`apex_core::audio::DAC_HZ`], DMA2 channel 3 from [`DAC_BUF`]; each half played signals [`DAC_HALF`] for
 //!   the DSP task to refill. PC12 high routes DAC1 into the BK4829's microphone input while it plays, low after
 //!   (stock: set at 0x080064EA, cleared at 0x08006578).
 //!
@@ -22,7 +22,7 @@ use super::{clock, irq, modify, rd, wr};
 use core::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU8, Ordering::Relaxed};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex as M;
 use embassy_sync::signal::Signal;
-use ferrite_core::audio::{ADC_HZ, BLOCK_DAC, BLOCK_IN, DAC_HZ};
+use apex_core::audio::{ADC_HZ, BLOCK_DAC, BLOCK_IN, DAC_HZ};
 
 pub(super) const CRM_AHBEN: u32 = 0x4002_1014;
 const CRM_AHB_DMA1: u32 = 1 << 0;
@@ -179,7 +179,7 @@ static DMA2_USERS: AtomicU8 = AtomicU8::new(0);
 /// task and a speed switch can't race on the clock bit).
 pub(super) fn dma2_use(user: u8, on: bool) {
     critical_section::with(|_| {
-        let u = ferrite_core::screenpwm::dma2_users(DMA2_USERS.load(Relaxed), user, on);
+        let u = apex_core::screenpwm::dma2_users(DMA2_USERS.load(Relaxed), user, on);
         DMA2_USERS.store(u, Relaxed);
         if u != 0 {
             modify(CRM_AHBEN, 0, CRM_AHB_DMA2);
@@ -262,7 +262,7 @@ pub fn busy() -> bool {
     on(CRM_APB1_TMR4, TMR4) || on(CRM_APB1_TMR6, TMR6) || super::tone::playing()
 }
 
-pub(super) fn retime(t: ferrite_core::clocktree::Tree) {
+pub(super) fn retime(t: apex_core::clocktree::Tree) {
     if rd(CRM_APB1EN) & CRM_APB1_TMR4 != 0 && rd(TMR4 + TMR_CTRL1) & TMR_CTRL1_CNTEN != 0 {
         let pr = t.reload(ADC_HZ);
         wr(TMR4 + TMR_PR, pr - 1);
